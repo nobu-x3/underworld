@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.25)
 
 project(underworld)
 set(CMAKE_BINARY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/bin")
@@ -6,6 +6,8 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
 set(CMAKE_INSTALL_PREFIX "${CMAKE_BINARY_DIR}" CACHE INTERNAL "")
 set(CMAKE_EXPORT_COMPILE_COMMANDS True)
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # if ((APPLE AND NOT CMAKE_SYSTEM_NAME MATCHES "Darwin") OR EMSCRIPTEN)
 #     set(BUILD_SHARED_LIBS OFF CACHE INTERNAL "")    # Disable shared builds on platforms where it does not make sense to use them
@@ -40,10 +42,11 @@ endif()
 target_sources(${EXECUTABLE_NAME}
 PRIVATE
     src/main.cpp
+    src/app.cpp
     # src/iosLaunchScreen.storyboard
 )
+target_include_directories(${EXECUTABLE_NAME} PUBLIC "include" PRIVATE ${SDL3_INCLUDE_DIRS})
 
-target_compile_features(${EXECUTABLE_NAME} PUBLIC cxx_std_20)
 # if(APPLE)
 #     target_sources("${EXECUTABLE_NAME}" PRIVATE "src/logo.png")
 # endif()
