@@ -77,13 +77,16 @@ set(SDLIMAGE_JPEG ON)
 set(SDLIMAGE_WEBP OFF)
 
 add_subdirectory(vendor/SDL)
+add_subdirectory(core)
 
 # on Visual Studio, set our app as the default project
 set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT "${EXECUTABLE_NAME}")
+
 
 target_link_libraries(${EXECUTABLE_NAME} PUBLIC
 	# SDL3_ttf::SDL3_ttf      # remove if you are not using SDL_ttf
 	# SDL3_mixer::SDL3_mixer  # remove if you are not using SDL_mixer
 	# SDL3_image::SDL3_image	# remove if you are not using SDL_image
     SDL3::SDL3              # If using satelite libraries, SDL must be the last item in the list.
+    sapfire_core
 )
