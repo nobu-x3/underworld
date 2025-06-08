@@ -1,21 +1,22 @@
 #pragma once
 
+#include <utility>
 #ifdef CORE_EXPORT
-// Exports
-#ifdef _MSC_VER
-#define COREAPI __declspec(dllexport)
-#else
-#define COREAPI __attribute__((visibility("default")))
-#endif
+    // Exports
+    #ifdef _MSC_VER
+        #define COREAPI __declspec(dllexport)
+    #else
+        #define COREAPI __attribute__((visibility("default")))
+    #endif
 #else
 // Imports
-#ifdef _MSC_VER
-/** @brief Import/export qualifier */
-#define COREAPI __declspec(dllimport)
-#else
-/** @brief Import/export qualifier */
-#define COREAPI
-#endif
+    #ifdef _MSC_VER
+    /** @brief Import/export qualifier */
+        #define COREAPI __declspec(dllimport)
+    #else
+    /** @brief Import/export qualifier */
+        #define COREAPI
+    #endif
 #endif
 
 typedef unsigned char u8;
@@ -102,3 +103,29 @@ inline u64 get_aligned(u64 operand, u64 granularity) { return ((operand + (granu
 
 #define SFMIN(x, y) (x < y ? x : y)
 #define SFMAX(x, y) (x > y ? x : y)
+
+namespace ScopeExit {
+template <typename F> class ScopeExit {
+  public:
+	explicit ScopeExit(F &&fn) : m_fn(fn) {}
+
+	~ScopeExit() { m_fn(); }
+
+	ScopeExit(ScopeExit &&other) : m_fn(std::move(other.m_fn)) {}
+
+  private:
+	ScopeExit(const ScopeExit &);
+	ScopeExit &operator=(const ScopeExit &);
+
+  private:
+	F m_fn;
+};
+
+struct MakeScopeExit {
+	template <typename F> ScopeExit<F> operator+=(F &&fn) { return ScopeExit<F>(std::move(fn)); }
+};
+} // namespace ScopeExit
+
+#define SCOPE_EXIT_CAT2(x, y) x##y
+#define SCOPE_EXIT_CAT(x, y) SCOPE_EXIT_CAT2(x, y)
+#define defer const auto SCOPE_EXIT_CAT(scope_exit_, __COUNTER__) = ScopeExit::MakeScopeExit() += [&]

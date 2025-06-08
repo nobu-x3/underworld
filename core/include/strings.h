@@ -76,7 +76,7 @@ COREAPI char *format(const char *format, ...);
  * @param va_list The variadic argument list.
  * @returns The newly-formatted string (dynamically allocated).
  */
-COREAPI char *format_v(const char *format, void *va_list);
+COREAPI char *format_v(const char *format, __builtin_va_list va_list);
 
 COREAPI void to_lower(char *str);
 COREAPI void to_upper(char *str);

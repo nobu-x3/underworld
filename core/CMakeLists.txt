@@ -4,7 +4,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS True)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_compile_definitions(CORE_EXPORT) #define CORE_EXPORT
+add_compile_definitions(PRIVATE CORE_EXPORT) #define CORE_EXPORT
 if($<CONFIGURATION> MATCHES "Debug")
     add_compile_definitions(_DEBUG) #define _DEBUG    
 endif()
@@ -12,8 +12,8 @@ endif()
 set(LIB_NAME ${PROJECT_NAME})
 
 add_library(${LIB_NAME} 
-    src/logger.cpp
     src/strings.cpp
+    src/logger.cpp
     src/threads/mutex.cpp
     src/memory/dynamic_allocator.cpp
     src/memory/sfmemory.cpp

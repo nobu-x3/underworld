@@ -44,7 +44,7 @@ bool create(u64 total_size, u64 *memory_requirement, void *memory, dynamic_alloc
 	out_allocator->memory = memory;
 	dynamic_allocator_state *state = (dynamic_allocator_state *)out_allocator->memory;
 	state->total_size = total_size;
-	state->freelist_block = (void *)(out_allocator->memory + sizeof(state));
+	state->freelist_block = (void *)(out_allocator->memory + sizeof(dynamic_allocator_state));
 	state->memory_block = (void *)(state->freelist_block + freelist_requirement);
 	// Actually create the freelist
 	freelist::create(total_size, &freelist_requirement, state->freelist_block, &state->list);

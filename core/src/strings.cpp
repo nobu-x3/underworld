@@ -185,7 +185,7 @@ char* format(const char* format, ...) {
     }
     __builtin_va_list arg_ptr;
     va_start(arg_ptr, format);
-    char* result = format_v(format, arg_ptr);
+    char* result = core::string::format_v(format, arg_ptr);
     va_end(arg_ptr);
     return result;
 }

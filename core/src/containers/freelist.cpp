@@ -45,13 +45,13 @@ void create(u64 total_size, u64 *memory_requirement, void *memory, sffreelist *o
 	out_list->memory = memory;
 
 	// The block's layout is head* first, then array of available nodes.
-	mem::memzero(out_list->memory, *memory_requirement);
+	mem::memzero<u8>((u8*)out_list->memory, *memory_requirement);
 	internal_state *state = (internal_state*)out_list->memory;
 	state->nodes = reinterpret_cast<freelist::node*>(out_list->memory + sizeof(internal_state));
 	state->max_entries = max_entries;
 	state->total_size = total_size;
 
-	mem::memzero(state->nodes, sizeof(node) * state->max_entries);
+	mem::memzero<node>(state->nodes, state->max_entries);
 
 	state->head = &state->nodes[0];
 	state->head->offset = 0;
