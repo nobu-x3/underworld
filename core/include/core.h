@@ -1,6 +1,6 @@
 #pragma once
 
-#include <utility>
+#include <algorithm>
 #ifdef CORE_EXPORT
     // Exports
     #ifdef _MSC_VER

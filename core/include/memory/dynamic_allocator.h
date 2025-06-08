@@ -87,7 +87,7 @@ COREAPI bool get_size_alignment(dynamic_allocator *allocator, void *block, u64 *
  * @param allocator A pointer to the allocator to be examined.
  * @return The amount of free space in bytes.
  */
-COREAPI u64 free_space(dynamic_allocator *allocator);
+COREAPI u64 get_free_space(dynamic_allocator *allocator);
 
 /**
  * @brief Obtains the amount of total space originally available in the provided allocator.

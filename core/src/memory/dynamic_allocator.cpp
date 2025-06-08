@@ -154,7 +154,7 @@ bool get_size_alignment(dynamic_allocator *allocator, void *block, u64 *out_size
 	return true;
 }
 
-u64 free_space(dynamic_allocator *allocator) {
+u64 get_free_space(dynamic_allocator *allocator) {
 	dynamic_allocator_state *state = (dynamic_allocator_state *)allocator->memory;
 	return freelist::free_space(&state->list);
 }

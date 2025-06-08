@@ -222,7 +222,7 @@ char *get_memory_usage_str() {
 // Compute total usage.
 #if USE_CUSTOM_MEMORY_ALLOCATOR
 		u64 total_space = dynalloc::total_space(&state_ptr->allocator);
-		u64 free_space = dynalloc::free_space(&state_ptr->allocator);
+		u64 free_space = dynalloc::get_free_space(&state_ptr->allocator);
 		u64 used_space = total_space - free_space;
 #else
 		u64 total_space = 0;
