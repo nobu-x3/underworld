@@ -1,4 +1,4 @@
-#include "strings.h"
+#include "sfstrings.h"
 #include "core.h"
 #include "logger.h"
 #include "memory/sfmemory.h"

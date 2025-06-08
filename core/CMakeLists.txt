@@ -11,8 +11,8 @@ endif()
 
 set(LIB_NAME ${PROJECT_NAME})
 
-add_library(${LIB_NAME} 
-    src/strings.cpp
+set(CORELIB_FILES
+    src/sfstrings.cpp
     src/logger.cpp
     src/threads/mutex.cpp
     src/memory/dynamic_allocator.cpp

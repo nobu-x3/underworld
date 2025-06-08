@@ -5,7 +5,7 @@
 #include "threads/mutex.h"
 #include "debug/sfassert.h"
 #include <cstdio>
-#include <strings.h>
+#include <sfstrings.h>
 
 #define USE_CUSTOM_MEMORY_ALLOCATOR 1
 
