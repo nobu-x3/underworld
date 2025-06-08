@@ -1,34 +1,104 @@
 #pragma once
 
-#include <cstdint>
-#include <limits>
-#include <unordered_map>
-#include <vector>
+#ifdef CORE_EXPORT
+// Exports
+#ifdef _MSC_VER
+#define COREAPI __declspec(dllexport)
+#else
+#define COREAPI __attribute__((visibility("default")))
+#endif
+#else
+// Imports
+#ifdef _MSC_VER
+/** @brief Import/export qualifier */
+#define COREAPI __declspec(dllimport)
+#else
+/** @brief Import/export qualifier */
+#define COREAPI
+#endif
+#endif
 
-using u8 = uint8_t;
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef unsigned long long u64;
+typedef signed char i8;
+typedef signed short i16;
+typedef signed int i32;
+typedef signed long long i64;
+typedef float f32;
+typedef double f64;
 
-using u16 = uint16_t;
+// Properly define static assertions.
+#if defined(__clang__) || defined(__GNUC__)
+/** @brief Static assertion */
+#define STATIC_ASSERT _Static_assert
+#else
+#define STATIC_ASSERT static_assert
+#endif
 
-using u32 = uint32_t;
+#if defined(_DEBUG)
+#define SF_DEBUG 1
+#define SF_RELEASE 0
+#else
+#define SF_DEBUG 0
+#define SF_RELEASE 1
+#endif
 
-using u64 = uint64_t;
+// STATIC_ASSERT(sizeof(u8) == 1 && "Expected u8 to be 1 byte.");
+// STATIC_ASSERT(sizeof(u16) == 2 && "Expected u16 to be 2 bytes.");
+// STATIC_ASSERT(sizeof(u32) == 4 && "Expected u32 to be 4 bytes.");
+// STATIC_ASSERT(sizeof(u64) == 8 && "Expected u64 to be 8 bytes.");
+// STATIC_ASSERT(sizeof(i8) == 1 && "Expected i8 to be 1 byte.");
+// STATIC_ASSERT(sizeof(i16) == 2 && "Expected i16 to be 2 bytes.");
+// STATIC_ASSERT(sizeof(i32) == 4 && "Expected i32 to be 4 bytes.");
+// STATIC_ASSERT(sizeof(i64) == 8 && "Expected i64 to be 8 bytes.");
+// STATIC_ASSERT(sizeof(f32) == 4 && "Expected f32 to be 4 bytes.");
+// STATIC_ASSERT(sizeof(f64) == 8 && "Expected f64 to be 8 bytes.");
 
-using i8 = int8_t;
+#define INVALID_ID_U64 18446744073709551615UL
+#define INVALID_ID 4294967295U
+#define INVALID_ID_U32 INVALID_ID
+#define INVALID_ID_U16 65535U
+#define INVALID_ID_U8 255U
 
-using i16 = int16_t;
+#define U64_MAX 18446744073709551615UL
+#define U32_MAX 4294967295U
+#define U16_MAX 65535U
+#define U8_MAX 255U
+#define U64_MIN 0UL
+#define U32_MIN 0U
+#define U16_MIN 0U
+#define U8_MIN 0U
 
-using i32 = int32_t;
+#define I8_MAX 127
+#define I16_MAX 32767
+#define I32_MAX 2147483647
+#define I64_MAX 9223372036854775807L
+#define I8_MIN (-I8_MAX - 1)
+#define I16_MIN (-I16_MAX - 1)
+#define I32_MIN (-I32_MAX - 1)
+#define I64_MIN (-I64_MAX - 1)
 
-using i64 = int64_t;
+/** @brief Gets the number of bytes from amount of gibibytes (GiB) (1024*1024*1024) */
+#define GIBIBYTES(amount) ((amount) * 1024ULL * 1024ULL * 1024ULL)
+/** @brief Gets the number of bytes from amount of mebibytes (MiB) (1024*1024) */
+#define MEBIBYTES(amount) ((amount) * 1024ULL * 1024ULL)
+/** @brief Gets the number of bytes from amount of kibibytes (KiB) (1024) */
+#define KIBIBYTES(amount) ((amount) * 1024ULL)
 
-using f32 = float;
+/** @brief Gets the number of bytes from amount of gigabytes (GB) (1000*1000*1000) */
+#define GIGABYTES(amount) ((amount) * 1000ULL * 1000ULL * 1000ULL)
+/** @brief Gets the number of bytes from amount of megabytes (MB) (1000*1000) */
+#define MEGABYTES(amount) ((amount) * 1000ULL * 1000ULL)
+/** @brief Gets the number of bytes from amount of kilobytes (KB) (1000) */
+#define KILOBYTES(amount) ((amount) * 1000ULL)
 
-using f64 = double;
+inline u64 get_aligned(u64 operand, u64 granularity) { return ((operand + (granularity - 1)) & ~(granularity - 1)); }
 
-constexpr f32 MAX_F32 = std::numeric_limits<f32>::max();
+#define FLAG_GET(flags, flag) ((flags & flag) == flag)
 
-namespace core {
-template <typename T> using ArrayList = std::vector<T>;
+#define FLAG_SET(flags, flag, enabled) (flags = (enabled ? (flags | flag) : (flags & ~flag)))
 
-template <typename T, typename K, typename... Args> using HashMap = std::unordered_map<T, K, Args...>;
-} // namespace core
+#define SFMIN(x, y) (x < y ? x : y)
+#define SFMAX(x, y) (x > y ? x : y)
