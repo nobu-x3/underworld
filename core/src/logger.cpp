@@ -2,7 +2,7 @@
 #include "debug/sfassert.h"
 #include "platform/platform.h"
 #include <cstdarg>
-#include "strings.h"
+#include "sfstrings.h"
 
 static PFN_console_write console_hook = 0;
 
