@@ -2,3 +2,6 @@
 	path = vendor/SDL
 	url = https://github.com/libsdl-org/SDL.git
 	branch = release-3.2.x
+[submodule "vendor/SDL_shadercross"]
+	path = vendor/SDL_shadercross
+	url = https://github.com/libsdl-org/SDL_shadercross.git

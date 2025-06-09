@@ -1,7 +1,9 @@
 #include "app.h"
 #include "SDL3/SDL_events.h"
-#include "SDL3/SDL_gpu.h"
 #include "SDL3/SDL_video.h"
+#include "platform.h"
+#include <renderapi.h>
+#include <resources.h>
 #include <SDL3/SDL.h>
 
 namespace app {
@@ -38,16 +40,32 @@ AppResult::TYPE init(Context *ctx, InitParams params) {
 		return fail("Failed to initialize SDL");
 	}
 	SDL_AddEventWatch(app_lifecycle_watcher, NULL);
-	ctx->Device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXIL | SDL_GPU_SHADERFORMAT_MSL, true, NULL);
-	if (!ctx->Device) {
+	ctx->device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXIL | SDL_GPU_SHADERFORMAT_MSL, true, NULL);
+	if (!ctx->device) {
 		return fail("GPUCreateDevice failed");
 	}
-	ctx->Window = SDL_CreateWindow(params.window_name, 640, 480, params.window_flags);
-	if (!ctx->Window) {
+	ctx->window = SDL_CreateWindow(params.window_name, 640, 480, params.window_flags);
+	if (!ctx->window) {
 		return fail("CreateWindow failed");
 	}
-	if (!SDL_ClaimWindowForGPUDevice(ctx->Device, ctx->Window)) {
+	if (!SDL_ClaimWindowForGPUDevice(ctx->device, ctx->window)) {
 		return fail("GPUClaimWindow failed");
+	}
+	bool shader_comp_res = renderlib::res::compile_shader("assets/shaders/raw_triangle.vert.hlsl", EShaderStage::SDL_GPU_SHADERSTAGE_VERTEX, "assets/shaders/raw_triangle.vert");
+	if(!shader_comp_res) {
+		return fail("Failed to compile vertex shader");
+	}
+	ctx->vertex_shader = renderlib::res::load_shader(ctx->device, "assets/shaders/raw_triangle.vert", EShaderStage::SDL_GPU_SHADERSTAGE_VERTEX, renderlib::res::ShaderFormat::SPIRV, 0, 0, 0, 0);
+	if(!ctx->vertex_shader) {
+		return fail("Failed to load vertex shader");
+	}
+	shader_comp_res = renderlib::res::compile_shader("assets/shaders/solid_color.frag.hlsl", EShaderStage::SDL_GPU_SHADERSTAGE_FRAGMENT, "assets/shaders/solid_color.frag");
+	if(!shader_comp_res) {
+		return fail("Failed to compile pixel shader");
+	}
+	ctx->pixel_shader = renderlib::res::load_shader(ctx->device, "assets/shaders/solid_color.frag.hlsl", EShaderStage::SDL_GPU_SHADERSTAGE_FRAGMENT, renderlib::res::ShaderFormat::SPIRV, 0, 0, 0, 0);
+	if(!ctx->pixel_shader) {
+		return fail("Failed to load pixel shader");
 	}
 	return AppResult::Success;
 }
@@ -71,32 +89,32 @@ int exec(Context *ctx) {
 }
 
 AppResult::TYPE draw(Context *ctx) {
-	SDL_GPUCommandBuffer *cmdbuf = SDL_AcquireGPUCommandBuffer(ctx->Device);
+	GPUCommandBuffer *cmdbuf = renderlib::api::begin_cmdbuf(ctx->device);
 	if (!cmdbuf) {
 		return fail("AcquireGPUCommandBuffer failed");
 	}
-	SDL_GPUTexture *swapchainTexture;
-	if (!SDL_WaitAndAcquireGPUSwapchainTexture(cmdbuf, ctx->Window, &swapchainTexture, NULL, NULL)) {
+	Texture *swapchain_texture;
+	if (!renderlib::api::acquire_texture_wait(cmdbuf, ctx->window, &swapchain_texture, NULL, NULL)) {
 		return fail("WaitAndAcquireGPUSwapchainTexture failed");
 	}
-	if (swapchainTexture != NULL) {
-		SDL_GPUColorTargetInfo colorTargetInfo = {0};
-		colorTargetInfo.texture = swapchainTexture;
-		colorTargetInfo.clear_color = (SDL_FColor){0.3f, 0.4f, 0.5f, 1.0f};
-		colorTargetInfo.load_op = SDL_GPU_LOADOP_CLEAR;
-		colorTargetInfo.store_op = SDL_GPU_STOREOP_STORE;
-		SDL_GPURenderPass *renderPass = SDL_BeginGPURenderPass(cmdbuf, &colorTargetInfo, 1, NULL);
-		SDL_EndGPURenderPass(renderPass);
+	if (swapchain_texture != NULL) {
+		SDL_GPUColorTargetInfo color_target_info = {0};
+		color_target_info.texture = swapchain_texture;
+		color_target_info.clear_color = (SDL_FColor){0.3f, 0.4f, 0.5f, 1.0f};
+		color_target_info.load_op = SDL_GPU_LOADOP_CLEAR;
+		color_target_info.store_op = SDL_GPU_STOREOP_STORE;
+		SDL_GPURenderPass *render_pass = SDL_BeginGPURenderPass(cmdbuf, &color_target_info, 1, NULL);
+		SDL_EndGPURenderPass(render_pass);
 	}
-	SDL_SubmitGPUCommandBuffer(cmdbuf);
+	renderlib::api::end_cmdbuf(cmdbuf);
 	return AppResult::Continue;
 }
 
 void quit(Context *ctx) {
 	if (!ctx)
 		return;
-	SDL_ReleaseWindowFromGPUDevice(ctx->Device, ctx->Window);
-	SDL_DestroyWindow(ctx->Window);
-	SDL_DestroyGPUDevice(ctx->Device);
+	SDL_ReleaseWindowFromGPUDevice(ctx->device, ctx->window);
+	SDL_DestroyWindow(ctx->window);
+	SDL_DestroyGPUDevice(ctx->device);
 }
 } // namespace app
