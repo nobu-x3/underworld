@@ -51,17 +51,9 @@ AppResult::TYPE init(Context *ctx, InitParams params) {
 	if (!SDL_ClaimWindowForGPUDevice(ctx->device, ctx->window)) {
 		return fail("GPUClaimWindow failed");
 	}
-	bool shader_comp_res = renderlib::res::compile_shader("assets/shaders/raw_triangle.vert.hlsl", EShaderStage::SDL_GPU_SHADERSTAGE_VERTEX, "assets/shaders/raw_triangle.vert");
-	if(!shader_comp_res) {
-		return fail("Failed to compile vertex shader");
-	}
 	ctx->vertex_shader = renderlib::res::load_shader(ctx->device, "assets/shaders/raw_triangle.vert", EShaderStage::SDL_GPU_SHADERSTAGE_VERTEX, renderlib::res::ShaderFormat::SPIRV, 0, 0, 0, 0);
 	if(!ctx->vertex_shader) {
 		return fail("Failed to load vertex shader");
-	}
-	shader_comp_res = renderlib::res::compile_shader("assets/shaders/solid_color.frag.hlsl", EShaderStage::SDL_GPU_SHADERSTAGE_FRAGMENT, "assets/shaders/solid_color.frag");
-	if(!shader_comp_res) {
-		return fail("Failed to compile pixel shader");
 	}
 	ctx->pixel_shader = renderlib::res::load_shader(ctx->device, "assets/shaders/solid_color.frag.hlsl", EShaderStage::SDL_GPU_SHADERSTAGE_FRAGMENT, renderlib::res::ShaderFormat::SPIRV, 0, 0, 0, 0);
 	if(!ctx->pixel_shader) {

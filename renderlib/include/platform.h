@@ -1,5 +1,5 @@
 #pragma once
-#include "SDL3/SDL_gpu.h"
+#include <SDL3/SDL_gpu.h>
 
 typedef SDL_GPUCommandBuffer GPUCommandBuffer;
 typedef SDL_GPUDevice RenderDevice;

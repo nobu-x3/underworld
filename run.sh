@@ -5,6 +5,6 @@ mkdir -p build
 mkdir -p bin
 # cp -rf assets build/
 rm -rf bin/*
-cmake -B build -DCMAKE_BUILD_TYPE=Debug -DCOMPILE_ASSETS=True
+cmake -B build -DCMAKE_BUILD_TYPE=Debug
 (cd build && make -j)
  bin/Debug/underworld

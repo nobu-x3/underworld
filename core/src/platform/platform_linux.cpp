@@ -127,4 +127,33 @@ bool unlock(sfmutex *mutex) {
 }
 } // namespace mutex
 } // namespace mt
+
+namespace fs {
+
+#include "platform/filesystem.h"
+
+#include <libgen.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#define __USE_XOPEN_EXTENDED
+#include <ftw.h>
+
+char *full_path(const char *file_name, char *resolved_name) { return realpath(file_name, resolved_name); }
+
+int make_dir(const char *pathname, int mode) { return mkdir(pathname, (mode_t)mode); }
+
+char *dir_name(char *pathname) { return dirname(pathname); }
+
+int unlink_cb(const char *fpath, const struct stat *sb, int typeflag, struct FTW *ftwbuf) {
+	int rv = remove(fpath);
+
+	if (rv)
+		perror(fpath);
+
+	return rv;
+}
+
+int rmrf(char *path) { return nftw(path, unlink_cb, 64, FTW_DEPTH | FTW_PHYS); }
+} // namespace fs
 } // namespace core

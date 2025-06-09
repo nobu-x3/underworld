@@ -26,4 +26,4 @@ add_library(${LIB_NAME}
 
 target_include_directories(${LIB_NAME} PUBLIC "include" PRIVATE ${SDL_INCL_PATH})
 target_compile_options(${LIB_NAME} PRIVATE -Wno-pointer-arith)
-target_link_libraries(${LIB_NAME} PUBLIC ${SDL_LIB_NAME} PRIVATE sapfire_core SDL3_shadercross::SDL3_shadercross)
+target_link_libraries(${LIB_NAME} PUBLIC ${SDL_LIB_NAME} sapfire_core)
