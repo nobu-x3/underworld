@@ -1,0 +1,17 @@
+{
+    "configurations": {
+        "Launch": {
+            "adapter": "CodeLLDB",
+            "configuration": {
+                "request": "launch",
+                "program": "${workspaceFolder}/bin/Debug/underworld",
+                "args": [],
+                "cwd": "${workspaceFolder}/bin/Debug",
+                "environment": [],
+                "stopOnEntry": false,
+                "terminal": "integrated",
+                "targetArchitecture": "x86_64"
+            }
+        }
+    }
+}

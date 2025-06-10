@@ -86,8 +86,10 @@ get_filename_component(SDL_INCL_PATH "vendor/SDL/include" ABSOLUTE)
 get_filename_component(SDL_LIB_PATH "vendor/SDL" ABSOLUTE)
 get_filename_component(CORE_PATH "core" ABSOLUTE)
 get_filename_component(RENDERLIB_PATH "renderlib" ABSOLUTE)
+
 target_include_directories(${EXECUTABLE_NAME} PUBLIC "include" "${CORE_PATH}/include" "${RENDERLIB_PATH}/include")
 add_subdirectory(${CORE_PATH})
+
 add_subdirectory(renderlib)
 
 # on Visual Studio, set our app as the default project
@@ -103,83 +105,4 @@ target_link_libraries(${EXECUTABLE_NAME} PUBLIC
     SDL3::SDL3 # If using satelite libraries, SDL must be the last item in the list.
     sapfire_core
     renderlib
-
-    # SDL3_shadercross::SDL3_shadercross
 )
-
-if(COMPILE_SHADERS)
-    include(FetchContent)
-
-    FetchContent_Declare(
-        spirv-headers
-        GIT_REPOSITORY https://github.com/KhronosGroup/SPIRV-Headers.git
-        GIT_TAG vulkan-sdk-1.4.313
-    )
-    set(SPIRV_HEADERS_ENABLE_TESTS Off)
-    set(SPIRV_HEADERS_ENABLE_INSTALL Off)
-    FetchContent_MakeAvailable(spirv-headers)
-
-    # Fetch SPIRV-Tools first
-    FetchContent_Declare(
-        spirv-tools
-        GIT_REPOSITORY https://github.com/KhronosGroup/SPIRV-Tools.git
-        GIT_TAG vulkan-sdk-1.4.313
-    )
-    set(ENABLE_RTTI Off)
-    set(SPIRV_WERROR Off)
-    set(SPIRV_WARN_EVERYTHING Off)
-    set(SPIRV_LOG_DEBUG Off)
-    set(SPIRV_TOOLS_BUILD_STATIC Off)
-    set(SKIP_SPIRV_TOOLS_INSTALL On)
-    set(SPIRV_BUILD_FUZZER Off)
-    set(SPIRV_BUILD_LIBFUZZER_TARGETS Off)
-    set(SPIRV_SKIP_TESTS On)
-    set(SPIRV_CHECK_CONTEXT Off)
-    FetchContent_MakeAvailable(spirv-tools)
-
-    FetchContent_Declare(
-        glslang
-        GIT_REPOSITORY https://github.com/KhronosGroup/glslang.git
-        GIT_TAG vulkan-sdk-1.4.313.0
-    )
-    set(ENABLE_GLSLANG_BINARIES ON CACHE BOOL "Build glslangValidator" FORCE)
-    set(ALLOW_EXTERNAL_SPIRV_TOOLS ON CACHE BOOL "Allow linking to external SPIRV-Tools" FORCE)
-    FetchContent_MakeAvailable(glslang)
-
-    # Find glslangValidator executable path
-    # find_program(GLSLANG_VALIDATOR_EXECUTABLE NAMES glslangValidator PATHS ${glslang_BINARY_DIR}/StandAlone NO_DEFAULT_PATH)
-
-    # if(NOT GLSLANG_VALIDATOR_EXECUTABLE)
-    # message(FATAL_ERROR "glslangValidator not found. Ensure glslang builds StandAlone tools.")
-    # endif()
-
-    set(SHADER_SOURCE_DIR ${CMAKE_SOURCE_DIR}/assets/shaders)
-    file(GLOB HLSL_SHADERS ${SHADER_SOURCE_DIR}/*.hlsl)
-
-    set(SPIRV_OUTPUTS)
-
-    foreach(HLSL_FILE ${HLSL_SHADERS})
-        get_filename_component(FILE_NAME ${HLSL_FILE} NAME)
-        string(REGEX MATCH "\\.(vert|frag|comp|geom|tesc|tese)\\.hlsl$" _ ${FILE_NAME})
-
-        if(NOT CMAKE_MATCH_1)
-            message(WARNING "Skipping unknown shader stage: ${FILE_NAME}")
-            continue()
-        endif()
-
-        set(STAGE ${CMAKE_MATCH_1})
-
-        set(SPIRV_FILE ${CMAKE_BINARY_DIR}/assets/shaders/${FILE_NAME}.spv)
-        add_custom_command(
-            OUTPUT ${SPIRV_FILE}
-            COMMAND ${GLSLANG_VALIDATOR_EXECUTABLE} -D -e main -S ${STAGE} -o ${SPIRV_FILE} ${HLSL_FILE}
-            DEPENDS ${HLSL_FILE}
-            COMMENT "Compiling ${FILE_NAME} to SPIR-V (${STAGE}) from ${HLSL_FILE} to ${SPIRV_FILE}"
-            VERBATIM
-        )
-        list(APPEND SPIRV_OUTPUTS ${SPIRV_FILE})
-    endforeach()
-
-    add_custom_target(compile_shaders ALL DEPENDS ${SPIRV_OUTPUTS})
-    add_dependencies(underworld compile_shaders)
-endif(COMPILE_SHADERS)

@@ -1,9 +1,20 @@
 #!/bin/bash
 
 set echo off
-mkdir -p build
-mkdir -p bin
-# cp -rf assets build/
-rm -rf bin/*
-cmake -B build -DCMAKE_BUILD_TYPE=Debug -DCOMPILE_SHADERS=True
-(cd build && make -j 4)
+
+mkdir bin/Debug/assets
+mkdir bin/Debug/assets/shaders
+mkdir bin/Debug/assets/shaders/SPIRV
+
+for filename in assets/shaders/*.hlsl; do
+    if [[ -f "$filename" ]]; then
+        base_name="${filename##*/}"
+        name_no_ext="${base_name%.hlsl}"
+
+        # SPIR-V output
+        spirv_out="bin/Debug/assets/shaders/SPIRV/${name_no_ext}.spv"
+        glslangValidator -D -e main -V "$filename" -o "$spirv_out"
+        # glslangValidator "$filename" -o "bin/assets/shaders/MSL/${filename/.hlsl/.msl}"
+        # glslangValidator "$filename" -o "bin/assets/shaders/DXIL/${filename/.hlsl/.dxil}"
+    fi
+done

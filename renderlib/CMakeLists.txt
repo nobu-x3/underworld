@@ -10,7 +10,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_compile_definitions(PRIVATE RENDERLIB_EXPORT) #define RENDERLIB_EXPORT
 if($<CONFIGURATION> MATCHES "Debug")
-    add_compile_definitions(_DEBUG) #define _DEBUG    
+    add_compile_definitions(_DEBUG) #define _DEBUG
 endif()
 
 set(LIB_NAME ${PROJECT_NAME})
@@ -20,9 +20,26 @@ set(RENDERLIB_FILES
     src/resources.cpp
 )
 
-add_library(${LIB_NAME} 
+add_library(${LIB_NAME}
     ${RENDERLIB_FILES}
 )
+
+# set(DirectXShaderCompiler_INCLUDE_PATH ${VULKAN_SDK}/include/dxc)
+# set(DirectXShaderCompiler_dxcompiler_LIBRARY ${VULKAN_SDK}/lib/libdxcompiler.so)
+# set(DirectXShaderCompiler_dxil_LIBRARY ${VULKAN_SDK}/lib/libLLVMDXIL.a)
+
+
+# include(FetchContent)
+# FetchContent_Declare(
+#     SDL_shadercross
+#     GIT_REPOSITORY https://github.com/libsdl-org/SDL_shadercross.git
+#     GIT_TAG main
+# )
+# set(SDLSHADERCROSS_STATIC Off)
+# set(SDLSHADERCROSS_SHARED On)
+# set(SDLSHADERCROSS_CLI Off)
+# set(SDLSHADERCROSS_INSTALL Off)
+# FetchContent_MakeAvailable(SDL_shadercross)
 
 target_include_directories(${LIB_NAME} PUBLIC "include" PRIVATE ${SDL_INCL_PATH})
 target_compile_options(${LIB_NAME} PRIVATE -Wno-pointer-arith)
