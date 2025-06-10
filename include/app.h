@@ -1,12 +1,11 @@
 #pragma once
-#include "SDL3/SDL_gpu.h"
 #include "core.h"
+#include "render_platform.h"
 
 constexpr u32 window_start_width = 640;
 constexpr u32 window_start_height = 480;
 
 struct SDL_Window;
-struct SDL_GPUDevice;
 
 namespace app {
 
@@ -26,9 +25,8 @@ typedef struct InitParams {
 typedef struct Context {
 	SDL_Window *window;
 	SDL_GPUDevice *device;
-	SDL_GPUShader* vertex_shader;
-	SDL_GPUShader* pixel_shader;
-	SDL_GPURenderPass* render_pass;
+    GraphicsPipeline* gfx_pipeline;
+    Viewport viewport;
 } Context;
 
 AppResult::TYPE init(Context *out_app, InitParams params);

@@ -1,10 +1,9 @@
 #include "app.h"
 #include "SDL3/SDL_events.h"
 #include "SDL3/SDL_video.h"
-#include "platform.h"
+#include <SDL3/SDL.h>
 #include <renderapi.h>
 #include <resources.h>
-#include <SDL3/SDL.h>
 
 namespace app {
 
@@ -51,14 +50,20 @@ AppResult::TYPE init(Context *ctx, InitParams params) {
 	if (!SDL_ClaimWindowForGPUDevice(ctx->device, ctx->window)) {
 		return fail("GPUClaimWindow failed");
 	}
-	ctx->vertex_shader = renderlib::res::load_shader(ctx->device, "assets/shaders/SPIRV/raw_triangle.vert.spv", EShaderStage::SDL_GPU_SHADERSTAGE_VERTEX, renderlib::res::ShaderFormat::SPIRV, 0, 0, 0, 0);
-	if(!ctx->vertex_shader) {
+	Shader *vertex_shader = renderlib::res::load_shader(ctx->device, "assets/shaders/SPIRV/raw_triangle.vert.spv", EShaderStage::SDL_GPU_SHADERSTAGE_VERTEX,
+														renderlib::res::ShaderFormat::SPIRV, 0, 0, 0, 0);
+	if (!vertex_shader) {
 		return fail("Failed to load vertex shader");
 	}
-	ctx->pixel_shader = renderlib::res::load_shader(ctx->device, "assets/shaders/SPIRV/solid_color.frag.spv", EShaderStage::SDL_GPU_SHADERSTAGE_FRAGMENT, renderlib::res::ShaderFormat::SPIRV, 0, 0, 0, 0);
-	if(!ctx->pixel_shader) {
+	defer { renderlib::res::release_shader(ctx->device, vertex_shader); };
+	Shader *pixel_shader = renderlib::res::load_shader(ctx->device, "assets/shaders/SPIRV/solid_color.frag.spv", EShaderStage::SDL_GPU_SHADERSTAGE_FRAGMENT,
+													   renderlib::res::ShaderFormat::SPIRV, 0, 0, 0, 0);
+	if (!pixel_shader) {
 		return fail("Failed to load pixel shader");
 	}
+	defer { renderlib::res::release_shader(ctx->device, pixel_shader); };
+	ctx->gfx_pipeline = renderlib::api::create_graphics_pipeline(ctx->device, ctx->window, vertex_shader, pixel_shader, renderlib::api::RasterizerFillMode::FILL);
+    ctx->viewport = renderlib::api::create_viewport(0, 0, 640, 480, 0.1f, 1.0f);
 	return AppResult::Success;
 }
 
@@ -82,6 +87,7 @@ int exec(Context *ctx) {
 
 AppResult::TYPE draw(Context *ctx) {
 	GPUCommandBuffer *cmdbuf = renderlib::api::begin_cmdbuf(ctx->device);
+	defer { renderlib::api::submit_cmdbuf(cmdbuf); };
 	if (!cmdbuf) {
 		return fail("AcquireGPUCommandBuffer failed");
 	}
@@ -90,15 +96,13 @@ AppResult::TYPE draw(Context *ctx) {
 		return fail("WaitAndAcquireGPUSwapchainTexture failed");
 	}
 	if (swapchain_texture != NULL) {
-		SDL_GPUColorTargetInfo color_target_info = {0};
-		color_target_info.texture = swapchain_texture;
-		color_target_info.clear_color = (SDL_FColor){0.3f, 0.4f, 0.5f, 1.0f};
-		color_target_info.load_op = SDL_GPU_LOADOP_CLEAR;
-		color_target_info.store_op = SDL_GPU_STOREOP_STORE;
-		SDL_GPURenderPass *render_pass = SDL_BeginGPURenderPass(cmdbuf, &color_target_info, 1, NULL);
-		SDL_EndGPURenderPass(render_pass);
+		ColorTargetInfo color_target_info = renderlib::api::get_color_target_info(swapchain_texture, (Color){0.3f, 0.4f, 0.4f, 1.0f});
+		RenderPass *render_pass = renderlib::api::begin_render_pass(cmdbuf, &color_target_info, 1, NULL);
+		defer { renderlib::api::end_render_pass(render_pass); };
+        renderlib::api::bind_graphics_pipeline(render_pass, ctx->gfx_pipeline);
+        renderlib::api::set_viewport(render_pass, &ctx->viewport);
+        renderlib::api::draw_gpu_primitives(render_pass, 3, 1, 0, 0);
 	}
-	renderlib::api::end_cmdbuf(cmdbuf);
 	return AppResult::Continue;
 }
 
@@ -107,6 +111,7 @@ void quit(Context *ctx) {
 		return;
 	SDL_ReleaseWindowFromGPUDevice(ctx->device, ctx->window);
 	SDL_DestroyWindow(ctx->window);
+    renderlib::api::destroy_graphics_pipeline(ctx->device, ctx->gfx_pipeline);
 	SDL_DestroyGPUDevice(ctx->device);
 }
 } // namespace app
