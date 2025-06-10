@@ -1,10 +1,150 @@
 #pragma once
 
 #include "defines.h"
-#include "platform.h"
+#include "render_platform.h"
 
 namespace renderlib::api {
+
+namespace RasterizerFillMode {
+enum TYPE { FILL, LINE };
+}
+
+/*
+ * @brief Acquire a command buffer.
+ * This command buffer is managed by the implementation and should not be freed by the user. The command buffer may only be used on the thread it was acquired on. The command
+ * buffer should be submitted on the thread it was acquired on. It is valid to acquire multiple command buffers on the same thread at once. In fact a common design pattern is to
+ * acquire two command buffers per frame where one is dedicated to render and compute passes and the other is dedicated to copy passes and other preparatory work such as generating
+ * mipmaps. Interleaving commands between the two command buffers reduces the total amount of passes overall which improves rendering performance.
+ * @param Device a GPU context.
+ * @returns A command buffer, or NULL on failure;
+ * */
 RENDERAPI GPUCommandBuffer *begin_cmdbuf(RenderDevice *device);
-RENDERAPI void end_cmdbuf(GPUCommandBuffer *cmdbuf);
+
+/*
+ * @brief Submits a command buffer so its commands can be processed on the GPU.
+ * It is invalid to use the command buffer after this is called.
+ * This must be called from the thread the command buffer was acquired on.
+ * All commands in the submission are guaranteed to begin executing before any command in a subsequent submission begins executing.
+ * @param A command buffer.
+ * @returns True on success, false on failure;
+ * */
+RENDERAPI bool submit_cmdbuf(GPUCommandBuffer *cmdbuf);
+
+/*
+ * @brief Blocks the thread until a swapchain texture is available to be acquired, and then acquires it.
+ * When a swapchain texture is acquired on a command buffer, it will automatically be submitted for presentation when the command buffer is submitted. The swapchain texture should
+ * only be referenced by the command buffer used to acquire it. It is an error to call cancel_gpu_command_buffer() after a swapchain texture is acquired. This function can fill
+ * the swapchain texture handle with NULL in certain cases, for example if the window is minimized. This is not an error. You should always make sure to check whether the pointer
+ * is NULL before actually using it. The swapchain texture is managed by the implementation and must not be freed by the user. You MUST NOT call this function from any thread other
+ * than the one that created the window. The swapchain texture is write-only and cannot be used as a sampler or for another reading operation.
+ * @param Command_buffer a command buffer.
+ * @param A window that has been claimed.
+ * @param A pointer filled in with a swapchain texture handle.
+ * @param A pointer filled in with the swapchain texture width, may be NULL.
+ * @param A pointer filled in with the swapchain texture height, may be NULL.
+ * @returns True on success, false on error.
+ * @threadsafety This function should only be called from the thread that created the window.
+ * */
 RENDERAPI bool acquire_texture_wait(GPUCommandBuffer *cmdbuf, Window *window, Texture **swapchain_texture, u32 *width, u32 *height);
-} // namespace renderapi
+
+/*
+ * @brief Cancels a command buffer. None of the enqueued commands are executed.
+ * It is an error to call this function after a swapchain texture has been acquired.
+ * This must be called from the thread the command buffer was acquired on.
+ * You must not reference the command buffer after calling this function.
+ * @param A command buffer.
+ * @returns true on success, false on error.
+ * */
+RENDERAPI void cancel_gpu_command_buffer(GPUCommandBuffer *cmdbuf);
+
+/*
+ * @brief Creates a pipeline object to be used in a graphics workflow.
+ * @param A GPU Context.
+ * @param A struct describing the state of the graphics pipeline to create.
+ * @returns a graphics pipeline object on success, or NULL on failure.
+ * */
+RENDERAPI GraphicsPipeline *create_graphics_pipeline(RenderDevice *device, GraphicsPipelineCreateInfo *ci);
+
+/*
+ * @brief Creates a pipeline object to be used in a graphics workflow with some helpers. The additional parameters are used to create GraphicsPipelineCreateInfo.
+ * */
+RENDERAPI GraphicsPipeline *create_graphics_pipeline(RenderDevice *device, Window *window, Shader *vtx_shader, Shader *pixel_shader, const RasterizerFillMode::TYPE fill_mode);
+
+/*
+ * @brief Frees the given graphics pipeline as soon as it is safe to do so.
+ * You must not reference the graphics pipeline after calling this function.
+ * @param A GPU context.
+ * @param A graphics pipeline to be destroyed.
+ * */
+RENDERAPI void destroy_graphics_pipeline(RenderDevice *device, GraphicsPipeline *pipeline);
+
+/*
+ * @brief Creates a color target info (used by begin_render_pass) with sensible defaults.
+ * @param Texture that will be used as color target.
+ * @param The color that will be applied to texture to clear it.
+ * @returns A struct that can be used by begin_render_pass.
+ */
+RENDERAPI ColorTargetInfo get_color_target_info(Texture *texture, const Color clear_color);
+
+/*
+ * @brief Begins a render pass on a command buffer.
+ * A render pass consists of a set of texture subresources (or depth slices in the 3D texture case) which will be rendered to during the render pass,
+ * along with corresponding clear values and load/store operations. All operations related to graphics pipelines must take place inside of a render pass. A default viewport and
+ * scissor state are automatically set when this is called. You cannot begin another render pass, or begin a compute pass or copy pass until you have ended the render pass.
+ * @param A command buffer.
+ * @param An array of texture subresources with corresponding clear values and load/store ops.
+ * @param The number of color targets in the color_target_infos array.
+ * @param A texture subresource with corresponding clear value and load/store ops, may be NULL.
+ * @returns A render pass handle.
+ */
+RENDERAPI RenderPass *begin_render_pass(GPUCommandBuffer *cmdbuf, const ColorTargetInfo *color_target_info, u32 num_color_targets,
+										const DepthStencilTargetInfo *depth_stencil_target_info);
+
+/**
+ * @brief Ends the given render pass.
+ * All bound graphics state on the render pass command buffer is unset. The render pass handle is now invalid.
+ * @param A render pass handle.
+ */
+RENDERAPI void end_render_pass(RenderPass *renderpass);
+
+/*
+ * @brief Binds a graphics pipeline on a render pass to be used in rendering.
+ * A graphics pipeline must be bound before making any draw calls.
+ * @param A render pass handle.
+ * @param The graphics pipeline to bind.
+ */
+RENDERAPI void bind_graphics_pipeline(RenderPass *pass, GraphicsPipeline *pipeline);
+
+/**
+ * @brief Viewport constructor.
+ * @param The left offset of the viewport.
+ * @param The top offset of the viewport.
+ * @param The width of the viewport.
+ * @param The height of the viewport.
+ * @param The minimum depth of the viewport.
+ * @param The maximum depth of the viewport.
+ * @returns Appropriately sized viewport.
+ */
+RENDERAPI Viewport create_viewport(f32 x, f32 y, f32 w, f32 h, f32 min_depth, f32 max_depth);
+
+/**
+ * @brief Sets the render pass' viewport
+ * @param A render pass handle.
+ * @param viewport the viewport to set.
+ */
+RENDERAPI void set_viewport(RenderPass *pass, const Viewport *viewport);
+
+/**
+ * @brief Draws data using bound graphics state.
+ *  You must not call this function before binding a graphics pipeline.
+ *  Note that the `first_vertex` and `first_instance` parameters are NOT compatible with built-in vertex/instance ID variables in shaders (for example, SV_VertexID); GPU APIs and
+ * shader languages do not define these built-in variables consistently, so if your shader depends on them, the only way to keep behavior consistent and portable is to always pass
+ * 0 for the correlating parameter in the draw calls.
+ * @param A render pass handle.
+ * @param The number of vertices to draw.
+ * @param The number of instances that will be drawn.
+ * @param The index of the first vertex to draw.
+ * @param The ID of the first instance to draw.
+ */
+RENDERAPI void draw_gpu_primitives(RenderPass *pass, u32 num_vertices, u32 num_instances, u32 first_index, u32 first_instance);
+} // namespace renderlib::api

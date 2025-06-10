@@ -1,5 +1,5 @@
 #include "resources.h"
-#include "platform.h"
+#include "render_platform.h"
 #include <cstdio>
 #include <logger.h>
 
@@ -47,4 +47,7 @@ SDL_GPUShader *load_shader(RenderDevice *device, const char *shader_fullpath, co
 	return shader;
 }
 
+void release_shader(RenderDevice* dvc, Shader* shader) {
+    SDL_ReleaseGPUShader(dvc, shader);
+}
 } // namespace renderlib::res
