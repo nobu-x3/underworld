@@ -4,7 +4,6 @@
 #include "logger.h"
 #include "memory/sfmemory.h"
 
-namespace core::mem::dynalloc {
 typedef struct dynamic_allocator_state {
 	u64 total_size;
 	sffreelist list;
@@ -20,7 +19,7 @@ typedef struct alloc_header {
 // The storage size in bytes of a node's user memory block size
 #define SFSIZE_STOARGE sizeof(u32)
 
-bool create(u64 total_size, u64 *memory_requirement, void *memory, dynamic_allocator *out_allocator) {
+bool dynalloc_create(u64 total_size, u64 *memory_requirement, void *memory, dynamic_allocator *out_allocator) {
 	if (total_size < 1) {
 		SFERROR("create cannot have a total_size of 0. Create failed.");
 		return false;
@@ -31,7 +30,7 @@ bool create(u64 total_size, u64 *memory_requirement, void *memory, dynamic_alloc
 	}
 	u64 freelist_requirement = 0;
 	// Grab the memory requirement for the free list first.
-	freelist::create(total_size, &freelist_requirement, 0, 0);
+	freelist_create(total_size, &freelist_requirement, 0, 0);
 	*memory_requirement = freelist_requirement + sizeof(dynamic_allocator_state) + total_size;
 	// If only obtaining requirement, boot out.
 	if (!memory) {
@@ -47,16 +46,16 @@ bool create(u64 total_size, u64 *memory_requirement, void *memory, dynamic_alloc
 	state->freelist_block = (void *)(out_allocator->memory + sizeof(dynamic_allocator_state));
 	state->memory_block = (void *)(state->freelist_block + freelist_requirement);
 	// Actually create the freelist
-	freelist::create(total_size, &freelist_requirement, state->freelist_block, &state->list);
-	memzero(state->memory_block, total_size);
+	freelist_create(total_size, &freelist_requirement, state->freelist_block, &state->list);
+	sfmemzero(state->memory_block, total_size);
 	return true;
 }
 
-bool destroy(dynamic_allocator *allocator) {
+bool dynalloc_destroy(dynamic_allocator *allocator) {
 	if (allocator) {
 		dynamic_allocator_state *state = (dynamic_allocator_state *)allocator->memory;
-		freelist::destroy(&state->list);
-		memzero(state->memory_block, state->total_size);
+		freelist_destroy(&state->list);
+		sfmemzero(state->memory_block, state->total_size);
 		state->total_size = 0;
 		allocator->memory = 0;
 		return true;
@@ -65,9 +64,9 @@ bool destroy(dynamic_allocator *allocator) {
 	return false;
 }
 
-void *allocate(dynamic_allocator *allocator, u64 size) { return allocate_aligned(allocator, size, 1); }
+void *dynalloc_allocate(dynamic_allocator *allocator, u64 size) { return dynalloc_allocate_aligned(allocator, size, 1); }
 
-void *allocate_aligned(dynamic_allocator *allocator, u64 size, u16 alignment) {
+void *dynalloc_allocate_aligned(dynamic_allocator *allocator, u64 size, u16 alignment) {
 	if (allocator && size && alignment) {
 		dynamic_allocator_state *state = (dynamic_allocator_state *)allocator->memory;
 		// The size required is based on the requested size, plus the alignment, header and a u32 to hold
@@ -77,14 +76,13 @@ void *allocate_aligned(dynamic_allocator *allocator, u64 size, u16 alignment) {
 		u64 required_size = alignment + header_size + storage_size + size;
 		SFASSERT_MSG(required_size < 4294967295U, "allocate_aligned called with required size > 4 GiB. Don't do that.");
 		u64 base_offset = 0;
-		if (freelist::allocate_block(&state->list, required_size, &base_offset)) {
+		if (freelist_allocate_block(&state->list, required_size, &base_offset)) {
 			/*
 			Memory layout:
 			x bytes/void padding
 			4 bytes/u32 user block size
 			x bytes/void user memory block
 			alloc_header
-
 			*/
 			// Get the base pointer, or the unaligned memory block.
 			void *ptr = (void *)((u64)state->memory_block + base_offset);
@@ -104,7 +102,7 @@ void *allocate_aligned(dynamic_allocator *allocator, u64 size, u16 alignment) {
 			return (void *)aligned_block_offset;
 		} else {
 			SFERROR("allocate_aligned no blocks of memory large enough to allocate from.");
-			u64 available = freelist::free_space(&state->list);
+			u64 available = freelist_get_free_space(&state->list);
 			SFERROR("Requested size: %llu, total space available: %llu", size, available);
 			// TODO: Report fragmentation?
 			return 0;
@@ -114,9 +112,9 @@ void *allocate_aligned(dynamic_allocator *allocator, u64 size, u16 alignment) {
 	return 0;
 }
 
-bool free(dynamic_allocator *allocator, void *block, u64 size) { return free_aligned(allocator, block); }
+bool dynalloc_free(dynamic_allocator *allocator, void *block, u64 size) { return dynalloc_free_aligned(allocator, block); }
 
-bool free_aligned(dynamic_allocator *allocator, void *block) {
+bool dynalloc_free_aligned(dynamic_allocator *allocator, void *block) {
 	if (!allocator || !block) {
 		SFERROR("free_aligned requires both a valid allocator (0x%p) and a block (0x%p) to be freed.", allocator, block);
 		return false;
@@ -131,14 +129,14 @@ bool free_aligned(dynamic_allocator *allocator, void *block) {
 	alloc_header *header = (alloc_header *)((u64)block + *block_size);
 	u64 required_size = header->alignment + sizeof(alloc_header) + SFSIZE_STOARGE + *block_size;
 	u64 offset = (u64)header->start - (u64)state->memory_block;
-	if (!freelist::free_block(&state->list, required_size, offset)) {
+	if (!freelist_free_block(&state->list, required_size, offset)) {
 		SFERROR("free_aligned failed.");
 		return false;
 	}
 	return true;
 }
 
-bool get_size_alignment(dynamic_allocator *allocator, void *block, u64 *out_size, u16 *out_alignment) {
+bool dynalloc_get_size_alignment(dynamic_allocator *allocator, void *block, u64 *out_size, u16 *out_alignment) {
 	dynamic_allocator_state *state = (dynamic_allocator_state *)allocator->memory;
 	if (block < state->memory_block || block >= ((void *)((u8 *)state->memory_block) + state->total_size)) {
 		// Not owned by this block.
@@ -154,18 +152,17 @@ bool get_size_alignment(dynamic_allocator *allocator, void *block, u64 *out_size
 	return true;
 }
 
-u64 get_free_space(dynamic_allocator *allocator) {
+u64 dynalloc_get_free_space(dynamic_allocator *allocator) {
 	dynamic_allocator_state *state = (dynamic_allocator_state *)allocator->memory;
-	return freelist::free_space(&state->list);
+	return freelist_get_free_space(&state->list);
 }
 
-u64 total_space(dynamic_allocator *allocator) {
+u64 dynalloc_total_space(dynamic_allocator *allocator) {
 	dynamic_allocator_state *state = (dynamic_allocator_state *)allocator->memory;
 	return state->total_size;
 }
 
-u64 header_size(void) {
+u64 dynalloc_header_size(void) {
 	// Enough space for a header and size storage.
 	return sizeof(alloc_header) + SFSIZE_STOARGE;
 }
-} // namespace core::mem::dynalloc

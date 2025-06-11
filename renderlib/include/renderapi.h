@@ -3,11 +3,7 @@
 #include "defines.h"
 #include "render_platform.h"
 
-namespace renderlib::api {
-
-namespace RasterizerFillMode {
-enum TYPE { FILL, LINE };
-}
+enum RasterizerFillMode { RASTERIZER_FILL_MODE_FILL, RASTERIZER_FILL_MODE_LINE };
 
 /*
  * @brief Acquire a command buffer.
@@ -18,7 +14,7 @@ enum TYPE { FILL, LINE };
  * @param Device a GPU context.
  * @returns A command buffer, or NULL on failure;
  * */
-RENDERAPI GPUCommandBuffer *begin_cmdbuf(RenderDevice *device);
+RENDERAPI GPUCommandBuffer *renderapi_begin_cmdbuf(RenderDevice *device);
 
 /*
  * @brief Submits a command buffer so its commands can be processed on the GPU.
@@ -28,7 +24,7 @@ RENDERAPI GPUCommandBuffer *begin_cmdbuf(RenderDevice *device);
  * @param A command buffer.
  * @returns True on success, false on failure;
  * */
-RENDERAPI bool submit_cmdbuf(GPUCommandBuffer *cmdbuf);
+RENDERAPI bool renderapi_submit_cmdbuf(GPUCommandBuffer *cmdbuf);
 
 /*
  * @brief Blocks the thread until a swapchain texture is available to be acquired, and then acquires it.
@@ -45,7 +41,7 @@ RENDERAPI bool submit_cmdbuf(GPUCommandBuffer *cmdbuf);
  * @returns True on success, false on error.
  * @threadsafety This function should only be called from the thread that created the window.
  * */
-RENDERAPI bool acquire_texture_wait(GPUCommandBuffer *cmdbuf, Window *window, Texture **swapchain_texture, u32 *width, u32 *height);
+RENDERAPI bool renderapi_acquire_texture_wait(GPUCommandBuffer *cmdbuf, Window *window, Texture **swapchain_texture, u32 *width, u32 *height);
 
 /*
  * @brief Cancels a command buffer. None of the enqueued commands are executed.
@@ -55,7 +51,7 @@ RENDERAPI bool acquire_texture_wait(GPUCommandBuffer *cmdbuf, Window *window, Te
  * @param A command buffer.
  * @returns true on success, false on error.
  * */
-RENDERAPI void cancel_gpu_command_buffer(GPUCommandBuffer *cmdbuf);
+RENDERAPI void renderapi_cancel_gpu_command_buffer(GPUCommandBuffer *cmdbuf);
 
 /*
  * @brief Creates a pipeline object to be used in a graphics workflow.
@@ -63,12 +59,12 @@ RENDERAPI void cancel_gpu_command_buffer(GPUCommandBuffer *cmdbuf);
  * @param A struct describing the state of the graphics pipeline to create.
  * @returns a graphics pipeline object on success, or NULL on failure.
  * */
-RENDERAPI GraphicsPipeline *create_graphics_pipeline(RenderDevice *device, GraphicsPipelineCreateInfo *ci);
+RENDERAPI GraphicsPipeline *renderapi_create_graphics_pipeline(RenderDevice *device, GraphicsPipelineCreateInfo *ci);
 
 /*
  * @brief Creates a pipeline object to be used in a graphics workflow with some helpers. The additional parameters are used to create GraphicsPipelineCreateInfo.
  * */
-RENDERAPI GraphicsPipeline *create_graphics_pipeline(RenderDevice *device, Window *window, Shader *vtx_shader, Shader *pixel_shader, const RasterizerFillMode::TYPE fill_mode);
+RENDERAPI GraphicsPipeline *renderapi_create_graphics_pipeline_helpers(RenderDevice *device, Window *window, Shader *vtx_shader, Shader *pixel_shader, const enum RasterizerFillMode fill_mode);
 
 /*
  * @brief Frees the given graphics pipeline as soon as it is safe to do so.
@@ -76,7 +72,7 @@ RENDERAPI GraphicsPipeline *create_graphics_pipeline(RenderDevice *device, Windo
  * @param A GPU context.
  * @param A graphics pipeline to be destroyed.
  * */
-RENDERAPI void destroy_graphics_pipeline(RenderDevice *device, GraphicsPipeline *pipeline);
+RENDERAPI void renderapi_destroy_graphics_pipeline(RenderDevice *device, GraphicsPipeline *pipeline);
 
 /*
  * @brief Creates a color target info (used by begin_render_pass) with sensible defaults.
@@ -84,7 +80,7 @@ RENDERAPI void destroy_graphics_pipeline(RenderDevice *device, GraphicsPipeline 
  * @param The color that will be applied to texture to clear it.
  * @returns A struct that can be used by begin_render_pass.
  */
-RENDERAPI ColorTargetInfo get_color_target_info(Texture *texture, const Color clear_color);
+RENDERAPI ColorTargetInfo renderapi_get_color_target_info(Texture *texture, const Color clear_color);
 
 /*
  * @brief Begins a render pass on a command buffer.
@@ -97,7 +93,7 @@ RENDERAPI ColorTargetInfo get_color_target_info(Texture *texture, const Color cl
  * @param A texture subresource with corresponding clear value and load/store ops, may be NULL.
  * @returns A render pass handle.
  */
-RENDERAPI RenderPass *begin_render_pass(GPUCommandBuffer *cmdbuf, const ColorTargetInfo *color_target_info, u32 num_color_targets,
+RENDERAPI RenderPass *renderapi_begin_render_pass(GPUCommandBuffer *cmdbuf, const ColorTargetInfo *color_target_info, u32 num_color_targets,
 										const DepthStencilTargetInfo *depth_stencil_target_info);
 
 /**
@@ -105,7 +101,7 @@ RENDERAPI RenderPass *begin_render_pass(GPUCommandBuffer *cmdbuf, const ColorTar
  * All bound graphics state on the render pass command buffer is unset. The render pass handle is now invalid.
  * @param A render pass handle.
  */
-RENDERAPI void end_render_pass(RenderPass *renderpass);
+RENDERAPI void renderapi_end_render_pass(RenderPass *renderpass);
 
 /*
  * @brief Binds a graphics pipeline on a render pass to be used in rendering.
@@ -113,7 +109,7 @@ RENDERAPI void end_render_pass(RenderPass *renderpass);
  * @param A render pass handle.
  * @param The graphics pipeline to bind.
  */
-RENDERAPI void bind_graphics_pipeline(RenderPass *pass, GraphicsPipeline *pipeline);
+RENDERAPI void renderapi_bind_graphics_pipeline(RenderPass *pass, GraphicsPipeline *pipeline);
 
 /**
  * @brief Viewport constructor.
@@ -125,14 +121,14 @@ RENDERAPI void bind_graphics_pipeline(RenderPass *pass, GraphicsPipeline *pipeli
  * @param The maximum depth of the viewport.
  * @returns Appropriately sized viewport.
  */
-RENDERAPI Viewport create_viewport(f32 x, f32 y, f32 w, f32 h, f32 min_depth, f32 max_depth);
+RENDERAPI Viewport renderapi_create_viewport(f32 x, f32 y, f32 w, f32 h, f32 min_depth, f32 max_depth);
 
 /**
  * @brief Sets the render pass' viewport
  * @param A render pass handle.
  * @param viewport the viewport to set.
  */
-RENDERAPI void set_viewport(RenderPass *pass, const Viewport *viewport);
+RENDERAPI void renderapi_set_viewport(RenderPass *pass, const Viewport *viewport);
 
 /**
  * @brief Draws data using bound graphics state.
@@ -146,5 +142,4 @@ RENDERAPI void set_viewport(RenderPass *pass, const Viewport *viewport);
  * @param The index of the first vertex to draw.
  * @param The ID of the first instance to draw.
  */
-RENDERAPI void draw_gpu_primitives(RenderPass *pass, u32 num_vertices, u32 num_instances, u32 first_index, u32 first_instance);
-} // namespace renderlib::api
+RENDERAPI void renderapi_draw_gpu_primitives(RenderPass *pass, u32 num_vertices, u32 num_instances, u32 first_index, u32 first_instance);

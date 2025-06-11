@@ -1,32 +1,28 @@
 #include "platform/platform.h"
 #include "threads/mutex.h"
-#include <cerrno>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
 #include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <errno.h>
+#include <string.h>
 
-namespace core {
+void *platform_allocate(u64 size, bool aligned) { return malloc(size); }
+void platform_free(void *block, bool aligned) { free(block); }
+void *platform_zero_memory(void *block, u64 size) { return memset(block, 0, size); }
+void *platform_copy_memory(void *dest, const void *source, u64 size) { return memcpy(dest, source, size); }
+void *platform_set_memory(void *dest, i32 value, u64 size) { return memset(dest, value, size); }
 
-namespace platform {
-void *allocate(u64 size, bool aligned) { return ::malloc(size); }
-void free(void *block, bool aligned) { ::free(block); }
-void *zero_memory(void *block, u64 size) { return ::memset(block, 0, size); }
-void *copy_memory(void *dest, const void *source, u64 size) { return ::memcpy(dest, source, size); }
-void *set_memory(void *dest, i32 value, u64 size) { return ::memset(dest, value, size); }
+typedef struct platform_state {} platform_state;
 
-void console_write(struct platform_state *platform, log_level level, const char *message) {
+void platform_console_write(struct platform_state *platform, log_level level, const char *message) {
 	bool is_error = (level == LOG_LEVEL_ERROR || level == LOG_LEVEL_FATAL);
 	FILE *console_handle = is_error ? stderr : stdout;
 	// FATAL,ERROR,WARN,INFO,DEBUG,TRACE
 	const char *colour_strings[] = {"0;41", "1;31", "1;33", "1;32", "1;34", "1;30"};
 	fprintf(console_handle, "\033[%sm%s\033[0m", colour_strings[level], message);
 }
-} // namespace platform
 
-namespace mt {
-namespace mutex {
-bool create(sfmutex *out_mutex) {
+bool mutex_create(sfmutex *out_mutex) {
 	if (!out_mutex) {
 		return false;
 	}
@@ -43,18 +39,18 @@ bool create(sfmutex *out_mutex) {
 	}
 
 	// Save off the mutex handle.
-	out_mutex->internal_data = platform::allocate(sizeof(pthread_mutex_t), false);
+	out_mutex->internal_data = platform_allocate(sizeof(pthread_mutex_t), false);
 	*(pthread_mutex_t *)out_mutex->internal_data = mutex;
 
 	return true;
 }
 
-void destroy(sfmutex *mutex) {
+void mutex_destroy(sfmutex *mutex) {
 	if (mutex) {
 		i32 result = pthread_mutex_destroy((pthread_mutex_t *)mutex->internal_data);
 		switch (result) {
 		case 0:
-			// KTRACE("Mutex destroyed.");
+			SFTRACE("Mutex destroyed.");
 			break;
 		case EBUSY:
 			SFERROR("Unable to destroy mutex: mutex is locked or referenced.");
@@ -66,13 +62,12 @@ void destroy(sfmutex *mutex) {
 			SFERROR("An handled error has occurred while destroy a mutex: errno=%i", result);
 			break;
 		}
-
-		platform::free(mutex->internal_data, false);
+		platform_free(mutex->internal_data, false);
 		mutex->internal_data = 0;
 	}
 }
 
-bool lock(sfmutex *mutex) {
+bool mutex_lock(sfmutex *mutex) {
 	if (!mutex) {
 		return false;
 	}
@@ -101,7 +96,7 @@ bool lock(sfmutex *mutex) {
 	}
 }
 
-bool unlock(sfmutex *mutex) {
+bool mutex_unlock(sfmutex *mutex) {
 	if (!mutex) {
 		return false;
 	}
@@ -125,25 +120,20 @@ bool unlock(sfmutex *mutex) {
 
 	return false;
 }
-} // namespace mutex
-} // namespace mt
-
-namespace fs {
 
 #include "platform/filesystem.h"
 
 #include <libgen.h>
-#include <stdlib.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #define __USE_XOPEN_EXTENDED
 #include <ftw.h>
 
-char *full_path(const char *file_name, char *resolved_name) { return realpath(file_name, resolved_name); }
+char *fs_full_path(const char *file_name, char *resolved_name) { return realpath(file_name, resolved_name); }
 
-int make_dir(const char *pathname, int mode) { return mkdir(pathname, (mode_t)mode); }
+int fs_make_dir(const char *pathname, int mode) { return mkdir(pathname, (mode_t)mode); }
 
-char *dir_name(char *pathname) { return dirname(pathname); }
+char *fs_dir_name(char *pathname) { return dirname(pathname); }
 
 int unlink_cb(const char *fpath, const struct stat *sb, int typeflag, struct FTW *ftwbuf) {
 	int rv = remove(fpath);
@@ -154,6 +144,4 @@ int unlink_cb(const char *fpath, const struct stat *sb, int typeflag, struct FTW
 	return rv;
 }
 
-int rmrf(char *path) { return nftw(path, unlink_cb, 64, FTW_DEPTH | FTW_PHYS); }
-} // namespace fs
-} // namespace core
+int fs_rmrf(char *path) { return nftw(path, unlink_cb, 64, FTW_DEPTH | FTW_PHYS); }

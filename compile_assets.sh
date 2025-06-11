@@ -2,6 +2,8 @@
 
 set echo off
 
+mkdir bin
+mkdir bin/Debug
 mkdir bin/Debug/assets
 mkdir bin/Debug/assets/shaders
 mkdir bin/Debug/assets/shaders/SPIRV

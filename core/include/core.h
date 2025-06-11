@@ -1,6 +1,7 @@
 #pragma once
+#include <stdbool.h>
+#include <stddef.h>
 
-#include <algorithm>
 #ifdef CORE_EXPORT
     // Exports
     #ifdef _MSC_VER
@@ -29,6 +30,8 @@ typedef signed int i32;
 typedef signed long long i64;
 typedef float f32;
 typedef double f64;
+
+/* #define NULL ((void*)0) */
 
 // Properly define static assertions.
 #if defined(__clang__) || defined(__GNUC__)
@@ -95,7 +98,7 @@ typedef double f64;
 /** @brief Gets the number of bytes from amount of kilobytes (KB) (1000) */
 #define KILOBYTES(amount) ((amount) * 1000ULL)
 
-inline u64 get_aligned(u64 operand, u64 granularity) { return ((operand + (granularity - 1)) & ~(granularity - 1)); }
+static inline u64 get_aligned(u64 operand, u64 granularity) { return ((operand + (granularity - 1)) & ~(granularity - 1)); }
 
 #define FLAG_GET(flags, flag) ((flags & flag) == flag)
 
@@ -104,28 +107,28 @@ inline u64 get_aligned(u64 operand, u64 granularity) { return ((operand + (granu
 #define SFMIN(x, y) (x < y ? x : y)
 #define SFMAX(x, y) (x > y ? x : y)
 
-namespace ScopeExit {
-template <typename F> class ScopeExit {
-  public:
-	explicit ScopeExit(F &&fn) : m_fn(fn) {}
+#if defined(__clang__)
+#define CCATLN_1(x, y) x##y
+#define CCATLN_2(x, y) CCATLN_1(x, y)
+#define CONCAT_LINE(x) CCATLN_2(x, __LINE__)
 
-	~ScopeExit() { m_fn(); }
+#define defer __attribute__((cleanup(defer_cleanup))) void (^CONCAT_LINE($deferfn_))(void)  = ^
+#define nocapture __block
 
-	ScopeExit(ScopeExit &&other) : m_fn(std::move(other.m_fn)) {}
+static void defer_cleanup(void *ptr)
+{
+	void (^*fn)(void) = (void (^*)(void))ptr;
+	(*fn)();
+}
+#elif defined(__GNUC__) || defined(__GNUG__)
 
-  private:
-	ScopeExit(const ScopeExit &);
-	ScopeExit &operator=(const ScopeExit &);
+#define __DEFER__(F, V)      \
+  auto void F(int*);         \
+  [[gnu::cleanup(F)]]  int V; \
+  auto void F(int*)
 
-  private:
-	F m_fn;
-};
+#define defer __DEFER(__COUNTER__)
+#define __DEFER(N) __DEFER_(N)
+#define __DEFER_(N) __DEFER__(__DEFER_FUNCTION_ ## N, __DEFER_VARIABLE_ ## N)
 
-struct MakeScopeExit {
-	template <typename F> ScopeExit<F> operator+=(F &&fn) { return ScopeExit<F>(std::move(fn)); }
-};
-} // namespace ScopeExit
-
-#define SCOPE_EXIT_CAT2(x, y) x##y
-#define SCOPE_EXIT_CAT(x, y) SCOPE_EXIT_CAT2(x, y)
-#define defer const auto SCOPE_EXIT_CAT(scope_exit_, __COUNTER__) = ScopeExit::MakeScopeExit() += [&]
+#endif

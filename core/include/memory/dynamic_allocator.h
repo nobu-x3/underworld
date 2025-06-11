@@ -2,14 +2,12 @@
 
 #include "core.h"
 
-namespace core::mem {
 /** @brief The dynamic allocator structure. */
 typedef struct dynamic_allocator {
 	/** @brief The allocated memory block for this allocator to use. */
 	void *memory;
 } dynamic_allocator;
 
-namespace dynalloc {
 /**
  * @brief Creates a new dynamic allocator. Should be called twice; once to obtain the memory
  * amount required (passing memory=0), and a second time with memory being set to an allocated block.
@@ -20,7 +18,7 @@ namespace dynalloc {
  * @param out_allocator A pointer to hold the allocator.
  * @return True on success; otherwise false.
  */
-COREAPI bool create(u64 total_size, u64 *memory_requirement, void *memory, dynamic_allocator *out_allocator);
+COREAPI bool dynalloc_create(u64 total_size, u64 *memory_requirement, void *memory, dynamic_allocator *out_allocator);
 
 /**
  * @brief Destroys the given allocator.
@@ -28,7 +26,7 @@ COREAPI bool create(u64 total_size, u64 *memory_requirement, void *memory, dynam
  * @param allocator A pointer to the allocator to be destroyed.
  * @return True on success; otherwise false.
  */
-COREAPI bool destroy(dynamic_allocator *allocator);
+COREAPI bool dynalloc_destroy(dynamic_allocator *allocator);
 
 /**
  * @brief Allocates the given amount of memory from the provided allocator.
@@ -37,7 +35,7 @@ COREAPI bool destroy(dynamic_allocator *allocator);
  * @param size The amount in bytes to be allocated.
  * @return The allocated block of memory unless this operation fails, then 0.
  */
-COREAPI void *allocate(dynamic_allocator *allocator, u64 size);
+COREAPI void *dynalloc_allocate(dynamic_allocator *allocator, u64 size);
 
 /**
  * @brief Allocates the given amount of aligned memory from the provided allocator.
@@ -47,7 +45,7 @@ COREAPI void *allocate(dynamic_allocator *allocator, u64 size);
  * @param alignment The alignment in bytes.
  * @return The aligned, allocated block of memory unless this operation fails, then 0.
  */
-COREAPI void *allocate_aligned(dynamic_allocator *allocator, u64 size, u16 alignment);
+COREAPI void *dynalloc_allocate_aligned(dynamic_allocator *allocator, u64 size, u16 alignment);
 
 /**
  * @brief Frees the given block of memory.
@@ -57,7 +55,7 @@ COREAPI void *allocate_aligned(dynamic_allocator *allocator, u64 size, u16 align
  * @param size The size of the block.
  * @return True on success; otherwise false.
  */
-COREAPI bool free(dynamic_allocator *allocator, void *block, u64 size);
+COREAPI bool dynalloc_free(dynamic_allocator *allocator, void *block, u64 size);
 
 /**
  * @brief Frees the given block of aligned memory. Technically the same as calling
@@ -67,7 +65,7 @@ COREAPI bool free(dynamic_allocator *allocator, void *block, u64 size);
  * @param block The block to be freed. Must have been allocated by the provided allocator.
  * @return True on success; otherwise false.
  */
-COREAPI bool free_aligned(dynamic_allocator *allocator, void *block);
+COREAPI bool dynalloc_free_aligned(dynamic_allocator *allocator, void *block);
 
 /**
  * @brief Obtains the size and alignment of the given block of memory. Can fail if
@@ -79,7 +77,7 @@ COREAPI bool free_aligned(dynamic_allocator *allocator, void *block);
  * @param out_alignment A pointer to hold the alignment.
  * @return True on success; otherwise false.
  */
-COREAPI bool get_size_alignment(dynamic_allocator *allocator, void *block, u64 *out_size, u16 *out_alignment);
+COREAPI bool dynalloc_get_size_alignment(dynamic_allocator *allocator, void *block, u64 *out_size, u16 *out_alignment);
 
 /**
  * @brief Obtains the amount of free space left in the provided allocator.
@@ -87,7 +85,7 @@ COREAPI bool get_size_alignment(dynamic_allocator *allocator, void *block, u64 *
  * @param allocator A pointer to the allocator to be examined.
  * @return The amount of free space in bytes.
  */
-COREAPI u64 get_free_space(dynamic_allocator *allocator);
+COREAPI u64 dynalloc_get_free_space(dynamic_allocator *allocator);
 
 /**
  * @brief Obtains the amount of total space originally available in the provided allocator.
@@ -95,10 +93,7 @@ COREAPI u64 get_free_space(dynamic_allocator *allocator);
  * @param allocator A pointer to the allocator to be examined.
  * @return The total amount of space originally available in bytes.
  */
-COREAPI u64 total_space(dynamic_allocator *allocator);
+COREAPI u64 dynalloc_total_space(dynamic_allocator *allocator);
 
 /** Obtains the size of the internal allocation header. This is really only used for unit testing purposes. */
-COREAPI u64 header_size(void);
-
-} // namespace dynalloc
-} // namespace core::mem
+COREAPI u64 dynalloc_header_size(void);

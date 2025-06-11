@@ -1,7 +1,6 @@
 #include "containers/freelist.h"
 #include "memory/sfmemory.h"
 
-namespace core::freelist {
 typedef struct node {
 	u64 offset;
 	u64 size;
@@ -18,7 +17,7 @@ typedef struct internal_state {
 static node *get_node(sffreelist *list);
 static void return_node(node *node);
 
-void create(u64 total_size, u64 *memory_requirement, void *memory, sffreelist *out_list) {
+void freelist_create(u64 total_size, u64 *memory_requirement, void *memory, sffreelist *out_list) {
 	// Enough space to hold state, plus array for all nodes.
 	u64 max_entries = (total_size / (sizeof(void *) * sizeof(node))); // NOTE: This might have a remainder, but that's ok.
 
@@ -45,13 +44,13 @@ void create(u64 total_size, u64 *memory_requirement, void *memory, sffreelist *o
 	out_list->memory = memory;
 
 	// The block's layout is head* first, then array of available nodes.
-	mem::memzero<u8>((u8*)out_list->memory, *memory_requirement);
+	sfmemzero(out_list->memory, *memory_requirement);
 	internal_state *state = (internal_state*)out_list->memory;
-	state->nodes = reinterpret_cast<freelist::node*>(out_list->memory + sizeof(internal_state));
+	state->nodes = out_list->memory + sizeof(internal_state);
 	state->max_entries = max_entries;
 	state->total_size = total_size;
 
-	mem::memzero<node>(state->nodes, state->max_entries);
+	sfmemzero(state->nodes, sizeof(node) * state->max_entries);
 
 	state->head = &state->nodes[0];
 	state->head->offset = 0;
@@ -59,22 +58,22 @@ void create(u64 total_size, u64 *memory_requirement, void *memory, sffreelist *o
 	state->head->next = 0;
 }
 
-void destroy(sffreelist *list) {
+void freelist_destroy(sffreelist *list) {
 	if (list && list->memory) {
 		// Just zero out the memory before giving it back.
 		internal_state *state = (internal_state*)list->memory;
-		mem::memzero(list->memory, sizeof(internal_state) + sizeof(node) * state->max_entries);
+		sfmemzero(list->memory, sizeof(internal_state) + sizeof(node) * state->max_entries);
 		list->memory = 0;
 	}
 }
 
-bool allocate_block(sffreelist *list, u64 size, u64 *out_offset) {
+bool freelist_allocate_block(sffreelist *list, u64 size, u64 *out_offset) {
 	if (!list || !out_offset || !list->memory) {
 		return false;
 	}
 	internal_state *state = (internal_state*)list->memory;
 	node *_node = state->head;
-	node *previous = nullptr;
+	node *previous = NULL;
 	while (_node) {
 		if (_node->size == size) {
 			// Exact match. Just return the node.
@@ -104,12 +103,12 @@ bool allocate_block(sffreelist *list, u64 size, u64 *out_offset) {
 		_node = _node->next;
 	}
 
-	u64 freed_space = free_space(list);
+	u64 freed_space = freelist_get_free_space(list);
 	SFWARN("find_block, no block with enough free space found (requested: %lluB, available: %lluB).", size, freed_space);
 	return false;
 }
 
-bool free_block(sffreelist *list, u64 size, u64 offset) {
+bool freelist_free_block(sffreelist *list, u64 size, u64 offset) {
 	if (!list || !list->memory || !size) {
 		return false;
 	}
@@ -193,7 +192,7 @@ bool free_block(sffreelist *list, u64 size, u64 offset) {
 	return false;
 }
 
-bool resize(sffreelist *list, u64 *memory_requirement, void *new_memory, u64 new_size, void **out_old_memory) {
+bool freelist_resize(sffreelist *list, u64 *memory_requirement, void *new_memory, u64 new_size, void **out_old_memory) {
 	if (!list || !memory_requirement || ((internal_state *)list->memory)->total_size > new_size) {
 		return false;
 	}
@@ -216,15 +215,15 @@ bool resize(sffreelist *list, u64 *memory_requirement, void *new_memory, u64 new
 	// Setup the new memory
 	list->memory = new_memory;
 	// The block's layout is head* first, then array of available nodes.
-	mem::memzero(list->memory, *memory_requirement);
+	sfmemzero(list->memory, *memory_requirement);
 	// Setup the new state.
 	internal_state *state = (internal_state *)list->memory;
-	state->nodes = reinterpret_cast<freelist::node*>(list->memory + sizeof(internal_state));
+	state->nodes = list->memory + sizeof(internal_state);
 	state->max_entries = max_entries;
 	state->total_size = new_size;
 	// Invalidate the offset for all but the first node. The invalid
 	// value will be checked for when seeking a new node from the list.
-	mem::memzero(state->nodes, sizeof(node) * state->max_entries);
+	sfmemzero(state->nodes, sizeof(node) * state->max_entries);
 	state->head = &state->nodes[0];
 	// Copy over the nodes.
 	node *new_list_node = state->head;
@@ -272,21 +271,21 @@ bool resize(sffreelist *list, u64 *memory_requirement, void *new_memory, u64 new
 	return true;
 }
 
-void clear(sffreelist *list) {
+void freelist_clear(sffreelist *list) {
 	if (!list || !list->memory) {
 		return;
 	}
 	internal_state *state = (internal_state *)list->memory;
 	// Invalidate the offset for all but the first node. The invalid
 	// value will be checked for when seeking a new node from the list.
-	mem::memzero(state->nodes, sizeof(node) * state->max_entries);
+	sfmemzero(state->nodes, sizeof(node) * state->max_entries);
 	// Reset the head to occupy the entire thing.
 	state->head->offset = 0;
 	state->head->size = state->total_size;
 	state->head->next = 0;
 }
 
-u64 free_space(sffreelist *list) {
+u64 freelist_get_free_space(sffreelist *list) {
 	if (!list || !list->memory) {
 		return 0;
 	}
@@ -318,4 +317,3 @@ static void return_node(node *node) {
 	node->size = 0;
 	node->next = 0;
 }
-} // namespace core::freelist

@@ -2,28 +2,27 @@
 #include "core.h"
 #include "logger.h"
 #include "memory/sfmemory.h"
-#include <cstdarg>
-#include <cstdio>
+#include <stdarg.h>
+#include <stdio.h>
 
 #define USE_STD_STR 0
 #if USE_STD_STR
 #include <string.h>
 #endif
 
-namespace core::string {
-u64 length(const char *str) {
+u64 string_length(const char *str) {
 #if USE_STD_STR
 	return strlen(str);
 #else
-	u32 length = nlength(str, U32_MAX);
+	u32 length = string_nlength(str, U32_MAX);
 	if (length == U32_MAX) {
-		SFWARN("core::string::length is returning U32_MAX. Most likely input string does not contain a null terminator.");
+		SFWARN("length is returning U32_MAX. Most likely input string does not contain a null terminator.");
 	}
 	return length;
 #endif
 }
 
-u64 nlength(const char *str, u32 max_len) {
+u64 string_nlength(const char *str, u32 max_len) {
 	if (!str) {
 		return 0;
 	}
@@ -34,35 +33,35 @@ u64 nlength(const char *str, u32 max_len) {
 		}
 	}
 	if (length == U32_MAX) {
-		SFWARN("core::string::nlength is returning U32_MAX. Most likely input string does not contain a null terminator.")
+		SFWARN("nlength is returning U32_MAX. Most likely input string does not contain a null terminator.")
 	}
 	return length;
 }
 
-char *duplicate(const char *str) {
+char *string_duplicate(const char *str) {
 	if (!str) {
 		SFWARN("string_duplicate called with an empty string. 0/null will be returned.");
 		return 0;
 	}
-	u64 length = string::length(str);
-	char *copy = mem::alloc<char>(core::mem::MEMORY_TAG_STRING, length + 1);
-	mem::memcpy<char>(copy, str, length);
+	u64 length = string_length(str);
+	char *copy = sfalloc(MEMORY_TAG_STRING, length + 1);
+	sfmemcpy(copy, str, length);
 	copy[length] = 0;
 	return copy;
 }
 
-void free(const char *str) {
+void string_free(const char *str) {
 	if (str) {
-		// NOTE: Using mem::free instead of aligned version because this might be
+		// NOTE: Using free instead of aligned version because this might be
 		// called without the memory system being initialized (i.e. unit tests).
-		u64 length = string::length(str);
-		core::mem::free<char>((char *)str, core::mem::MEMORY_TAG_STRING, length + 1);
+		u64 length = string_length(str);
+		sffree(str, MEMORY_TAG_STRING, length + 1);
 	} else {
 		SFWARN("string_free called with an empty string. Nothing to be done.");
 	}
 }
 
-i64 strncmp(const char *str0, const char *str1, u32 max_len) {
+i64 sfstrncmp(const char *str0, const char *str1, u32 max_len) {
 	if (!str0 && !str1) {
 		return 0;
 	} else if (!str0 && str1) {
@@ -87,8 +86,8 @@ i64 strncmp(const char *str0, const char *str1, u32 max_len) {
 		return str0[0];
 	}
 	// Get string lengths, excluding null terminators.
-	u32 length_0 = string::nlength(str0, max_len);
-	u32 length_1 = string::nlength(str1, max_len);
+	u32 length_0 = string_nlength(str0, max_len);
+	u32 length_1 = string_nlength(str1, max_len);
 	// Can only loop through the smallest string's length.
 	// Ensure a max of U32_MAX also.
 	u32 min_length = SFMIN(SFMIN(max_len, U32_MAX), SFMIN(length_0, length_1));
@@ -116,19 +115,19 @@ i64 strncmpi(const char *str0, const char *str1, u32 max_len) {
 	char *lower_1 = 0;
 	// Lowercase both strings and use them for comparison.
 	if (str0) {
-		lower_0 = string::duplicate(str0);
-		string::to_lower(lower_0);
+		lower_0 = string_duplicate(str0);
+		string_to_lower(lower_0);
 	}
 	if (str1) {
-		lower_1 = string::duplicate(str1);
-		string::to_lower(lower_1);
+		lower_1 = string_duplicate(str1);
+		string_to_lower(lower_1);
 	}
-	i64 result = string::strncmp(lower_0, lower_1, max_len);
+	i64 result = sfstrncmp(lower_0, lower_1, max_len);
 	if (lower_0) {
-		string::free(lower_0);
+		string_free(lower_0);
 	}
 	if (lower_1) {
-		string::free(lower_1);
+		string_free(lower_1);
 	}
 	return result;
 }
@@ -155,7 +154,7 @@ bool is_space(i32 codepoint) {
 	}
 }
 
-void to_lower(char *str) {
+void string_to_lower(char *str) {
 	for (u32 i = 0; str[i]; ++i) {
 		if (is_upper(str[i])) {
 			str[i] += ('a' - 'A');
@@ -163,7 +162,7 @@ void to_lower(char *str) {
 	}
 }
 
-void to_upper(char *str) {
+void string_to_upper(char *str) {
 	for (u32 i = 0; str[i]; ++i) {
 		if (is_lower(str[i])) {
 			str[i] += ('a' - 'A');
@@ -171,26 +170,26 @@ void to_upper(char *str) {
 	}
 }
 
-bool equal(const char *str0, const char *str1) {
-    return string::strncmp(str0, str1, U32_MAX) == 0;
+bool string_equal(const char *str0, const char *str1) {
+    return sfstrncmp(str0, str1, U32_MAX) == 0;
 }
 
-bool equali(const char *str0, const char *str1) {
-    return string::strncmpi(str0, str1, U32_MAX) == 0;
+bool string_equali(const char *str0, const char *str1) {
+    return strncmpi(str0, str1, U32_MAX) == 0;
 }
 
-char* format(const char* format, ...) {
+char* string_format(const char* format, ...) {
     if (!format) {
         return 0;
     }
     __builtin_va_list arg_ptr;
     va_start(arg_ptr, format);
-    char* result = core::string::format_v(format, arg_ptr);
+    char* result = string_format_v(format, arg_ptr);
     va_end(arg_ptr);
     return result;
 }
 
-char* format_v(const char* format, __builtin_va_list va_listp) {
+char* string_format_v(const char* format, __builtin_va_list va_listp) {
     if (!format) {
         return 0;
     }
@@ -207,7 +206,7 @@ char* format_v(const char* format, __builtin_va_list va_listp) {
 #endif
     i32 length = vsnprintf(0, 0, format, list_copy);
     va_end(list_copy);
-    char* buffer = mem::alloc<char>(core::mem::MEMORY_TAG_STRING, length + 1);
+    char* buffer = sfalloc(MEMORY_TAG_STRING, length + 1);
     if (!buffer) {
         return 0;
     }
@@ -215,4 +214,3 @@ char* format_v(const char* format, __builtin_va_list va_listp) {
     buffer[length] = 0;
     return buffer;
 }
-} // namespace core::string

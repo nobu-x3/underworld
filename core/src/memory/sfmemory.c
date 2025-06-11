@@ -4,7 +4,7 @@
 #include "platform/platform.h"
 #include "threads/mutex.h"
 #include "debug/sfassert.h"
-#include <cstdio>
+#include <stdio.h>
 #include <sfstrings.h>
 
 #define USE_CUSTOM_MEMORY_ALLOCATOR 1
@@ -21,7 +21,6 @@
 #endif
 #endif
 
-namespace core::mem {
 struct memory_stats {
 	u64 total_allocated;
 	u64 tagged_allocations[MEMORY_TAG_MAX_TAGS];
@@ -37,7 +36,7 @@ typedef struct memory_system_state {
 	dynamic_allocator allocator;
 	void *allocator_block;
 	// A mutex for allocations/frees
-	mt::sfmutex allocation_mutex;
+	sfmutex allocation_mutex;
 } memory_system_state;
 
 static const char *memory_tag_strings[MEMORY_TAG_MAX_TAGS] = {
@@ -47,16 +46,16 @@ static const char *memory_tag_strings[MEMORY_TAG_MAX_TAGS] = {
 
 static memory_system_state *state_ptr;
 
-bool initialize_system(memory_system_config config) {
+bool sfmem_initialize_system(memory_system_config config) {
 #if USE_CUSTOM_MEMORY_ALLOCATOR
 	// The amount needed by the system state.
 	u64 state_memory_requirement = sizeof(memory_system_state);
 	// Figure out how much space the dynamic allocator needs.
 	u64 alloc_requirement = 0;
-	dynalloc::create(config.total_alloc_size, &alloc_requirement, 0, 0);
+	dynalloc_create(config.total_alloc_size, &alloc_requirement, 0, 0);
 	// Call the platform allocator to get the memory for the whole system, including the state.
 	// TODO: memory alignment
-	void *block = platform::allocate(state_memory_requirement + alloc_requirement, true);
+	void *block = platform_allocate(state_memory_requirement + alloc_requirement, true);
 	if (!block) {
 		SFFATAL("Memory system allocation failed and the system cannot continue.");
 		return false;
@@ -66,10 +65,10 @@ bool initialize_system(memory_system_config config) {
 	state_ptr->config = config;
 	state_ptr->alloc_count = 0;
 	state_ptr->allocator_memory_requirement = alloc_requirement;
-	platform::zero_memory(&state_ptr->stats, sizeof(state_ptr->stats));
+	platform_zero_memory(&state_ptr->stats, sizeof(state_ptr->stats));
 	// The allocator block is in the same block of memory, but after the state.
 	state_ptr->allocator_block = ((void *)block + state_memory_requirement);
-	if (!dynalloc::create(config.total_alloc_size, &state_ptr->allocator_memory_requirement, state_ptr->allocator_block, &state_ptr->allocator)) {
+	if (!dynalloc_create(config.total_alloc_size, &state_ptr->allocator_memory_requirement, state_ptr->allocator_block, &state_ptr->allocator)) {
 		SFFATAL("Memory system is unable to setup internal allocator. Application cannot continue.");
 		return false;
 	}
@@ -80,7 +79,7 @@ bool initialize_system(memory_system_config config) {
 	state_ptr->allocator_memory_requirement = 0;
 #endif
 	// Create allocation mutex
-	if (!mt::mutex::create(&state_ptr->allocation_mutex)) {
+	if (!mutex_create(&state_ptr->allocation_mutex)) {
 		SFFATAL("Unable to create allocation mutex!");
 		return false;
 	}
@@ -88,15 +87,15 @@ bool initialize_system(memory_system_config config) {
 	return true;
 }
 
-void shutdown_system() {
+void sfmem_shutdown_system() {
 	if (state_ptr) {
 		// Destroy allocation mutex
-		mt::mutex::destroy(&state_ptr->allocation_mutex);
+		mutex_destroy(&state_ptr->allocation_mutex);
 
 #if USE_CUSTOM_MEMORY_ALLOCATOR
-		dynalloc::destroy(&state_ptr->allocator);
+		dynalloc_destroy(&state_ptr->allocator);
 		// Free the entire block.
-		platform::free(state_ptr, state_ptr->allocator_memory_requirement + sizeof(memory_system_state));
+		platform_free(state_ptr, state_ptr->allocator_memory_requirement + sizeof(memory_system_state));
 #else
 		sf_aligned_free(state_ptr);
 #endif
@@ -104,7 +103,7 @@ void shutdown_system() {
 	state_ptr = 0;
 }
 
-void *alloc_aligned(u64 size, u16 alignment, memory_tag tag) {
+void *sfalloc_aligned(u64 size, u16 alignment, memory_tag tag) {
 	SFASSERT_MSG(size, "kallocate_aligned requires a nonzero size.");
 	if (tag == MEMORY_TAG_UNKNOWN) {
 		SFWARN("kallocate_aligned called using MEMORY_TAG_UNKNOWN. Re-class this allocation.");
@@ -114,7 +113,7 @@ void *alloc_aligned(u64 size, u16 alignment, memory_tag tag) {
 	void *block = 0;
 	if (state_ptr) {
 		// Make sure multithreaded requests don't trample each other.
-		if (!mt::mutex::lock(&state_ptr->allocation_mutex)) {
+		if (!mutex_lock(&state_ptr->allocation_mutex)) {
 			SFFATAL("Error obtaining mutex lock during allocation.");
 			return 0;
 		}
@@ -124,39 +123,39 @@ void *alloc_aligned(u64 size, u16 alignment, memory_tag tag) {
 		state_ptr->stats.new_tagged_allocations[tag] += size;
 		state_ptr->alloc_count++;
 #if USE_CUSTOM_MEMORY_ALLOCATOR
-		block = dynalloc::allocate_aligned(&state_ptr->allocator, size, alignment);
+		block = dynalloc_allocate_aligned(&state_ptr->allocator, size, alignment);
 #else
 		block = sf_aligned_alloc(size, alignment);
 #endif
-		mt::mutex::unlock(&state_ptr->allocation_mutex);
+		mutex_unlock(&state_ptr->allocation_mutex);
 	} else {
 		// If the system is not up yet, warn about it but give memory for now.
 		/* KTRACE("Warning: kallocate_aligned called before the memory system is initialized."); */
 		// TODO: Memory alignment
-		block = platform::allocate(size, false);
+		block = platform_allocate(size, false);
 	}
 	if (block) {
-		platform::zero_memory(block, size);
+		platform_zero_memory(block, size);
 		return block;
 	}
 	SFFATAL("kallocate_aligned failed to allocate successfully.");
 	return 0;
 }
 
-void free_aligned(void *block, u64 size, u16 alignment, memory_tag tag) {
+void sffree_aligned(void *block, u64 size, u16 alignment, memory_tag tag) {
 	if (tag == MEMORY_TAG_UNKNOWN) {
 		SFWARN("kfree_aligned called using MEMORY_TAG_UNKNOWN. Re-class this allocation.");
 	}
 	if (state_ptr) {
 		// Make sure multithreaded requests don't trample each other.
-		if (!mt::mutex::lock(&state_ptr->allocation_mutex)) {
+		if (!mutex_lock(&state_ptr->allocation_mutex)) {
 			SFFATAL("Unable to obtain mutex lock for free operation. Heap corruption is likely.");
 			return;
 		}
 #if USE_CUSTOM_MEMORY_ALLOCATOR
 		u64 osize = 0;
 		u16 oalignment = 0;
-		dynalloc::get_size_alignment(&state_ptr->allocator, block, &osize, &oalignment);
+		dynalloc_get_size_alignment(&state_ptr->allocator, block, &osize, &oalignment);
 		if (osize != size) {
 			printf("Free size mismatch! (original=%llu, requested=%llu)\n", osize, size);
 		}
@@ -169,22 +168,22 @@ void free_aligned(void *block, u64 size, u16 alignment, memory_tag tag) {
 		state_ptr->stats.new_tagged_deallocations[tag] += size;
 		state_ptr->alloc_count--;
 #if USE_CUSTOM_MEMORY_ALLOCATOR
-		bool result = dynalloc::free_aligned(&state_ptr->allocator, block);
+		bool result = dynalloc_free_aligned(&state_ptr->allocator, block);
 #else
 		sf_aligned_free(block);
 		bool result = true;
 #endif
-		mt::mutex::unlock(&state_ptr->allocation_mutex);
+		mutex_unlock(&state_ptr->allocation_mutex);
 		// If the free failed, it's possible this is because the allocation was made
 		// before this system was started up. Since this absolutely should be an exception
 		// to the rule, try freeing it on the platform level.
 		if (!result) {
 			// TODO: Memory alignment
-			platform::free(block, false);
+			platform_free(block, false);
 		}
 	} else {
 		// TODO: Memory alignment
-		platform::free(block, false);
+		platform_free(block, false);
 	}
 }
 
@@ -206,7 +205,7 @@ const char *get_unit_for_size(u64 size_bytes, f32 *out_amount) {
 
 char *get_memory_usage_str() {
 	char buffer[8000] = "System memory use (tagged):\n";
-	u64 offset = string::length(buffer);
+	u64 offset = string_length(buffer);
 	for (u32 i = 0; i < MEMORY_TAG_MAX_TAGS; ++i) {
 		f32 amounts[3] = {1.0f, 1.0f, 1.0f};
 		const char *units[3] = {get_unit_for_size(state_ptr->stats.tagged_allocations[i], &amounts[0]), get_unit_for_size(state_ptr->stats.new_tagged_allocations[i], &amounts[1]),
@@ -216,13 +215,13 @@ char *get_memory_usage_str() {
 							  amounts[2], units[2]);
 		offset += length;
 	}
-	platform::zero_memory(&state_ptr->stats.new_tagged_allocations, sizeof(state_ptr->stats.new_tagged_allocations));
-	platform::zero_memory(&state_ptr->stats.new_tagged_deallocations, sizeof(state_ptr->stats.new_tagged_deallocations));
+	platform_zero_memory(&state_ptr->stats.new_tagged_allocations, sizeof(state_ptr->stats.new_tagged_allocations));
+	platform_zero_memory(&state_ptr->stats.new_tagged_deallocations, sizeof(state_ptr->stats.new_tagged_deallocations));
 	{
 // Compute total usage.
 #if USE_CUSTOM_MEMORY_ALLOCATOR
-		u64 total_space = dynalloc::total_space(&state_ptr->allocator);
-		u64 free_space = dynalloc::get_free_space(&state_ptr->allocator);
+		u64 total_space = dynalloc_total_space(&state_ptr->allocator);
+		u64 free_space = dynalloc_get_free_space(&state_ptr->allocator);
 		u64 used_space = total_space - free_space;
 #else
 		u64 total_space = 0;
@@ -242,7 +241,7 @@ char *get_memory_usage_str() {
 		offset += length;
 	}
 
-	char *out_string = string::duplicate(buffer);
+	char *out_string = string_duplicate(buffer);
 	return out_string;
 }
 
@@ -252,4 +251,17 @@ u64 get_memory_alloc_count(void) {
 	}
 	return 0;
 }
-} // namespace core::mem
+
+void sfmemzero(void *block, u64 size) { platform_zero_memory(block, size); }
+
+void *sfmemcpy(void* dest, const void *source, u64 size) { return platform_copy_memory(dest, source, size); }
+
+void *sfmemset(void *dest, i32 value, u64 size) { return platform_set_memory(dest, value, size); }
+
+void *sfalloc(memory_tag tag, u64 size) {
+    return sfalloc_aligned(size, 1, tag);
+}
+
+void sffree(void* block, memory_tag tag, u64 size) {
+    sffree_aligned(block, size, 1, tag);
+}

@@ -2,38 +2,28 @@
 #include "core.h"
 #include "render_platform.h"
 
-constexpr u32 window_start_width = 640;
-constexpr u32 window_start_height = 480;
+#define WINDOW_START_WIDTH 640
+#define WINDOW_START_HEIGHT 480
 
 struct SDL_Window;
 
-namespace app {
+typedef enum AppResult { APPRESULT_CONTINUE, APPRESULT_SUCCESS, APPRESULT_FAILURE, APPRESULT_QUIT } AppResult;
 
-namespace AppResult {
-typedef enum TYPE {
-	Continue,
-	Success,
-	Failure,
-    Quit
-} TYPE;
-}
-
-typedef struct InitParams {
+typedef struct AppInitParams {
 	const char *window_name;
 	u64 window_flags;
-} InitParams;
-typedef struct Context {
+} AppInitParams;
+typedef struct AppContext {
 	SDL_Window *window;
 	SDL_GPUDevice *device;
-    GraphicsPipeline* gfx_pipeline;
-    Viewport viewport;
-} Context;
+	GraphicsPipeline *gfx_pipeline;
+	Viewport viewport;
+} AppContext;
 
-AppResult::TYPE init(Context *out_app, InitParams params);
+AppResult app_init(AppContext *out_app, AppInitParams params);
 
-void quit(Context *ctx);
+void app_quit(AppContext *ctx);
 
-int exec(Context* ctx);
+int app_exec(AppContext *ctx);
 
-AppResult::TYPE draw(Context* ctx);
-} // namespace app
+AppResult app_draw(AppContext *ctx);

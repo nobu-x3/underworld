@@ -2,7 +2,6 @@
 
 #include "core.h"
 
-namespace core {
 /**
  * @brief A data structure to be used alongside an allocator for dynamic memory
  * allocation. Tracks free ranges of memory.
@@ -12,7 +11,6 @@ typedef struct sffreelist {
 	void *memory;
 } sffreelist;
 
-namespace freelist {
 /**
  * @brief Creates a new freelist or obtains the memory requirement for one. Call
  * twice; once passing 0 to memory to obtain memory requirement, and a second
@@ -23,14 +21,14 @@ namespace freelist {
  * @param memory 0, or a pre-allocated block of memory for the free list to use.
  * @param out_list A pointer to hold the created free list.
  */
-COREAPI void create(u64 total_size, u64 *memory_requirement, void *memory, sffreelist *out_list);
+COREAPI void freelist_create(u64 total_size, u64 *memory_requirement, void *memory, sffreelist *out_list);
 
 /**
  * @brief Destroys the provided list.
  *
  * @param list The list to be destroyed.
  */
-COREAPI void destroy(sffreelist *list);
+COREAPI void freelist_destroy(sffreelist *list);
 
 /**
  * @brief Attempts to find a free block of memory of the given size.
@@ -40,7 +38,7 @@ COREAPI void destroy(sffreelist *list);
  * @param out_offset A pointer to hold the offset to the allocated memory.
  * @return bool True if a block of memory was found and allocated; otherwise false.
  */
-COREAPI bool allocate_block(sffreelist *list, u64 size, u64 *out_offset);
+COREAPI bool freelist_allocate_block(sffreelist *list, u64 size, u64 *out_offset);
 
 /**
  * @brief Attempts to free a block of memory at the given offset, and of the given
@@ -51,7 +49,7 @@ COREAPI bool allocate_block(sffreelist *list, u64 size, u64 *out_offset);
  * @param offset The offset to free at.
  * @return bool True if successful; otherwise false. False should be treated as an error.
  */
-COREAPI bool free_block(sffreelist *list, u64 size, u64 offset);
+COREAPI bool freelist_free_block(sffreelist *list, u64 size, u64 offset);
 
 /**
  * @brief Attempts to resize the provided freelist to the given size. Internal data is copied to the new
@@ -67,14 +65,14 @@ COREAPI bool free_block(sffreelist *list, u64 size, u64 offset);
  * @param out_old_memory A pointer to hold the old block of memory so that it may be freed after this call.
  * @return True on success; otherwise false.
  */
-COREAPI bool resize(sffreelist *list, u64 *memory_requirement, void *new_memory, u64 new_size, void **out_old_memory);
+COREAPI bool freelist_resize(sffreelist *list, u64 *memory_requirement, void *new_memory, u64 new_size, void **out_old_memory);
 
 /**
  * @brief Clears the free list.
  *
  * @param list The list to be cleared.
  */
-COREAPI void clear(sffreelist *list);
+COREAPI void freelist_clear(sffreelist *list);
 
 /**
  * @brief Returns the amount of free space in this list. NOTE: Since this has
@@ -84,6 +82,4 @@ COREAPI void clear(sffreelist *list);
  * @param list A pointer to the list to obtain from.
  * @return The amount of free space in bytes.
  */
-COREAPI u64 free_space(sffreelist *list);
-} // namespace freelist
-} // namespace core
+COREAPI u64 freelist_get_free_space(sffreelist *list);

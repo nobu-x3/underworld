@@ -3,14 +3,11 @@
 #include "defines.h"
 #include "render_platform.h"
 
-namespace renderlib::res {
-namespace ShaderFormat {
-constexpr u32 SPIRV = (1u << 1);
-constexpr u32 DXBC = (1u << 2);
-constexpr u32 DXIL = (1u << 3);
-constexpr u32 MSL = (1u << 4);
-constexpr u32 METALLIB = (1u << 5);
-} // namespace ShaderFormat
+#define SHADERFORMAT_SPIRV (1u << 1)
+#define SHADERFORMAT_DXBC (1u << 2)
+#define SHADERFORMAT_DXIL (1u << 3)
+#define SHADERFORMAT_MSL (1u << 4)
+#define SHADERFORMAT_METALLIB (1u << 5)
 
 /*
  * @brief Creates a shader to be used when creating a graphics pipeline.
@@ -47,8 +44,8 @@ constexpr u32 METALLIB = (1u << 5);
  * @param Number of storage buffers used by the shader.
  * @param Number of storage textures used by the shader.
  * */
-RENDERAPI Shader *load_shader(RenderDevice *device, const char *shader_path, const EShaderStage stage, const u32 shader_format, const u32 sampler_count,
-							  const u32 uniform_buffer_count, const u32 storage_buffer_count, const u32 storage_texture_count);
+RENDERAPI Shader *renderapi_load_shader(RenderDevice *device, const char *shader_path, const EShaderStage stage, const u32 shader_format, const u32 sampler_count,
+										const u32 uniform_buffer_count, const u32 storage_buffer_count, const u32 storage_texture_count);
 
 /*
  * @brief Frees the given shader as soon as it is safe to do so.
@@ -56,5 +53,4 @@ RENDERAPI Shader *load_shader(RenderDevice *device, const char *shader_path, con
  * @param A GPU context.
  * @param A shader to be destroyed.
  * */
-RENDERAPI void release_shader(RenderDevice *dvc, Shader *shader);
-} // namespace renderlib::res
+RENDERAPI void renderapi_release_shader(RenderDevice *dvc, Shader *shader);
