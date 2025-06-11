@@ -21,6 +21,15 @@ typedef SDL_GPURenderPass RenderPass;
 typedef SDL_GPUDepthStencilTargetInfo DepthStencilTargetInfo;
 typedef SDL_GPUViewport Viewport;
 typedef SDL_Rect Rect;
+typedef SDL_GPUBuffer GPUBuffer;
+typedef SDL_GPUTransferBuffer GPUTransferBuffer;
+
+#define BUFFERUSAGE_VERTEX (1u << 0)				/**< Buffer is a vertex buffer. */
+#define BUFFERUSAGE_INDEX (1u << 1)					/**< Buffer is an index buffer. */
+#define BUFFERUSAGE_INDIRECT (1u << 2)				/**< Buffer is an indirect buffer. */
+#define BUFFERUSAGE_GRAPHICS_STORAGE_READ (1u << 3) /**< Buffer supports storage reads in graphics stages. */
+#define BUFFERUSAGE_COMPUTE_STORAGE_READ (1u << 4)	/**< Buffer supports storage reads in the compute stage. */
+#define BUFFERUSAGE_COMPUTE_STORAGE_WRITE (1u << 5) /**< Buffer supports storage writes in the compute stage. */
 
 typedef struct Color {
 	float r;
@@ -29,8 +38,6 @@ typedef struct Color {
 	float a;
 } Color;
 
-typedef enum EShaderStage
-{
-    SHADERSTAGE_VERTEX,
-    SHADERSTAGE_FRAGMENT
-} EShaderStage;
+typedef enum EShaderStage { SHADERSTAGE_VERTEX, SHADERSTAGE_FRAGMENT } EShaderStage;
+
+typedef enum EGPUTransferBufferUsage { TRANSFERBUFFERUSAGE_UPLOAD, TRANSFERBUFFERUSAGE_DOWNLOAD } EGPUTransferBufferUsage;

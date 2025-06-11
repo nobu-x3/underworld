@@ -57,3 +57,17 @@ void renderapi_set_viewport(RenderPass *pass, const Viewport *viewport) { return
 void renderapi_draw_gpu_primitives(RenderPass *pass, u32 num_vertices, u32 num_instances, u32 first_index, u32 first_instance) {
 	SDL_DrawGPUPrimitives(pass, num_vertices, num_instances, first_index, first_instance);
 }
+
+GPUBuffer* renderapi_create_gpu_buffer(RenderDevice* device, i32 usage, size_t size) {
+	SDL_GPUBufferCreateInfo ci = {0};
+	ci.size = size;
+	ci.usage = usage;
+	return SDL_CreateGPUBuffer(device, &ci);
+}
+
+GPUTransferBuffer* renderapi_create_gpu_transfer_buffer(RenderDevice* device, EGPUTransferBufferUsage usage, size_t size) {
+	SDL_GPUTransferBufferCreateInfo ci = {0};
+	ci.size = size;
+	ci.usage = (SDL_GPUTransferBufferUsage)usage;
+	return SDL_CreateGPUTransferBuffer(device, &ci);
+}

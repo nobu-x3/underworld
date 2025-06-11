@@ -143,3 +143,28 @@ RENDERAPI void renderapi_set_viewport(RenderPass *pass, const Viewport *viewport
  * @param The ID of the first instance to draw.
  */
 RENDERAPI void renderapi_draw_gpu_primitives(RenderPass *pass, u32 num_vertices, u32 num_instances, u32 first_index, u32 first_instance);
+
+/**
+ * @brief: Creates a buffer object to be used in graphics or compute workflows.
+ * The contents of this buffer are undefined until data is written to the buffer.
+ * Note that certain combinations of usage flags are invalid. For example, a buffer cannot have both the VERTEX and INDEX flags.
+ * If you use a STORAGE flag, the data in the buffer must respect std140 layout conventions. In practical terms this means you must ensure that vec3 and vec4 fields are 16-byte aligned.
+ * For better understanding of underlying concepts and memory management with SDL GPU API, you may refer [this blog post](https://moonside.games/posts/sdl-gpu-concepts-cycling/) .
+ * There are optional properties that can be provided through props. These are the supported properties:
+ * @param device A GPU Context.
+ * @param usage The way the buffer will be used (BUFFERUSAGE_* defines).
+ * @param size The amount of memory that will be allocated for the buffer.
+ * @returns a buffer object on success, or NULL on failure.
+*/
+RENDERAPI GPUBuffer* renderapi_create_gpu_buffer(RenderDevice* device, i32 usage, size_t size);
+
+/**
+ * @brief Creates a transfer buffer to be used when uploading to or downloading from graphics resources.
+ * Download buffers can be particularly expensive to create, so it is good practice to reuse them if data will be downloaded regularly.
+ * There are optional properties that can be provided through props. These are the supported properties:
+ * @param device A GPU Context.
+ * @param usage What the buffer will be used for
+ * @param size The amount of memory that will be allocated for the buffer.
+ * \returns a transfer buffer on success, or NULL on failure.
+ */
+RENDERAPI GPUTransferBuffer* renderapi_create_gpu_transfer_buffer(RenderDevice* device, EGPUTransferBufferUsage usage, size_t size);
