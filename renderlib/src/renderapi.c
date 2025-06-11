@@ -1,5 +1,6 @@
 #include "renderapi.h"
 #include "SDL3/SDL_gpu.h"
+#include "render_platform.h"
 
 GPUCommandBuffer *renderapi_begin_cmdbuf(RenderDevice *device) { return SDL_AcquireGPUCommandBuffer(device); }
 
@@ -70,4 +71,24 @@ GPUTransferBuffer* renderapi_create_gpu_transfer_buffer(RenderDevice* device, EG
 	ci.size = size;
 	ci.usage = (SDL_GPUTransferBufferUsage)usage;
 	return SDL_CreateGPUTransferBuffer(device, &ci);
+}
+
+void* renderapi_map_gpu_transfer_buffer(RenderDevice* device, GPUTransferBuffer* transfer_buffer, bool cycle){
+	return SDL_MapGPUTransferBuffer(device, transfer_buffer, cycle);
+}
+
+void renderapi_unmap_gpu_transfer_buffer(RenderDevice* device, GPUTransferBuffer* transfer_buffer) {
+	SDL_UnmapGPUTransferBuffer(device, transfer_buffer);
+}
+
+void renderapi_upload_to_gpu_buffer(GPUCopyPass* copy_pass,const  GPUTransferBufferLocation* transfer_buffer_location, const GPUBufferRegion* buffer_region, bool cycle) {
+	SDL_UploadToGPUBuffer(copy_pass, transfer_buffer_location, buffer_region, cycle);
+}
+
+GPUCopyPass* renderapi_begin_copy_pass(GPUCommandBuffer* cmdbuf) {
+	return SDL_BeginGPUCopyPass(cmdbuf);
+}
+
+void renderapi_end_copy_pass(GPUCopyPass* copy_pass) {
+	SDL_EndGPUCopyPass(copy_pass);
 }

@@ -168,3 +168,44 @@ RENDERAPI GPUBuffer* renderapi_create_gpu_buffer(RenderDevice* device, i32 usage
  * \returns a transfer buffer on success, or NULL on failure.
  */
 RENDERAPI GPUTransferBuffer* renderapi_create_gpu_transfer_buffer(RenderDevice* device, EGPUTransferBufferUsage usage, size_t size);
+
+/**
+ * @brief Maps a transfer buffer into application address space.
+ * You must unmap the transfer buffer before encoding upload commands. The memory is owned by the graphics driver - do NOT call free it with memfree or any other core function on the returned pointer.
+ * @param device A GPU context.
+ * @param transfer_buffer A transfer buffer.
+ * @param cycle If true, cycles the transfer buffer if it is already bound.
+ * @returns the address of the mapped transfer buffer memory, or NULL on failure.
+ */
+RENDERAPI void* renderapi_map_gpu_transfer_buffer(RenderDevice* device, GPUTransferBuffer* transfer_buffer, bool cycle);
+
+/**
+ * @brief Unmaps a previously mapped transfer buffer.
+ * @param device a GPU context.
+ * @param transfer_buffer a previously mapped transfer buffer.
+ */
+RENDERAPI void renderapi_unmap_gpu_transfer_buffer(RenderDevice* device, GPUTransferBuffer* transfer_buffer);
+
+/**
+ * @brief Uploads data from a transfer buffer to a buffer.
+ * The upload occurs on the GPU timeline. You may assume that the upload has finished in subsequent commands.
+ * @param copy_pass a copy pass handle.
+ * @param source the source transfer buffer with offset.
+ * @param destination the destination buffer with offset and size.
+ * @param cycle if true, cycles the buffer if it is already bound, otherwise overwrites the data.
+ */
+RENDERAPI void renderapi_upload_to_gpu_buffer(GPUCopyPass* copy_pass,const  GPUTransferBufferLocation* transfer_buffer_location, const GPUBufferRegion* buffer_region, bool cycle);
+
+/**
+ * @brief Begins a copy pass on a command buffer.
+ * All operations related to copying to or from buffers or textures take place inside a copy pass. You must not begin another copy pass, or a render pass or compute pass before ending the copy pass.
+ * @param command_buffer a command buffer.
+ * @returns a copy pass handle.
+ */
+RENDERAPI GPUCopyPass* renderapi_begin_copy_pass(GPUCommandBuffer* cmdbuf);
+
+/**
+ * @brief Ends the current copy pass.
+ * @param copy_pass a copy pass handle.
+ */
+RENDERAPI void renderapi_end_copy_pass(GPUCopyPass* copy_pass);

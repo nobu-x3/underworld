@@ -23,6 +23,9 @@ typedef SDL_GPUViewport Viewport;
 typedef SDL_Rect Rect;
 typedef SDL_GPUBuffer GPUBuffer;
 typedef SDL_GPUTransferBuffer GPUTransferBuffer;
+typedef SDL_GPUCopyPass GPUCopyPass;
+typedef SDL_GPUTransferBufferLocation GPUTransferBufferLocation;
+typedef SDL_GPUBufferRegion GPUBufferRegion;
 
 #define BUFFERUSAGE_VERTEX (1u << 0)				/**< Buffer is a vertex buffer. */
 #define BUFFERUSAGE_INDEX (1u << 1)					/**< Buffer is an index buffer. */
