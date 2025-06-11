@@ -10,6 +10,7 @@ typedef SDL_Window Window;
 typedef SDL_GPUShader Shader;
 typedef SDL_GPUGraphicsPipelineCreateInfo GraphicsPipelineCreateInfo;
 typedef SDL_GPUGraphicsPipeline GraphicsPipeline;
+typedef SDL_GPUBufferBinding GPUBufferBinding;
 typedef SDL_GPUPrimitiveType PrimitiveType;
 typedef SDL_GPURasterizerState RasterizerState;
 typedef SDL_GPUMultisampleState MultisampleState;
@@ -44,3 +45,10 @@ typedef struct Color {
 typedef enum EShaderStage { SHADERSTAGE_VERTEX, SHADERSTAGE_FRAGMENT } EShaderStage;
 
 typedef enum EGPUTransferBufferUsage { TRANSFERBUFFERUSAGE_UPLOAD, TRANSFERBUFFERUSAGE_DOWNLOAD } EGPUTransferBufferUsage;
+
+typedef enum GPUIndexElementSize
+{
+    INDEXELEMENTSIZE_16BIT, /**< The index elements are 16-bit. */
+    INDEXELEMENTSIZE_32BIT  /**< The index elements are 32-bit. */
+} GPUIndexElementSize;
+

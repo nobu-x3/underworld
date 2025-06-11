@@ -64,7 +64,8 @@ RENDERAPI GraphicsPipeline *renderapi_create_graphics_pipeline(RenderDevice *dev
 /**
  * @brief Creates a pipeline object to be used in a graphics workflow with some helpers. The additional parameters are used to create GraphicsPipelineCreateInfo.
  * */
-RENDERAPI GraphicsPipeline *renderapi_create_graphics_pipeline_helpers(RenderDevice *device, Window *window, Shader *vtx_shader, Shader *pixel_shader, const enum RasterizerFillMode fill_mode);
+RENDERAPI GraphicsPipeline *renderapi_create_graphics_pipeline_helpers(RenderDevice *device, Window *window, Shader *vtx_shader, Shader *pixel_shader,
+																	   const enum RasterizerFillMode fill_mode);
 
 /**
  * @brief Frees the given graphics pipeline as soon as it is safe to do so.
@@ -94,7 +95,7 @@ RENDERAPI ColorTargetInfo renderapi_get_color_target_info(Texture *texture, cons
  * @returns A render pass handle.
  */
 RENDERAPI RenderPass *renderapi_begin_render_pass(GPUCommandBuffer *cmdbuf, const ColorTargetInfo *color_target_info, u32 num_color_targets,
-										const DepthStencilTargetInfo *depth_stencil_target_info);
+												  const DepthStencilTargetInfo *depth_stencil_target_info);
 
 /**
  * @brief Ends the given render pass.
@@ -110,6 +111,23 @@ RENDERAPI void renderapi_end_render_pass(RenderPass *renderpass);
  * @param pipeline The graphics pipeline to bind.
  */
 RENDERAPI void renderapi_bind_graphics_pipeline(RenderPass *pass, GraphicsPipeline *pipeline);
+
+/**
+ * @brief Binds vertex buffers on a command buffer for use with subsequent draw calls.
+ * @param pass A render pass handle.
+ * @param first_slot The vertex buffer slot to begin binding from.
+ * @param bindings An array of SDL_GPUBufferBinding structs containing vertex buffers and offset values.
+ * @param num_bindings The number of bindings in the bindings array.
+ */
+RENDERAPI void renderapi_bind_gpu_vertex_buffers(RenderPass *pass, i32 first_slot, const GPUBufferBinding *bindings, i32 num_bindings);
+
+/**
+ * @brief Binds an index buffer on a command buffer for use with subsequent draw calls.
+ * @param pass A render pass handle.
+ * @param binding A pointer to a struct containing an index buffer and offset.
+ * @param index_element_size Whether the index values in the buffer are 16- or 32-bit.
+ */
+RENDERAPI void renderapi_bind_gpu_index_buffer(RenderPass *pass, const GPUBufferBinding *binding, GPUIndexElementSize index_element_size);
 
 /**
  * @brief Viewport constructor.
@@ -145,18 +163,33 @@ RENDERAPI void renderapi_set_viewport(RenderPass *pass, const Viewport *viewport
 RENDERAPI void renderapi_draw_gpu_primitives(RenderPass *pass, u32 num_vertices, u32 num_instances, u32 first_index, u32 first_instance);
 
 /**
+ * @brief Draws data using bound graphics state with an index buffer and instancing enabled.
+ * You must not call this function before binding a graphics pipeline.
+ * Note that the first_vertex and first_instance parameters are NOT compatible with built-in vertex/instance ID variables in shaders (for example, SV_VertexID); GPU APIs and shader
+ * languages do not define these built-in variables consistently, so if your shader depends on them, the only way to keep behavior consistent and portable is to always pass 0 for
+ * the correlating parameter in the draw calls.
+ * @param pass A render pass handle.
+ * @param num_indices The number of indices to draw per instance.
+ * @param num_instances The number of instances to draw.
+ * @param first_index The starting index within the index buffer.
+ * @param vertex_offset Value added to vertex index before indexing into the vertex buffer.
+ * @param first_instance The ID of the first instance to draw.
+ */
+RENDERAPI void renderapi_draw_indexed_primitives(RenderPass *pass, u32 num_indices, u32 num_instances, u32 first_index, i32 vertex_offset, u32 first_instance);
+
+/**
  * @brief: Creates a buffer object to be used in graphics or compute workflows.
  * The contents of this buffer are undefined until data is written to the buffer.
  * Note that certain combinations of usage flags are invalid. For example, a buffer cannot have both the VERTEX and INDEX flags.
- * If you use a STORAGE flag, the data in the buffer must respect std140 layout conventions. In practical terms this means you must ensure that vec3 and vec4 fields are 16-byte aligned.
- * For better understanding of underlying concepts and memory management with SDL GPU API, you may refer [this blog post](https://moonside.games/posts/sdl-gpu-concepts-cycling/) .
- * There are optional properties that can be provided through props. These are the supported properties:
+ * If you use a STORAGE flag, the data in the buffer must respect std140 layout conventions. In practical terms this means you must ensure that vec3 and vec4 fields are 16-byte
+ * aligned. For better understanding of underlying concepts and memory management with SDL GPU API, you may refer [this blog
+ * post](https://moonside.games/posts/sdl-gpu-concepts-cycling/) . There are optional properties that can be provided through props. These are the supported properties:
  * @param device A GPU Context.
  * @param usage The way the buffer will be used (BUFFERUSAGE_* defines).
  * @param size The amount of memory that will be allocated for the buffer.
  * @returns a buffer object on success, or NULL on failure.
-*/
-RENDERAPI GPUBuffer* renderapi_create_gpu_buffer(RenderDevice* device, i32 usage, size_t size);
+ */
+RENDERAPI GPUBuffer *renderapi_create_gpu_buffer(RenderDevice *device, i32 usage, size_t size);
 
 /**
  * @brief Creates a transfer buffer to be used when uploading to or downloading from graphics resources.
@@ -167,24 +200,25 @@ RENDERAPI GPUBuffer* renderapi_create_gpu_buffer(RenderDevice* device, i32 usage
  * @param size The amount of memory that will be allocated for the buffer.
  * \returns a transfer buffer on success, or NULL on failure.
  */
-RENDERAPI GPUTransferBuffer* renderapi_create_gpu_transfer_buffer(RenderDevice* device, EGPUTransferBufferUsage usage, size_t size);
+RENDERAPI GPUTransferBuffer *renderapi_create_gpu_transfer_buffer(RenderDevice *device, EGPUTransferBufferUsage usage, size_t size);
 
 /**
  * @brief Maps a transfer buffer into application address space.
- * You must unmap the transfer buffer before encoding upload commands. The memory is owned by the graphics driver - do NOT call free it with memfree or any other core function on the returned pointer.
+ * You must unmap the transfer buffer before encoding upload commands. The memory is owned by the graphics driver - do NOT call free it with memfree or any other core function on
+ * the returned pointer.
  * @param device A GPU context.
  * @param transfer_buffer A transfer buffer.
  * @param cycle If true, cycles the transfer buffer if it is already bound.
  * @returns the address of the mapped transfer buffer memory, or NULL on failure.
  */
-RENDERAPI void* renderapi_map_gpu_transfer_buffer(RenderDevice* device, GPUTransferBuffer* transfer_buffer, bool cycle);
+RENDERAPI void *renderapi_map_gpu_transfer_buffer(RenderDevice *device, GPUTransferBuffer *transfer_buffer, bool cycle);
 
 /**
  * @brief Unmaps a previously mapped transfer buffer.
  * @param device a GPU context.
  * @param transfer_buffer a previously mapped transfer buffer.
  */
-RENDERAPI void renderapi_unmap_gpu_transfer_buffer(RenderDevice* device, GPUTransferBuffer* transfer_buffer);
+RENDERAPI void renderapi_unmap_gpu_transfer_buffer(RenderDevice *device, GPUTransferBuffer *transfer_buffer);
 
 /**
  * @brief Uploads data from a transfer buffer to a buffer.
@@ -194,18 +228,19 @@ RENDERAPI void renderapi_unmap_gpu_transfer_buffer(RenderDevice* device, GPUTran
  * @param destination the destination buffer with offset and size.
  * @param cycle if true, cycles the buffer if it is already bound, otherwise overwrites the data.
  */
-RENDERAPI void renderapi_upload_to_gpu_buffer(GPUCopyPass* copy_pass,const  GPUTransferBufferLocation* transfer_buffer_location, const GPUBufferRegion* buffer_region, bool cycle);
+RENDERAPI void renderapi_upload_to_gpu_buffer(GPUCopyPass *copy_pass, const GPUTransferBufferLocation *transfer_buffer_location, const GPUBufferRegion *buffer_region, bool cycle);
 
 /**
  * @brief Begins a copy pass on a command buffer.
- * All operations related to copying to or from buffers or textures take place inside a copy pass. You must not begin another copy pass, or a render pass or compute pass before ending the copy pass.
+ * All operations related to copying to or from buffers or textures take place inside a copy pass. You must not begin another copy pass, or a render pass or compute pass before
+ * ending the copy pass.
  * @param command_buffer a command buffer.
  * @returns a copy pass handle.
  */
-RENDERAPI GPUCopyPass* renderapi_begin_copy_pass(GPUCommandBuffer* cmdbuf);
+RENDERAPI GPUCopyPass *renderapi_begin_copy_pass(GPUCommandBuffer *cmdbuf);
 
 /**
  * @brief Ends the current copy pass.
  * @param copy_pass a copy pass handle.
  */
-RENDERAPI void renderapi_end_copy_pass(GPUCopyPass* copy_pass);
+RENDERAPI void renderapi_end_copy_pass(GPUCopyPass *copy_pass);

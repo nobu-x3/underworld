@@ -51,12 +51,20 @@ void renderapi_end_render_pass(RenderPass *renderpass) { return SDL_EndGPURender
 
 void renderapi_bind_graphics_pipeline(RenderPass *pass, GraphicsPipeline *pipeline) { return SDL_BindGPUGraphicsPipeline(pass, pipeline); }
 
+void renderapi_bind_gpu_vertex_buffers(RenderPass* pass, i32 first_slot, const GPUBufferBinding* bindings, i32 num_bindings) { SDL_BindGPUVertexBuffers(pass, first_slot, bindings, num_bindings); }
+
+void renderapi_bind_gpu_index_buffer(RenderPass* pass, const GPUBufferBinding* binding, GPUIndexElementSize index_element_size) { SDL_BindGPUIndexBuffer(pass, binding, (SDL_GPUIndexElementSize)index_element_size); }
+
 Viewport renderapi_create_viewport(f32 x, f32 y, f32 w, f32 h, f32 min_depth, f32 max_depth) { return (Viewport){x, y, w, h, min_depth, max_depth}; }
 
 void renderapi_set_viewport(RenderPass *pass, const Viewport *viewport) { return SDL_SetGPUViewport(pass, viewport); }
 
 void renderapi_draw_gpu_primitives(RenderPass *pass, u32 num_vertices, u32 num_instances, u32 first_index, u32 first_instance) {
 	SDL_DrawGPUPrimitives(pass, num_vertices, num_instances, first_index, first_instance);
+}
+
+void renderapi_draw_indexed_primitives(RenderPass *pass, u32 num_indices, u32 num_instances, u32 first_index, i32 vertex_offset, u32 first_instance) {
+	SDL_DrawGPUIndexedPrimitives(pass, num_indices, num_instances, first_index, vertex_offset, first_instance);
 }
 
 GPUBuffer* renderapi_create_gpu_buffer(RenderDevice* device, i32 usage, size_t size) {
