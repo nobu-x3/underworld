@@ -45,7 +45,7 @@ RENDERAPI bool renderapi_submit_cmdbuf(GPUCommandBuffer *cmdbuf);
  * @returns True on success, false on error.
  * @threadsafety This function should only be called from the thread that created the window.
  * */
-RENDERAPI bool renderapi_acquire_texture_wait(GPUCommandBuffer *cmdbuf, Window *window, Texture **swapchain_texture, u32 *width, u32 *height);
+RENDERAPI bool renderapi_acquire_texture_wait(GPUCommandBuffer *cmdbuf, RenderWindow *window, Texture **swapchain_texture, u32 *width, u32 *height);
 
 /**
  * @brief Cancels a command buffer. None of the enqueued commands are executed.
@@ -68,7 +68,7 @@ RENDERAPI GraphicsPipeline *renderapi_create_graphics_pipeline(RenderDevice *dev
 /**
  * @brief Creates a pipeline object to be used in a graphics workflow with some helpers. The additional parameters are used to create GraphicsPipelineCreateInfo.
  * */
-RENDERAPI GraphicsPipeline *renderapi_create_graphics_pipeline_helpers(RenderDevice *device, Window *window, Shader *vtx_shader, Shader *pixel_shader,
+RENDERAPI GraphicsPipeline *renderapi_create_graphics_pipeline_helpers(RenderDevice *device, RenderWindow *window, Shader *vtx_shader, Shader *pixel_shader,
 																	   const enum RasterizerFillMode fill_mode);
 
 /**
@@ -257,7 +257,7 @@ RENDERAPI void renderapi_end_copy_pass(GPUCopyPass *copy_pass);
  * @param mode The presentation mode to check.
  * @returns true if supported, false if unsupported.
  */
-RENDERAPI bool renderapi_does_window_support_present_mode(RenderDevice *device, Window *window, EGPUPresentMode mode);
+RENDERAPI bool renderapi_does_window_support_present_mode(RenderDevice *device, RenderWindow *window, EGPUPresentMode mode);
 
 /**
  * @brief Determines whether a swapchain composition is supported by the window.
@@ -267,7 +267,7 @@ RENDERAPI bool renderapi_does_window_support_present_mode(RenderDevice *device, 
  * @param swapchain_composition the swapchain composition to check.
  * @returns true if supported, false if unsupported.
  */
-RENDERAPI bool renderapi_does_window_support_gpu_composition(RenderDevice *device, Window *window, EGPUSwapchainComposition composition);
+RENDERAPI bool renderapi_does_window_support_gpu_composition(RenderDevice *device, RenderWindow *window, EGPUSwapchainComposition composition);
 
 /**
  * @brief Changes the swapchain parameters for the given claimed window.
@@ -280,7 +280,7 @@ RENDERAPI bool renderapi_does_window_support_gpu_composition(RenderDevice *devic
  * @param present_mode the desired present mode for the swapchain.
  * @returns true if successful, false on error; call SDL_GetError() for more information.
  */
-RENDERAPI bool renderapi_set_gpu_swapchain_parameters(RenderDevice *device, Window *window, EGPUSwapchainComposition composition, EGPUPresentMode present_mode);
+RENDERAPI bool renderapi_set_gpu_swapchain_parameters(RenderDevice *device, RenderWindow *window, EGPUSwapchainComposition composition, EGPUPresentMode present_mode);
 
 #ifdef __cplusplus
 }

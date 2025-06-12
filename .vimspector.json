@@ -1,6 +1,6 @@
 {
     "configurations": {
-        "Launch": {
+        "Launch Game": {
             "adapter": "CodeLLDB",
             "configuration": {
                 "request": "launch",
@@ -12,6 +12,20 @@
                 "terminal": "integrated",
                 "targetArchitecture": "x86_64"
             }
+        },
+        "Launch Editor": {
+            "adapter": "CodeLLDB",
+            "configuration": {
+                "request": "launch",
+                "program": "${workspaceFolder}/bin/Debug/editor",
+                "args": [],
+                "cwd": "${workspaceFolder}/bin/Debug",
+                "environment": [],
+                "stopOnEntry": false,
+                "terminal": "integrated",
+                "targetArchitecture": "x86_64"
+            }
         }
+
     }
 }

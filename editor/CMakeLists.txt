@@ -4,7 +4,7 @@ project(editor C CXX)
 
 set(EDITOR_EXECUTABLE_NAME editor)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Gui)
 
 qt_wrap_ui(UI_HEADERS
     # src/editor/LevelEditor.ui
@@ -12,15 +12,13 @@ qt_wrap_ui(UI_HEADERS
 
 qt_wrap_cpp(MOC_SOURCES
     src/main_window.h
-    # src/editor/LevelView.h
+    src/level_view.h
 )
 
 add_executable(${EDITOR_EXECUTABLE_NAME}
     src/main.cpp
     src/main_window.cpp
-    # src/LevelView.cpp
-    # src/MainWindow.h
-    # src/LevelView.h
+    src/level_view.cpp
     ${MOC_SOURCES}
     ${UI_HEADERS}
 )
@@ -30,6 +28,8 @@ add_executable(${EDITOR_EXECUTABLE_NAME}
 #     ${UNDERWORLD_CMAKE_SOURCE_DIR}/core/include
 #     ${UNDERWORLD_CMAKE_SOURCE_DIR}/renderlib/include
 # )
+
+# target_include_directories(${EXECUTABLE} PRIVATE ${Qt6Gui_PRIVATE_INCLUDE_DIRS})
 
 target_link_libraries(${EDITOR_EXECUTABLE_NAME} PRIVATE
     Qt6::Widgets

@@ -6,7 +6,7 @@ GPUCommandBuffer *renderapi_begin_cmdbuf(RenderDevice *device) { return SDL_Acqu
 
 bool renderapi_submit_cmdbuf(GPUCommandBuffer *cmdbuf) { return SDL_SubmitGPUCommandBuffer(cmdbuf); }
 
-bool renderapi_acquire_texture_wait(GPUCommandBuffer *cmdbuf, Window *window, Texture **swapchain_texture, u32 *width, u32 *height) {
+bool renderapi_acquire_texture_wait(GPUCommandBuffer *cmdbuf, RenderWindow *window, Texture **swapchain_texture, u32 *width, u32 *height) {
 	return SDL_WaitAndAcquireGPUSwapchainTexture(cmdbuf, window, swapchain_texture, width, height);
 }
 
@@ -14,7 +14,7 @@ void renderapi_cancel_gpu_command_buffer(GPUCommandBuffer *cmdbuf) { SDL_CancelG
 
 GraphicsPipeline *renderapi_create_graphics_pipeline(RenderDevice *device, GraphicsPipelineCreateInfo *ci) { return SDL_CreateGPUGraphicsPipeline(device, ci); }
 
-GraphicsPipeline *renderapi_create_graphics_pipeline_helpers(RenderDevice *device, Window *window, Shader *vtx_shader, Shader *pixel_shader,
+GraphicsPipeline *renderapi_create_graphics_pipeline_helpers(RenderDevice *device, RenderWindow *window, Shader *vtx_shader, Shader *pixel_shader,
 															 const enum RasterizerFillMode fill_mode) {
 	ColorTargetDescription color_target_descriptions[] = {{.format = SDL_GetGPUSwapchainTextureFormat(device, window)}};
 	GraphicsPipelineCreateInfo ci = {
@@ -97,14 +97,14 @@ GPUCopyPass *renderapi_begin_copy_pass(GPUCommandBuffer *cmdbuf) { return SDL_Be
 
 void renderapi_end_copy_pass(GPUCopyPass *copy_pass) { SDL_EndGPUCopyPass(copy_pass); }
 
-bool renderapi_does_window_support_present_mode(RenderDevice *device, Window *window, EGPUPresentMode mode) {
+bool renderapi_does_window_support_present_mode(RenderDevice *device, RenderWindow *window, EGPUPresentMode mode) {
 	return SDL_WindowSupportsGPUPresentMode(device, window, (SDL_GPUPresentMode)mode);
 }
 
-bool renderapi_does_window_support_gpu_composition(RenderDevice *device, Window *window, EGPUSwapchainComposition composition) {
+bool renderapi_does_window_support_gpu_composition(RenderDevice *device, RenderWindow *window, EGPUSwapchainComposition composition) {
 	return SDL_WindowSupportsGPUSwapchainComposition(device, window, (SDL_GPUSwapchainComposition)composition);
 }
 
-bool renderapi_set_gpu_swapchain_parameters(RenderDevice *device, Window *window, EGPUSwapchainComposition composition, EGPUPresentMode present_mode) {
+bool renderapi_set_gpu_swapchain_parameters(RenderDevice *device, RenderWindow *window, EGPUSwapchainComposition composition, EGPUPresentMode present_mode) {
 	return SDL_SetGPUSwapchainParameters(device, window, (SDL_GPUSwapchainComposition)composition, (SDL_GPUPresentMode)present_mode);
 }

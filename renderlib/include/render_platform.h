@@ -10,7 +10,7 @@ extern "C" {
 typedef SDL_GPUCommandBuffer GPUCommandBuffer;
 typedef SDL_GPUDevice RenderDevice;
 typedef SDL_GPUTexture Texture;
-typedef SDL_Window Window;
+typedef SDL_Window RenderWindow;
 typedef SDL_GPUShader Shader;
 typedef SDL_GPUGraphicsPipelineCreateInfo GraphicsPipelineCreateInfo;
 typedef SDL_GPUGraphicsPipeline GraphicsPipeline;

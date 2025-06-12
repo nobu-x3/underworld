@@ -12,7 +12,7 @@ typedef struct AppInitParams {
 	u64 window_flags;
 } AppInitParams;
 typedef struct AppContext {
-	Window *window;
+	RenderWindow *window;
 	RenderDevice *device;
 	GraphicsPipeline *gfx_pipeline;
 	Viewport viewport;

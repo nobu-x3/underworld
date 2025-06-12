@@ -1,4 +1,5 @@
 #include "main_window.h"
+#include "level_view.h"
 #include <memory/sfmemory.h>
 
 SQMainWindow::SQMainWindow(QWidget *parent, Qt::WindowFlags flags) : QMainWindow(parent, flags) {
@@ -8,6 +9,7 @@ SQMainWindow::SQMainWindow(QWidget *parent, Qt::WindowFlags flags) : QMainWindow
 		SFFATAL("Failed to initialize memory system.");
 		exit(1);
 	}
+    SLevelView* level_view = new SLevelView(this);
 }
 
 SQMainWindow::~SQMainWindow() { sfmem_shutdown_system(); }
