@@ -127,7 +127,7 @@ RENDERAPI void renderapi_bind_gpu_vertex_buffers(RenderPass *pass, i32 first_slo
  * @param binding A pointer to a struct containing an index buffer and offset.
  * @param index_element_size Whether the index values in the buffer are 16- or 32-bit.
  */
-RENDERAPI void renderapi_bind_gpu_index_buffer(RenderPass *pass, const GPUBufferBinding *binding, GPUIndexElementSize index_element_size);
+RENDERAPI void renderapi_bind_gpu_index_buffer(RenderPass *pass, const GPUBufferBinding *binding, EGPUIndexElementSize index_element_size);
 
 /**
  * @brief Viewport constructor.
@@ -244,3 +244,36 @@ RENDERAPI GPUCopyPass *renderapi_begin_copy_pass(GPUCommandBuffer *cmdbuf);
  * @param copy_pass a copy pass handle.
  */
 RENDERAPI void renderapi_end_copy_pass(GPUCopyPass *copy_pass);
+
+/**
+ * @brief Determines whether a presentation mode is supported by the window.
+ * The window must be claimed before calling this function.
+ * @param device A GPU context.
+ * @param window An SDL_Window.
+ * @param mode The presentation mode to check.
+ * @returns true if supported, false if unsupported.
+ */
+RENDERAPI bool renderapi_does_window_support_present_mode(RenderDevice *device, Window *window, EGPUPresentMode mode);
+
+/**
+ * @brief Determines whether a swapchain composition is supported by the window.
+ * The window must be claimed before calling this function.
+ * @param device a GPU context.
+ * @param window an SDL_Window.
+ * @param swapchain_composition the swapchain composition to check.
+ * @returns true if supported, false if unsupported.
+ */
+RENDERAPI bool renderapi_does_window_support_gpu_composition(RenderDevice *device, Window *window, EGPUSwapchainComposition composition);
+
+/**
+ * @brief Changes the swapchain parameters for the given claimed window.
+ * This function will fail if the requested present mode or swapchain composition are unsupported by the device. Check if the parameters are supported via
+ * renderapi_does_window_support_present_mode / renderapi_does_window_support_gpu_composition prior to calling this function. PRESENTMODE_VSYNC with SWAPCHAINCOMPOSITION_SDR are
+ * always supported.
+ * @param device a GPU context.
+ * @param window an SDL_Window that has been claimed.
+ * @param swapchain_composition the desired composition of the swapchain.
+ * @param present_mode the desired present mode for the swapchain.
+ * @returns true if successful, false on error; call SDL_GetError() for more information.
+ */
+RENDERAPI bool renderapi_set_gpu_swapchain_parameters(RenderDevice *device, Window *window, EGPUSwapchainComposition composition, EGPUPresentMode present_mode);

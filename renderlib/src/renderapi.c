@@ -10,13 +10,12 @@ bool renderapi_acquire_texture_wait(GPUCommandBuffer *cmdbuf, Window *window, Te
 	return SDL_WaitAndAcquireGPUSwapchainTexture(cmdbuf, window, swapchain_texture, width, height);
 }
 
-void renderapi_cancel_gpu_command_buffer(GPUCommandBuffer* cmdbuf) {
-    SDL_CancelGPUCommandBuffer(cmdbuf);
-}
+void renderapi_cancel_gpu_command_buffer(GPUCommandBuffer *cmdbuf) { SDL_CancelGPUCommandBuffer(cmdbuf); }
 
 GraphicsPipeline *renderapi_create_graphics_pipeline(RenderDevice *device, GraphicsPipelineCreateInfo *ci) { return SDL_CreateGPUGraphicsPipeline(device, ci); }
 
-GraphicsPipeline *renderapi_create_graphics_pipeline_helpers(RenderDevice *device, Window *window, Shader *vtx_shader, Shader *pixel_shader, const enum RasterizerFillMode fill_mode) {
+GraphicsPipeline *renderapi_create_graphics_pipeline_helpers(RenderDevice *device, Window *window, Shader *vtx_shader, Shader *pixel_shader,
+															 const enum RasterizerFillMode fill_mode) {
 	ColorTargetDescription color_target_descriptions[] = {{.format = SDL_GetGPUSwapchainTextureFormat(device, window)}};
 	GraphicsPipelineCreateInfo ci = {
 		.vertex_shader = vtx_shader,
@@ -43,7 +42,8 @@ ColorTargetInfo renderapi_get_color_target_info(Texture *texture, const Color cl
 	return color_target_info;
 }
 
-RenderPass *renderapi_begin_render_pass(GPUCommandBuffer *cmdbuf, const ColorTargetInfo *color_target_info, u32 num_color_targets, const DepthStencilTargetInfo *depth_stencil_target_info) {
+RenderPass *renderapi_begin_render_pass(GPUCommandBuffer *cmdbuf, const ColorTargetInfo *color_target_info, u32 num_color_targets,
+										const DepthStencilTargetInfo *depth_stencil_target_info) {
 	return SDL_BeginGPURenderPass(cmdbuf, color_target_info, num_color_targets, depth_stencil_target_info);
 }
 
@@ -51,9 +51,13 @@ void renderapi_end_render_pass(RenderPass *renderpass) { return SDL_EndGPURender
 
 void renderapi_bind_graphics_pipeline(RenderPass *pass, GraphicsPipeline *pipeline) { return SDL_BindGPUGraphicsPipeline(pass, pipeline); }
 
-void renderapi_bind_gpu_vertex_buffers(RenderPass* pass, i32 first_slot, const GPUBufferBinding* bindings, i32 num_bindings) { SDL_BindGPUVertexBuffers(pass, first_slot, bindings, num_bindings); }
+void renderapi_bind_gpu_vertex_buffers(RenderPass *pass, i32 first_slot, const GPUBufferBinding *bindings, i32 num_bindings) {
+	SDL_BindGPUVertexBuffers(pass, first_slot, bindings, num_bindings);
+}
 
-void renderapi_bind_gpu_index_buffer(RenderPass* pass, const GPUBufferBinding* binding, GPUIndexElementSize index_element_size) { SDL_BindGPUIndexBuffer(pass, binding, (SDL_GPUIndexElementSize)index_element_size); }
+void renderapi_bind_gpu_index_buffer(RenderPass *pass, const GPUBufferBinding *binding, EGPUIndexElementSize index_element_size) {
+	SDL_BindGPUIndexBuffer(pass, binding, (SDL_GPUIndexElementSize)index_element_size);
+}
 
 Viewport renderapi_create_viewport(f32 x, f32 y, f32 w, f32 h, f32 min_depth, f32 max_depth) { return (Viewport){x, y, w, h, min_depth, max_depth}; }
 
@@ -67,36 +71,40 @@ void renderapi_draw_indexed_primitives(RenderPass *pass, u32 num_indices, u32 nu
 	SDL_DrawGPUIndexedPrimitives(pass, num_indices, num_instances, first_index, vertex_offset, first_instance);
 }
 
-GPUBuffer* renderapi_create_gpu_buffer(RenderDevice* device, i32 usage, size_t size) {
+GPUBuffer *renderapi_create_gpu_buffer(RenderDevice *device, i32 usage, size_t size) {
 	SDL_GPUBufferCreateInfo ci = {0};
 	ci.size = size;
 	ci.usage = usage;
 	return SDL_CreateGPUBuffer(device, &ci);
 }
 
-GPUTransferBuffer* renderapi_create_gpu_transfer_buffer(RenderDevice* device, EGPUTransferBufferUsage usage, size_t size) {
+GPUTransferBuffer *renderapi_create_gpu_transfer_buffer(RenderDevice *device, EGPUTransferBufferUsage usage, size_t size) {
 	SDL_GPUTransferBufferCreateInfo ci = {0};
 	ci.size = size;
 	ci.usage = (SDL_GPUTransferBufferUsage)usage;
 	return SDL_CreateGPUTransferBuffer(device, &ci);
 }
 
-void* renderapi_map_gpu_transfer_buffer(RenderDevice* device, GPUTransferBuffer* transfer_buffer, bool cycle){
-	return SDL_MapGPUTransferBuffer(device, transfer_buffer, cycle);
-}
+void *renderapi_map_gpu_transfer_buffer(RenderDevice *device, GPUTransferBuffer *transfer_buffer, bool cycle) { return SDL_MapGPUTransferBuffer(device, transfer_buffer, cycle); }
 
-void renderapi_unmap_gpu_transfer_buffer(RenderDevice* device, GPUTransferBuffer* transfer_buffer) {
-	SDL_UnmapGPUTransferBuffer(device, transfer_buffer);
-}
+void renderapi_unmap_gpu_transfer_buffer(RenderDevice *device, GPUTransferBuffer *transfer_buffer) { SDL_UnmapGPUTransferBuffer(device, transfer_buffer); }
 
-void renderapi_upload_to_gpu_buffer(GPUCopyPass* copy_pass,const  GPUTransferBufferLocation* transfer_buffer_location, const GPUBufferRegion* buffer_region, bool cycle) {
+void renderapi_upload_to_gpu_buffer(GPUCopyPass *copy_pass, const GPUTransferBufferLocation *transfer_buffer_location, const GPUBufferRegion *buffer_region, bool cycle) {
 	SDL_UploadToGPUBuffer(copy_pass, transfer_buffer_location, buffer_region, cycle);
 }
 
-GPUCopyPass* renderapi_begin_copy_pass(GPUCommandBuffer* cmdbuf) {
-	return SDL_BeginGPUCopyPass(cmdbuf);
+GPUCopyPass *renderapi_begin_copy_pass(GPUCommandBuffer *cmdbuf) { return SDL_BeginGPUCopyPass(cmdbuf); }
+
+void renderapi_end_copy_pass(GPUCopyPass *copy_pass) { SDL_EndGPUCopyPass(copy_pass); }
+
+bool renderapi_does_window_support_present_mode(RenderDevice *device, Window *window, EGPUPresentMode mode) {
+	return SDL_WindowSupportsGPUPresentMode(device, window, (SDL_GPUPresentMode)mode);
 }
 
-void renderapi_end_copy_pass(GPUCopyPass* copy_pass) {
-	SDL_EndGPUCopyPass(copy_pass);
+bool renderapi_does_window_support_gpu_composition(RenderDevice *device, Window *window, EGPUSwapchainComposition composition) {
+	return SDL_WindowSupportsGPUSwapchainComposition(device, window, (SDL_GPUSwapchainComposition)composition);
+}
+
+bool renderapi_set_gpu_swapchain_parameters(RenderDevice *device, Window *window, EGPUSwapchainComposition composition, EGPUPresentMode present_mode) {
+	return SDL_SetGPUSwapchainParameters(device, window, (SDL_GPUSwapchainComposition)composition, (SDL_GPUPresentMode)present_mode);
 }

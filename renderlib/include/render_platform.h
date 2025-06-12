@@ -46,9 +46,36 @@ typedef enum EShaderStage { SHADERSTAGE_VERTEX, SHADERSTAGE_FRAGMENT } EShaderSt
 
 typedef enum EGPUTransferBufferUsage { TRANSFERBUFFERUSAGE_UPLOAD, TRANSFERBUFFERUSAGE_DOWNLOAD } EGPUTransferBufferUsage;
 
-typedef enum GPUIndexElementSize
-{
-    INDEXELEMENTSIZE_16BIT, /**< The index elements are 16-bit. */
-    INDEXELEMENTSIZE_32BIT  /**< The index elements are 32-bit. */
-} GPUIndexElementSize;
+typedef enum EGPUIndexElementSize {
+	INDEXELEMENTSIZE_16BIT, /**< The index elements are 16-bit. */
+	INDEXELEMENTSIZE_32BIT	/**< The index elements are 32-bit. */
+} EGPUIndexElementSize;
 
+typedef enum EGPUPresentMode { PRESENTMODE_VSYNC, PRESENTMODE_IMMEDIATE, PRESENTMODE_MAILBOX } EGPUPresentMode;
+
+/**
+ * Specifies the texture format and colorspace of the swapchain textures.
+ *
+ * SDR will always be supported. Other compositions may not be supported on
+ * certain systems.
+ *
+ * It is recommended to query SDL_WindowSupportsGPUSwapchainComposition after
+ * claiming the window if you wish to change the swapchain composition from
+ * SDR.
+ *
+ * - SDR: B8G8R8A8 or R8G8B8A8 swapchain. Pixel values are in sRGB encoding.
+ * - SDR_LINEAR: B8G8R8A8_SRGB or R8G8B8A8_SRGB swapchain. Pixel values are
+ *   stored in memory in sRGB encoding but accessed in shaders in "linear
+ *   sRGB" encoding which is sRGB but with a linear transfer function.
+ * - HDR_EXTENDED_LINEAR: R16G16B16A16_FLOAT swapchain. Pixel values are in
+ *   extended linear sRGB encoding and permits values outside of the [0, 1]
+ *   range.
+ * - HDR10_ST2084: A2R10G10B10 or A2B10G10R10 swapchain. Pixel values are in
+ *   BT.2020 ST2084 (PQ) encoding.
+ */
+typedef enum EGPUSwapchainComposition {
+	SWAPCHAINCOMPOSITION_SDR,
+	SWAPCHAINCOMPOSITION_SDR_LINEAR,
+	SWAPCHAINCOMPOSITION_HDR_EXTENDED_LINEAR,
+	SWAPCHAINCOMPOSITION_HDR10_ST2084
+} EGPUSwapchainComposition;
