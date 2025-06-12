@@ -19,13 +19,15 @@ protected:
    QPaintEngine* paintEngine() const override;
 
 private:
+    void init_renderer();
+    void render_frame();
+
+private:
     SDL_Window *m_SdlWindow {nullptr};
     /* GPU_Target *target {nullptr}; */
     bool m_Initialized = false;
 	RenderDevice *m_RenderDevice {nullptr};
 	GraphicsPipeline *m_GfxPipeline {nullptr};
 	Viewport m_Viewport;
-
-    void init_renderer();
-    void render_frame();
+    QSize m_LastSize;
 };
