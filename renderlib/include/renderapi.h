@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "defines.h"
 #include "render_platform.h"
 
@@ -277,3 +281,7 @@ RENDERAPI bool renderapi_does_window_support_gpu_composition(RenderDevice *devic
  * @returns true if successful, false on error; call SDL_GetError() for more information.
  */
 RENDERAPI bool renderapi_set_gpu_swapchain_parameters(RenderDevice *device, Window *window, EGPUSwapchainComposition composition, EGPUPresentMode present_mode);
+
+#ifdef __cplusplus
+}
+#endif

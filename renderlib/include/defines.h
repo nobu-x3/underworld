@@ -1,4 +1,7 @@
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #ifdef RENDERLIB_EXPORT
     // Exports
@@ -93,3 +96,7 @@ typedef double f64;
 #define MEGABYTES(amount) ((amount) * 1000ULL * 1000ULL)
 /** @brief Gets the number of bytes from amount of kilobytes (KB) (1000) */
 #define KILOBYTES(amount) ((amount) * 1000ULL)
+
+#ifdef __cplusplus
+}
+#endif

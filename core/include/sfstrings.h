@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "core.h"
 
 /**
@@ -85,3 +89,7 @@ COREAPI bool is_upper(i32 c);
 COREAPI bool is_alpha(i32 c);
 COREAPI bool is_numeric(i32 c);
 COREAPI bool is_space(i32 c);
+
+#ifdef __cplusplus
+}
+#endif

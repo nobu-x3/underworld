@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "core.h"
 #include "platform/platform.h"
 
@@ -132,3 +136,7 @@ COREAPI void *sfalloc(memory_tag tag, u64 size);
  * @param alignment The alignment of the block to be freed.
  */
 COREAPI void sffree(void *block, memory_tag tag, u64 size);
+
+#ifdef __cplusplus
+}
+#endif

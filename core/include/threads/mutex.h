@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "core.h"
 
 typedef struct sfmutex {
@@ -33,3 +37,7 @@ COREAPI bool mutex_lock(sfmutex *mutex);
  * @returns True if unlocked successfully; otherwise false.
  */
 COREAPI bool mutex_unlock(sfmutex *mutex);
+
+#ifdef __cplusplus
+}
+#endif

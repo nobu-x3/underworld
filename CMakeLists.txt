@@ -9,6 +9,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS True)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
+set(UNDERWORLD_CMAKE_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 set(UNDERWORLD_BINARY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/bin")
 set(UNDERWORLD_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
 set(UNDERWORLD_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
@@ -88,9 +89,9 @@ get_filename_component(CORE_PATH "core" ABSOLUTE)
 get_filename_component(RENDERLIB_PATH "renderlib" ABSOLUTE)
 
 target_include_directories(${EXECUTABLE_NAME} PUBLIC "include" "${CORE_PATH}/include" "${RENDERLIB_PATH}/include")
-add_subdirectory(${CORE_PATH})
+add_subdirectory(${CORE_PATH} EXCLUDE_FROM_ALL)
 
-add_subdirectory(renderlib)
+add_subdirectory(renderlib EXCLUDE_FROM_ALL)
 
 # on Visual Studio, set our app as the default project
 set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT "${EXECUTABLE_NAME}")
@@ -106,3 +107,8 @@ target_link_libraries(${EXECUTABLE_NAME} PUBLIC
     sapfire_core
     renderlib
 )
+
+
+if(BUILD_EDITOR)
+    add_subdirectory(editor EXCLUDE_FROM_ALL)
+endif(BUILD_EDITOR)

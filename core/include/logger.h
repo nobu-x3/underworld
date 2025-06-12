@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "core.h"
 
 /** @brief Indicates if warning level logging is enabled. */
@@ -139,4 +143,8 @@ COREAPI void _log_output(log_level level, const char *message, ...);
  * @param ... Any formatted data that should be included in the log entry.
  */
 #define SFTRACE(message, ...)
+#endif
+
+#ifdef __cplusplus
+}
 #endif

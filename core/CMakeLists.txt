@@ -85,6 +85,8 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang")
     endif()
 endif()
 
+set_target_properties(${LIB_NAME} PROPERTIES LINKER_LANGUAGE C)
+
 if(BUILD_TESTS)
     project(coretests VERSION 0.1 LANGUAGES CXX)
     include(FetchContent)

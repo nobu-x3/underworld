@@ -1,4 +1,8 @@
 #pragma once
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include <SDL3/SDL_gpu.h>
 
 // For now we're just using SDL but making the user use our names makes it easier to switch to alternative in the future
@@ -79,3 +83,7 @@ typedef enum EGPUSwapchainComposition {
 	SWAPCHAINCOMPOSITION_HDR_EXTENDED_LINEAR,
 	SWAPCHAINCOMPOSITION_HDR10_ST2084
 } EGPUSwapchainComposition;
+
+#ifdef __cplusplus
+}
+#endif

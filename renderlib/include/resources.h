@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "defines.h"
 #include "render_platform.h"
 
@@ -54,3 +58,7 @@ RENDERAPI Shader *renderapi_load_shader(RenderDevice *device, const char *shader
  * @param A shader to be destroyed.
  * */
 RENDERAPI void renderapi_release_shader(RenderDevice *dvc, Shader *shader);
+
+#ifdef __cplusplus
+}
+#endif

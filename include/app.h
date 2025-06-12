@@ -5,8 +5,6 @@
 #define WINDOW_START_WIDTH 640
 #define WINDOW_START_HEIGHT 480
 
-struct SDL_Window;
-
 typedef enum AppResult { APPRESULT_CONTINUE, APPRESULT_SUCCESS, APPRESULT_FAILURE, APPRESULT_QUIT } AppResult;
 
 typedef struct AppInitParams {
@@ -14,8 +12,8 @@ typedef struct AppInitParams {
 	u64 window_flags;
 } AppInitParams;
 typedef struct AppContext {
-	SDL_Window *window;
-	SDL_GPUDevice *device;
+	Window *window;
+	RenderDevice *device;
 	GraphicsPipeline *gfx_pipeline;
 	Viewport viewport;
 } AppContext;

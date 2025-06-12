@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "core.h"
 
 /**
@@ -83,3 +87,7 @@ COREAPI void freelist_clear(sffreelist *list);
  * @return The amount of free space in bytes.
  */
 COREAPI u64 freelist_get_free_space(sffreelist *list);
+
+#ifdef __cplusplus
+}
+#endif

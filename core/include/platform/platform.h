@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "core.h"
 #include "logger.h"
 
@@ -60,3 +64,7 @@ COREAPI void *platform_set_memory(void *dest, i32 value, u64 size);
  * @param colour The colour to print the text in (if supported).
  */
 COREAPI void platform_console_write(struct platform_state *platform, log_level level, const char *message);
+
+#ifdef __cplusplus
+}
+#endif

@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "core.h"
 
 // Disable assertions by commenting out the below line.
@@ -96,4 +100,8 @@ COREAPI void report_assertion_failure(const char *expression, const char *messag
 #define SFASSERT(expr)
 #define SFASSERT_MSG(expr, message)
 #define SFASSERT_DEBUG(expr)
+#endif
+
+#ifdef __cplusplus
+}
 #endif

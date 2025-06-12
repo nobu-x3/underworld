@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "core.h"
 
 /** @brief The dynamic allocator structure. */
@@ -97,3 +101,7 @@ COREAPI u64 dynalloc_total_space(dynamic_allocator *allocator);
 
 /** Obtains the size of the internal allocation header. This is really only used for unit testing purposes. */
 COREAPI u64 dynalloc_header_size(void);
+
+#ifdef __cplusplus
+}
+#endif
