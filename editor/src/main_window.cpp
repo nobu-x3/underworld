@@ -6,9 +6,7 @@
 #include <QSettings>
 #include <QTimer>
 #include <memory/sfmemory.h>
-#include <qapplication.h>
-#include <qmainwindow.h>
-#include <qnamespace.h>
+
 constexpr auto SETTINGS_MAINWINDOW_GEOMETRY = "mainWindow/geometry";
 constexpr auto SETTINGS_MAINWINDOW_STATE = "mainWindow/state";
 
