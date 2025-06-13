@@ -13,12 +13,14 @@ qt_wrap_ui(UI_HEADERS
 qt_wrap_cpp(MOC_SOURCES
     src/main_window.h
     src/level_view.h
+    src/level_dock.h
 )
 
 add_executable(${EDITOR_EXECUTABLE_NAME}
     src/main.cpp
     src/main_window.cpp
     src/level_view.cpp
+    src/level_dock.cpp
     ${MOC_SOURCES}
     ${UI_HEADERS}
 )

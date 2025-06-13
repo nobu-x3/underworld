@@ -1,8 +1,23 @@
 #include <QMainWindow>
 
+class QCloseEvent;
+class SLevelDock;
+
 class SQMainWindow : public QMainWindow {
-    Q_OBJECT
-    public:
-        SQMainWindow(QWidget *parent = nullptr, Qt::WindowFlags flags = Qt::WindowFlags());
-        ~SQMainWindow();
+	Q_OBJECT
+  public:
+	SQMainWindow(QWidget *parent = nullptr, Qt::WindowFlags flags = Qt::WindowFlags());
+	~SQMainWindow();
+
+  protected:
+	void closeEvent(QCloseEvent *evt) override;
+
+  private:
+	void create_menus();
+	void init_docks();
+	void read_settings();
+	void write_settings();
+
+  private:
+	SLevelDock *m_LevelDock;
 };
