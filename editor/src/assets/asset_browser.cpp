@@ -1,22 +1,29 @@
 #include "asset_browser.h"
 #include "file_system_model.h"
 #include <QHBoxLayout>
+#include <QHeaderView>
 #include <QLabel>
 #include <QListView>
 #include <QPushButton>
 #include <QTableView>
 #include <QVBoxLayout>
-#include <qboxlayout.h>
-#include <qnamespace.h>
-#include <qpushbutton.h>
-#include <qsizepolicy.h>
 
 SAssetBrowser::SAssetBrowser(QWidget *parent) : QWidget(parent), m_HasFinishedLoading(false), m_CurrentViewType(ViewType::Loading) {
 	QHBoxLayout *views_layout = new QHBoxLayout();
 	m_LoadingLabel = new QLabel("Loading...");
 	m_ListView = new QListView();
+	m_ListView->setViewMode(QListView::ViewMode::IconMode);
+	m_ListView->setFlow(QListView::Flow::LeftToRight);
+	m_ListView->setWrapping(true);
+	m_ListView->setGridSize(QSize(64, 64));
+	m_ListView->setSpacing(8);
+	m_ListView->setUniformItemSizes(true);
 	m_ListView->setVisible(false);
 	m_TableView = new QTableView();
+	m_TableView->verticalHeader()->hide();
+	m_TableView->hideColumn(EFileModelField::PATH);
+	m_TableView->setShowGrid(false);
+	m_TableView->setColumnHidden(EFileModelField::PATH, true);
 	m_TableView->setVisible(false);
 	views_layout->addWidget(m_LoadingLabel);
 	views_layout->addWidget(m_ListView);
@@ -60,6 +67,9 @@ void SAssetBrowser::OnLoadingFinished() {
 	m_ViewSwitchButton->setVisible(true);
 	m_ListView->setModel(m_FSModel);
 	m_TableView->setModel(m_FSModel);
+	m_TableView->resizeColumnsToContents();
+	m_TableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
+	m_TableView->setColumnHidden(EFileModelField::PATH, true);
 	set_view_type(ViewType::List);
 }
 

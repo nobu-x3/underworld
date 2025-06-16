@@ -3,6 +3,8 @@
 #include <QAbstractItemModel>
 #include <QRunnable>
 
+class LoadAssetModelTask;
+
 enum class EAssetType {
 	Unknown,
 	Texture,
@@ -17,6 +19,8 @@ enum TYPE { NAME, PATH, TYPE, COUNT };
 // setModel to this class should only be done once OnFinishedLoading is fired
 class SFileSystemModel : public QAbstractItemModel {
 	Q_OBJECT
+	friend LoadAssetModelTask;
+
   public:
 	explicit SFileSystemModel(QObject *parent = nullptr);
 	~SFileSystemModel();
@@ -27,6 +31,7 @@ class SFileSystemModel : public QAbstractItemModel {
 	int rowCount(const QModelIndex &parent = QModelIndex()) const override;
 	bool setData(const QModelIndex &index, const QVariant &value, int role = Qt::EditRole) override;
 	bool insertRows(int row, int count, const QModelIndex &parent = QModelIndex()) override;
+	QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override;
 
 	void init_model(QStringView project_path);
 

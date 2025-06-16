@@ -1,4 +1,5 @@
 #include "file_system_model.h"
+#include <QApplication>
 #include <QDirIterator>
 #include <QFileInfo>
 #include <QRunnable>
@@ -27,18 +28,24 @@ class LoadAssetModelTask final : public QRunnable {
 		while (it.hasNext()) {
 			QString path = it.next();
 			EAssetType type = get_assetpath_from_path(path);
-			const QFileInfo &file_info = it.fileInfo();
-			int row_count = model->rowCount();
-			if (model->insertRow(row_count)) {
-				QModelIndex name_index = model->index(row_count, EFileModelField::NAME);
-				QModelIndex path_index = model->index(row_count, EFileModelField::PATH);
-				QModelIndex type_index = model->index(row_count, EFileModelField::TYPE);
-				model->setData(type_index, QVariant::fromValue(type));
-				model->setData(name_index, file_info.fileName());
-				model->setData(path_index, file_info.absoluteFilePath());
-			}
+			QFileInfo fi = it.fileInfo();
+			names.append(fi.fileName());
+			paths.append(fi.absoluteFilePath());
+			types.append(type);
 		}
-		model->on_model_loading_finished();
+		SFileSystemModel *m = model;
+		QMetaObject::invokeMethod(
+			QApplication::instance(),
+			[m, names = std::move(names), paths = std::move(paths), types = std::move(types), thumbnails = std::move(thumbnails)]() {
+				int row = m->rowCount();
+				m->beginInsertRows(QModelIndex(), row, row + names.size() - 1);
+				m->m_Names.append(names);
+				m->m_Paths.append(paths);
+				m->m_AssetTypes.append(types);
+				m->endInsertRows();
+				m->on_model_loading_finished();
+			},
+			Qt::QueuedConnection);
 	}
 };
 
@@ -55,16 +62,44 @@ void SFileSystemModel::init_model(QStringView project_path) {
 	QThreadPool::globalInstance()->start(load_task);
 }
 
-int SFileSystemModel::columnCount(const QModelIndex &parent) const { return EFileModelField::COUNT; }
+QVariant SFileSystemModel::headerData(int section, Qt::Orientation orientation, int role) const {
+	if (orientation == Qt::Orientation::Horizontal) {
+		if (role == Qt::DisplayRole) {
+			if (section >= EFileModelField::COUNT || section < 0)
+				return QVariant();
+			switch (section) {
+			case EFileModelField::NAME:
+				return QVariant("Name");
+			case EFileModelField::PATH:
+				return QVariant("Path");
+			case EFileModelField::TYPE:
+				return QVariant("Type");
+			}
+		}
+	}
+	return QAbstractItemModel::headerData(section, orientation, role);
+}
+
+QVariant get_type_variant(EAssetType type) {
+	switch (type) {
+	case EAssetType::Texture:
+		return "Texture";
+	case EAssetType::Atlas:
+		return "Atlas";
+	default:
+		return "Unknown";
+	}
+}
 
 QVariant SFileSystemModel::data(const QModelIndex &index, int role) const {
 	if (!index.isValid() || index.column() >= EFileModelField::COUNT || index.column() < 0)
 		return QVariant();
 	int col = index.column();
 	int row = index.row();
+	if (role == Qt::DisplayRole) {
 	switch (col) {
 	case EFileModelField::TYPE:
-		return QVariant::fromValue(m_AssetTypes[row]);
+			return get_type_variant(m_AssetTypes[row]);
 	case EFileModelField::PATH:
 		return m_Paths[row];
 	case EFileModelField::NAME:
@@ -74,31 +109,40 @@ QVariant SFileSystemModel::data(const QModelIndex &index, int role) const {
 }
 
 bool SFileSystemModel::insertRows(int row, int count, const QModelIndex &parent) {
-	auto &&names_it = m_Names.begin();
-	auto &&paths_it = m_Paths.begin();
-	auto &&types_it = m_AssetTypes.begin();
-	for (int i = 0; i < row; ++i) {
-		++names_it;
-		++paths_it;
-		++types_it;
-	}
+	beginInsertRows(QModelIndex(), row, row + count - 1);
+	auto &&names_it = m_Names.begin() + row;
+	auto &&paths_it = m_Paths.begin() + row;
+	auto &&types_it = m_AssetTypes.begin() + row;
 	for (int i = 0; i < count; ++i) {
 		m_Names.insert(names_it, "");
 		m_Paths.insert(paths_it, "");
 		m_AssetTypes.insert(types_it, EAssetType::Unknown);
 	}
+	endInsertRows();
 	return true;
 }
 
 QModelIndex SFileSystemModel::index(int row, int column, const QModelIndex &parent) const {
-	if (column >= EFileModelField::COUNT || column < 0 || row > rowCount() || row < 0)
-		return createIndex(-1, -1, nullptr);
+	if (parent.isValid() || // No child items
+		row < 0 || row >= rowCount() || column < 0 || column >= columnCount()) {
+		return QModelIndex(); // Invalid index
+	}
 	return createIndex(row, column);
 }
 
-QModelIndex SFileSystemModel::parent(const QModelIndex &index) const { return createIndex(-1, -1); }
+QModelIndex SFileSystemModel::parent(const QModelIndex &index) const { return QModelIndex(); }
 
-int SFileSystemModel::rowCount(const QModelIndex &parent) const { return m_Names.count(); }
+int SFileSystemModel::rowCount(const QModelIndex &parent) const {
+	if (parent.isValid()) // Child items have 0 rows
+		return 0;
+	return m_Names.count();
+}
+
+int SFileSystemModel::columnCount(const QModelIndex &parent) const {
+	if (parent.isValid()) // Child items have 0 columns
+		return 0;
+	return EFileModelField::COUNT;
+}
 
 bool SFileSystemModel::setData(const QModelIndex &index, const QVariant &value, int role) {
 	if (!index.isValid())
@@ -107,16 +151,20 @@ bool SFileSystemModel::setData(const QModelIndex &index, const QVariant &value, 
 	int row = index.row();
 	if (column >= EFileModelField::COUNT || column < 0 || row > rowCount() || row < 0)
 		return false;
+	bool changed = false;
 	if (column == EFileModelField::NAME) {
-		QString value_str = value.toString();
-		const char* c_str = value_str.toLatin1();
 		m_Names[row] = value.toString();
+		changed = true;
 	} else if (column == EFileModelField::PATH) {
 		m_Paths[row] = value.toString();
+		changed = true;
 	} else if (column == EFileModelField::TYPE) {
 		m_AssetTypes[row] = value.value<EAssetType>();
+		changed = true;
 	}
-	return true;
+	if (changed)
+		emit dataChanged(index, index, {role});
+	return changed;
 }
 
 void SFileSystemModel::on_model_loading_finished() { emit loading_finished(); }
