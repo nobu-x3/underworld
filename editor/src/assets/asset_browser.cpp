@@ -1,4 +1,5 @@
 #include "asset_browser.h"
+#include "asset_delegate.h"
 #include "file_system_model.h"
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -14,16 +15,21 @@ SAssetBrowser::SAssetBrowser(QWidget *parent) : QWidget(parent), m_HasFinishedLo
 	m_ListView = new QListView();
 	m_ListView->setViewMode(QListView::ViewMode::IconMode);
 	m_ListView->setFlow(QListView::Flow::LeftToRight);
+	m_ListView->setMovement(QListView::Static);
+	m_ListView->setResizeMode(QListView::Adjust);
 	m_ListView->setWrapping(true);
-	m_ListView->setGridSize(QSize(64, 64));
+	m_ListView->setGridSize(QSize(128, 128));
 	m_ListView->setSpacing(8);
 	m_ListView->setUniformItemSizes(true);
+	m_ListView->setItemDelegate(new SAssetDelegate(m_ListView));
+	m_ListView->setModelColumn(EFileModelField::NAME);
 	m_ListView->setVisible(false);
 	m_TableView = new QTableView();
 	m_TableView->verticalHeader()->hide();
 	m_TableView->hideColumn(EFileModelField::PATH);
 	m_TableView->setShowGrid(false);
 	m_TableView->setColumnHidden(EFileModelField::PATH, true);
+	m_TableView->setColumnHidden(EFileModelField::THUMBNAIL, true);
 	m_TableView->setVisible(false);
 	views_layout->addWidget(m_LoadingLabel);
 	views_layout->addWidget(m_ListView);
@@ -70,6 +76,7 @@ void SAssetBrowser::OnLoadingFinished() {
 	m_TableView->resizeColumnsToContents();
 	m_TableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
 	m_TableView->setColumnHidden(EFileModelField::PATH, true);
+	m_TableView->setColumnHidden(EFileModelField::THUMBNAIL, true);
 	set_view_type(ViewType::List);
 }
 

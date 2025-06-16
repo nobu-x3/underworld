@@ -2,6 +2,8 @@
 #include <QApplication>
 #include <QDirIterator>
 #include <QFileInfo>
+#include <QImage>
+#include <QPainter>
 #include <QRunnable>
 #include <QThreadPool>
 
@@ -21,8 +23,10 @@ class LoadAssetModelTask final : public QRunnable {
 	LoadAssetModelTask(SFileSystemModel *fs_model, QStringView project_path) : QRunnable(), model(fs_model), project_path(project_path.toString()) {}
 
 	void run() override {
+		QVector<QString> names, paths;
+		QVector<EAssetType> types;
+		QVector<QImage> thumbnails;
 		QDir dir = {project_path};
-		QString abs_path = dir.absolutePath();
 		dir.setFilter(QDir::Files | QDir::NoDotAndDotDot | QDir::NoSymLinks);
 		QDirIterator it = {dir, QDirIterator::Subdirectories};
 		while (it.hasNext()) {
@@ -32,6 +36,24 @@ class LoadAssetModelTask final : public QRunnable {
 			names.append(fi.fileName());
 			paths.append(fi.absoluteFilePath());
 			types.append(type);
+			QImage thumbnail;
+			if (type == EAssetType::Texture || type == EAssetType::Atlas) {
+				QImage img(path);
+				if (!img.isNull()) {
+					thumbnail = img.scaled(128, 128, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+				}
+			}
+			// For other types, create a default placeholder
+			if (thumbnail.isNull()) {
+				thumbnail = QImage(128, 128, QImage::Format_ARGB32);
+				thumbnail.fill(QColor(60, 60, 60));
+
+				QPainter p(&thumbnail);
+				p.setPen(Qt::white);
+				p.setFont(QFont("Arial", 10));
+				p.drawText(thumbnail.rect(), Qt::AlignCenter, "No Preview\n" + fi.suffix());
+			}
+			thumbnails.append(thumbnail);
 		}
 		SFileSystemModel *m = model;
 		QMetaObject::invokeMethod(
@@ -42,6 +64,10 @@ class LoadAssetModelTask final : public QRunnable {
 				m->m_Names.append(names);
 				m->m_Paths.append(paths);
 				m->m_AssetTypes.append(types);
+				m->m_Thumbnails.reserve(m->m_Thumbnails.size() + thumbnails.size());
+				for (const QImage &img : thumbnails) {
+					m->m_Thumbnails.append(QPixmap::fromImage(img));
+				}
 				m->endInsertRows();
 				m->on_model_loading_finished();
 			},
@@ -53,6 +79,7 @@ SFileSystemModel::SFileSystemModel(QObject *parent) : QAbstractItemModel(parent)
 	m_Names.reserve(64);
 	m_Paths.reserve(64);
 	m_AssetTypes.reserve(64);
+	m_Thumbnails.reserve(64);
 }
 
 SFileSystemModel::~SFileSystemModel() {}
@@ -97,13 +124,18 @@ QVariant SFileSystemModel::data(const QModelIndex &index, int role) const {
 	int col = index.column();
 	int row = index.row();
 	if (role == Qt::DisplayRole) {
-	switch (col) {
-	case EFileModelField::TYPE:
+		switch (col) {
+		case EFileModelField::TYPE:
 			return get_type_variant(m_AssetTypes[row]);
-	case EFileModelField::PATH:
-		return m_Paths[row];
-	case EFileModelField::NAME:
-		return m_Names[row];
+		case EFileModelField::PATH:
+			return m_Paths[row];
+		case EFileModelField::NAME:
+			return m_Names[row];
+		}
+	} else if (role == ThumbnailRole) {
+		if (row < m_Thumbnails.size()) {
+			return m_Thumbnails[row];
+		}
 	}
 	return QVariant();
 }
@@ -113,10 +145,12 @@ bool SFileSystemModel::insertRows(int row, int count, const QModelIndex &parent)
 	auto &&names_it = m_Names.begin() + row;
 	auto &&paths_it = m_Paths.begin() + row;
 	auto &&types_it = m_AssetTypes.begin() + row;
+	auto &&thumbnails_it = m_Thumbnails.begin() + row;
 	for (int i = 0; i < count; ++i) {
 		m_Names.insert(names_it, "");
 		m_Paths.insert(paths_it, "");
 		m_AssetTypes.insert(types_it, EAssetType::Unknown);
+		m_Thumbnails.insert(thumbnails_it, QPixmap());
 	}
 	endInsertRows();
 	return true;

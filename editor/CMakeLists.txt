@@ -19,6 +19,7 @@ qt_wrap_cpp(MOC_SOURCES
     src/asset_browser_dock.h
     src/assets/asset_browser.h
     src/assets/file_system_model.h
+    src/assets/asset_delegate.h
 )
 
 add_executable(${EDITOR_EXECUTABLE_NAME}
@@ -29,6 +30,7 @@ add_executable(${EDITOR_EXECUTABLE_NAME}
     src/asset_browser_dock.cpp
     src/assets/asset_browser.cpp
     src/assets/file_system_model.cpp
+    src/assets/asset_delegate.cpp
 
     ${MOC_SOURCES}
     ${UI_HEADERS}

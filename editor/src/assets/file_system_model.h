@@ -10,10 +10,9 @@ enum class EAssetType {
 	Texture,
 	Atlas,
 };
-Q_DECLARE_METATYPE(EAssetType);
 
 namespace EFileModelField {
-enum TYPE { NAME, PATH, TYPE, COUNT };
+enum TYPE { NAME, PATH, TYPE, THUMBNAIL, COUNT };
 }
 
 // setModel to this class should only be done once OnFinishedLoading is fired
@@ -22,6 +21,8 @@ class SFileSystemModel : public QAbstractItemModel {
 	friend LoadAssetModelTask;
 
   public:
+	enum CustomRoles { ThumbnailRole = Qt::UserRole + 1 };
+
 	explicit SFileSystemModel(QObject *parent = nullptr);
 	~SFileSystemModel();
 	int columnCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -45,4 +46,5 @@ class SFileSystemModel : public QAbstractItemModel {
 	QVector<QString> m_Names;
 	QVector<QString> m_Paths;
 	QVector<EAssetType> m_AssetTypes;
+	QVector<QPixmap> m_Thumbnails;
 };
