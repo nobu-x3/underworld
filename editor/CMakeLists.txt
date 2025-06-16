@@ -6,6 +6,8 @@ set(EDITOR_EXECUTABLE_NAME editor)
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets Gui)
 
+set(CMAKE_AUTORCC ON)
+
 qt_wrap_ui(UI_HEADERS
     # src/editor/LevelEditor.ui
 )
@@ -30,6 +32,7 @@ add_executable(${EDITOR_EXECUTABLE_NAME}
 
     ${MOC_SOURCES}
     ${UI_HEADERS}
+    src/resources/qdarkstyle/dark/darkstyle.qrc
 )
 
 # target_include_directories(${EDITOR_EXECUTABLE_NAME}
