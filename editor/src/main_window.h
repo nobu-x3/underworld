@@ -2,6 +2,8 @@
 
 class QCloseEvent;
 class SLevelDock;
+class SAssetBrowserDock;
+class SAtlasEditor;
 
 class SQMainWindow : public QMainWindow {
 	Q_OBJECT
@@ -20,4 +22,6 @@ class SQMainWindow : public QMainWindow {
 
   private:
 	SLevelDock *m_LevelDock;
+    SAssetBrowserDock* m_AssetBrowser;
+    // SAtlasEditor* m_AtlasEditor;
 };

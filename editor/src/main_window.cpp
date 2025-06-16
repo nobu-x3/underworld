@@ -1,11 +1,14 @@
 #include "main_window.h"
 #include "level_dock.h"
+#include "asset_browser_dock.h"
+// #include "resources/atlas_editor.h"
 #include <QMenu>
 #include <QMenuBar>
 #include <QResizeEvent>
 #include <QSettings>
 #include <QTimer>
 #include <memory/sfmemory.h>
+#include <qnamespace.h>
 
 constexpr auto SETTINGS_MAINWINDOW_GEOMETRY = "mainWindow/geometry";
 constexpr auto SETTINGS_MAINWINDOW_STATE = "mainWindow/state";
@@ -30,18 +33,27 @@ SQMainWindow::~SQMainWindow() {
 void SQMainWindow::init_docks() {
 	m_LevelDock = new SLevelDock(this);
 	addDockWidget(Qt::RightDockWidgetArea, m_LevelDock);
+	m_AssetBrowser = new SAssetBrowserDock(this);
+	addDockWidget(Qt::BottomDockWidgetArea, m_AssetBrowser);
+	// m_AtlasEditor = new SAtlasEditor(this);
+	// addDockWidget(Qt::RightDockWidgetArea, m_AtlasEditor);
 }
 
 void SQMainWindow::create_menus() {
 	QAction *level_dock_action = m_LevelDock->toggleViewAction();
 	level_dock_action->setText(tr("Level View"));
+	QAction* asset_browser_action = m_AssetBrowser->toggleViewAction();
+	asset_browser_action->setText(tr("Asset Browser"));
+	// QAction *atlas_dock_action = m_AtlasEditor->toggleViewAction();
+	// atlas_dock_action->setText(tr("Atlas Editor"));
 	QMenu *view_menu = menuBar()->addMenu(tr("&View"));
 	view_menu->addAction(level_dock_action);
+	view_menu->addAction(asset_browser_action);
+	// view_menu->addAction(atlas_dock_action);
 }
 
 void SQMainWindow::write_settings() {
 	QSettings settings("Sapfire", "UnderworldEditor");
-
 	settings.setValue(SETTINGS_MAINWINDOW_GEOMETRY, saveGeometry());
 	settings.setValue(SETTINGS_MAINWINDOW_STATE, saveState());
 }
