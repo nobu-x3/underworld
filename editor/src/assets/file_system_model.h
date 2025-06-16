@@ -1,0 +1,43 @@
+#pragma once
+
+#include <QAbstractItemModel>
+#include <QRunnable>
+
+enum class EAssetType {
+	Unknown,
+	Texture,
+	Atlas,
+};
+Q_DECLARE_METATYPE(EAssetType);
+
+namespace EFileModelField {
+enum TYPE { NAME, PATH, TYPE, COUNT };
+}
+
+// setModel to this class should only be done once OnFinishedLoading is fired
+class SFileSystemModel : public QAbstractItemModel {
+	Q_OBJECT
+  public:
+	explicit SFileSystemModel(QObject *parent = nullptr);
+	~SFileSystemModel();
+	int columnCount(const QModelIndex &parent = QModelIndex()) const override;
+	QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
+	QModelIndex index(int row, int column, const QModelIndex &parent = QModelIndex()) const override;
+	QModelIndex parent(const QModelIndex &index) const override;
+	int rowCount(const QModelIndex &parent = QModelIndex()) const override;
+	bool setData(const QModelIndex &index, const QVariant &value, int role = Qt::EditRole) override;
+	bool insertRows(int row, int count, const QModelIndex &parent = QModelIndex()) override;
+
+	void init_model(QStringView project_path);
+
+  signals:
+	void loading_finished();
+
+  public slots:
+	void on_model_loading_finished();
+
+  private:
+	QVector<QString> m_Names;
+	QVector<QString> m_Paths;
+	QVector<EAssetType> m_AssetTypes;
+};
