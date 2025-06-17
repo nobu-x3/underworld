@@ -1,4 +1,5 @@
 #include "file_system_model.h"
+#include "logger.h"
 #include <QApplication>
 #include <QDirIterator>
 #include <QFileInfo>
@@ -13,6 +14,28 @@ EAssetType get_assetpath_from_path(const QString &path) {
 	if (path.endsWith(".atlas"))
 		return EAssetType::Atlas;
 	return EAssetType::Unknown;
+}
+
+QImage create_thumbnail(const QString &path, EAssetType &type, QFileInfo &fi) {
+	QImage thumbnail;
+	if (type == EAssetType::Texture || type == EAssetType::Atlas) {
+		QImage img(path);
+		if (!img.isNull()) {
+			thumbnail = img.scaled(128, 128, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+		}
+	}
+	// For other types, create a default placeholder
+	if (thumbnail.isNull()) {
+		thumbnail = QImage(128, 128, QImage::Format_ARGB32);
+		thumbnail.fill(QColor(60, 60, 60));
+
+		QPainter p(&thumbnail);
+		p.setPen(Qt::white);
+		p.setFont(QFont("Arial", 10));
+		p.drawText(thumbnail.rect(), Qt::AlignCenter, "No Preview\n" + fi.suffix());
+	}
+
+	return thumbnail;
 }
 
 class LoadAssetModelTask final : public QRunnable {
@@ -36,23 +59,7 @@ class LoadAssetModelTask final : public QRunnable {
 			names.append(fi.fileName());
 			paths.append(fi.absoluteFilePath());
 			types.append(type);
-			QImage thumbnail;
-			if (type == EAssetType::Texture || type == EAssetType::Atlas) {
-				QImage img(path);
-				if (!img.isNull()) {
-					thumbnail = img.scaled(128, 128, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-				}
-			}
-			// For other types, create a default placeholder
-			if (thumbnail.isNull()) {
-				thumbnail = QImage(128, 128, QImage::Format_ARGB32);
-				thumbnail.fill(QColor(60, 60, 60));
-
-				QPainter p(&thumbnail);
-				p.setPen(Qt::white);
-				p.setFont(QFont("Arial", 10));
-				p.drawText(thumbnail.rect(), Qt::AlignCenter, "No Preview\n" + fi.suffix());
-			}
+			QImage thumbnail = create_thumbnail(path, type, fi);
 			thumbnails.append(thumbnail);
 		}
 		SFileSystemModel *m = model;
@@ -87,6 +94,28 @@ SFileSystemModel::~SFileSystemModel() {}
 void SFileSystemModel::init_model(QStringView project_path) {
 	LoadAssetModelTask *load_task = new LoadAssetModelTask(this, project_path);
 	QThreadPool::globalInstance()->start(load_task);
+}
+
+bool SFileSystemModel::import_asset(const QString &path) {
+	QFileInfo fi{path};
+	EAssetType type = get_assetpath_from_path(fi.fileName());
+	int row = rowCount();
+	insertRow(row);
+	QModelIndex name_id = index(row, EFileModelField::NAME);
+	QModelIndex path_id = index(row, EFileModelField::PATH);
+	QModelIndex type_id = index(row, EFileModelField::TYPE);
+	QModelIndex thumbnail_id = index(row, EFileModelField::THUMBNAIL);
+	bool result = setData(name_id, fi.fileName());
+	result &= setData(path_id, fi.absoluteFilePath());
+	result &= setData(type_id, QVariant::fromValue(type));
+	QImage img = create_thumbnail(path, type, fi);
+	result &= setData(thumbnail_id, QPixmap::fromImage(img));
+	if (!result) {
+		removeRow(row);
+		SFERROR("Failed to import asset at path %s", fi.absoluteFilePath().data());
+		return false;
+	}
+	return true;
 }
 
 QVariant SFileSystemModel::headerData(int section, Qt::Orientation orientation, int role) const {
@@ -194,6 +223,9 @@ bool SFileSystemModel::setData(const QModelIndex &index, const QVariant &value, 
 		changed = true;
 	} else if (column == EFileModelField::TYPE) {
 		m_AssetTypes[row] = value.value<EAssetType>();
+		changed = true;
+	} else if(column == EFileModelField::THUMBNAIL) {
+		m_Thumbnails[row] = value.value<QPixmap>();
 		changed = true;
 	}
 	if (changed)
