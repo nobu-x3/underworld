@@ -2,11 +2,6 @@
 
 #include <QWidget>
 
-struct SAtlas {
-	QVector<QImage> images = {};
-	QString meta_path = "";
-};
-
 class QTableView;
 class SQFileSystemModel;
 class QAction;

@@ -24,6 +24,7 @@ qt_wrap_cpp(MOC_SOURCES
     src/assets/asset_delegate.h
     src/assets/asset_filter_proxy.h
     src/assets/atlas_editor.h
+    src/assets/atlas_editor_manager.h
 )
 
 add_executable(${EDITOR_EXECUTABLE_NAME}
@@ -38,6 +39,7 @@ add_executable(${EDITOR_EXECUTABLE_NAME}
     src/assets/asset_delegate.cpp
     src/assets/asset_filter_proxy.cpp
     src/assets/atlas_editor.cpp
+    src/assets/atlas_editor_manager.cpp
 
     ${MOC_SOURCES}
     ${UI_HEADERS}

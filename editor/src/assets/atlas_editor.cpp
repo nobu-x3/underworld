@@ -1,13 +1,17 @@
 #include "atlas_editor.h"
 #include "asset_filter_proxy.h"
+#include "atlas_editor_manager.h"
 #include "file_system_model.h"
 #include <QComboBox>
 #include <QHBoxLayout>
+#include <QHeaderView>
 #include <QTableView>
 #include <QToolBar>
 #include <QVBoxLayout>
-#include <QHeaderView>
+#include <qfiledialog.h>
 #include <qtabbar.h>
+
+#define PROJECT_PATH "assets/"
 
 SQAtlasEditor::SQAtlasEditor(SQFileSystemModel *model, QWidget *parent) : QWidget(parent) {
 	m_TableView = new QTableView();
@@ -16,11 +20,11 @@ SQAtlasEditor::SQAtlasEditor(SQFileSystemModel *model, QWidget *parent) : QWidge
 	QComboBox *atlas_selector = new QComboBox(this);
 	auto &&setup_models = [=] {
 		m_TableView->setColumnHidden(EFileModelField::PATH, true);
-        m_TableView->verticalHeader()->hide();
+		m_TableView->verticalHeader()->hide();
 		m_TableView->setColumnHidden(EFileModelField::THUMBNAIL, true);
-        m_TableView->setColumnHidden(EFileModelField::TYPE, true);
-        m_TableView->setColumnHidden(EFileModelField::META_PATH, true);
-        m_TableView->setShowGrid(false);
+		m_TableView->setColumnHidden(EFileModelField::TYPE, true);
+		m_TableView->setColumnHidden(EFileModelField::META_PATH, true);
+		m_TableView->setShowGrid(false);
 		// m_TableView->setModel(texture_proxy_model);
 		atlas_selector->setModel(m_Model);
 	};
@@ -51,10 +55,14 @@ SQAtlasEditor::SQAtlasEditor(SQFileSystemModel *model, QWidget *parent) : QWidge
 SQAtlasEditor::~SQAtlasEditor() {}
 
 void SQAtlasEditor::on_current_atlas_changed(int index) {
-    QModelIndex name_index = m_Model->index(index, EFileModelField::NAME);
-    QString name = name_index.data().toString();
+	QModelIndex name_index = m_Model->index(index, EFileModelField::NAME);
+	QString name = name_index.data().toString();
 }
 
-void SQAtlasEditor::on_new_atlas_requested() {}
+void SQAtlasEditor::on_new_atlas_requested() {
+	QString path = QFileDialog::getSaveFileName(this, "Create atlas", QString(PROJECT_PATH));
+	QFileInfo fi{path};
+	SEditorAtlasManager::instance().create_new_empty_atlas(fi.absoluteFilePath());
+}
 
 void SQAtlasEditor::on_current_atlas_saved() {}
