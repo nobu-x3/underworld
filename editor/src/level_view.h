@@ -5,12 +5,12 @@
 #include <SDL3/SDL_video.h>
 #include <render_platform.h>
 
-class SLevelView : public QWidget {
+class SQLevelView : public QWidget {
     Q_OBJECT
 
 public:
-    explicit SLevelView(QWidget *parent = nullptr);
-    ~SLevelView();
+    explicit SQLevelView(QWidget *parent = nullptr);
+    ~SQLevelView();
 
 protected:
     void showEvent(QShowEvent *event) override;

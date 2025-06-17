@@ -8,15 +8,15 @@ struct SAtlas {
 };
 
 class QTableView;
-class SFileSystemModel;
+class SQFileSystemModel;
 class QAction;
 class SQAssetFilterProxyModel;
 
-class SAtlasEditor final : public QWidget {
+class SQAtlasEditor final : public QWidget {
 	Q_OBJECT
   public:
-	explicit SAtlasEditor(SFileSystemModel *model, QWidget *parent = nullptr);
-	~SAtlasEditor();
+	explicit SQAtlasEditor(SQFileSystemModel *model, QWidget *parent = nullptr);
+	~SQAtlasEditor();
 
   private:
 	void setup_ui();
@@ -27,7 +27,7 @@ class SAtlasEditor final : public QWidget {
 	void on_current_atlas_saved();
 
   private:
-	SFileSystemModel *m_Model;
+	SQAssetFilterProxyModel *m_Model;
 	QTableView *m_TableView;
 	QAction *m_NewAtlasAction;
 	QAction *m_SaveCurrentAtlas;

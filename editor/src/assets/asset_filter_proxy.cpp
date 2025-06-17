@@ -1,7 +1,7 @@
 #include "asset_filter_proxy.h"
 #include "file_system_model.h"
 
-SQAssetFilterProxyModel::SQAssetFilterProxyModel(SFileSystemModel *model, QObject *parent) : QSortFilterProxyModel(parent), m_CurrentAssetTypeFilter(EAssetFilterType::All) {
+SQAssetFilterProxyModel::SQAssetFilterProxyModel(SQFileSystemModel *model, QObject *parent) : QSortFilterProxyModel(parent), m_CurrentAssetTypeFilter(EAssetFilterType::All) {
 	setSourceModel(model);
 }
 
@@ -18,7 +18,7 @@ bool SQAssetFilterProxyModel::filterAcceptsRow(int source_row, const QModelIndex
 	QModelIndex index = sourceModel()->index(source_row, EFileModelField::TYPE, source_parent);
 	if (!index.isValid())
 		return false;
-	EAssetType asset_type = index.data(SFileSystemModel::RawDataRole).value<EAssetType>();
+	EAssetType asset_type = index.data(SQFileSystemModel::RawDataRole).value<EAssetType>();
 	switch (asset_type) {
 	case EAssetType::Texture:
 		return (m_CurrentAssetTypeFilter & EAssetFilterType::Texture);

@@ -1,10 +1,10 @@
 #pragma once
 #include <QStyledItemDelegate>
 
-class SAssetDelegate : public QStyledItemDelegate {
+class SQAssetDelegate : public QStyledItemDelegate {
     Q_OBJECT
 public:
-    explicit SAssetDelegate(QObject *parent = nullptr);
+    explicit SQAssetDelegate(QObject *parent = nullptr);
     
     void paint(QPainter *painter, const QStyleOptionViewItem &option, 
                const QModelIndex &index) const override;

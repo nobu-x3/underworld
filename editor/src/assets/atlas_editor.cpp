@@ -7,13 +7,12 @@
 #include <QToolBar>
 #include <QVBoxLayout>
 #include <QHeaderView>
+#include <qtabbar.h>
 
-SAtlasEditor::SAtlasEditor(SFileSystemModel *model, QWidget *parent) : QWidget(parent) {
+SQAtlasEditor::SQAtlasEditor(SQFileSystemModel *model, QWidget *parent) : QWidget(parent) {
 	m_TableView = new QTableView();
-	SQAssetFilterProxyModel *texture_proxy_model = new SQAssetFilterProxyModel(model, this);
-	texture_proxy_model->set_asset_filter_type(EAssetFilterType::Texture);
-	SQAssetFilterProxyModel *atlas_proxy_model = new SQAssetFilterProxyModel(model, this);
-	atlas_proxy_model->set_asset_filter_type(EAssetFilterType::Atlas);
+	m_Model = new SQAssetFilterProxyModel(model, this);
+	m_Model->set_asset_filter_type(EAssetFilterType::Atlas);
 	QComboBox *atlas_selector = new QComboBox(this);
 	auto &&setup_models = [=] {
 		m_TableView->setColumnHidden(EFileModelField::PATH, true);
@@ -21,12 +20,12 @@ SAtlasEditor::SAtlasEditor(SFileSystemModel *model, QWidget *parent) : QWidget(p
 		m_TableView->setColumnHidden(EFileModelField::THUMBNAIL, true);
         m_TableView->setColumnHidden(EFileModelField::TYPE, true);
         m_TableView->setShowGrid(false);
-		m_TableView->setModel(texture_proxy_model);
-		atlas_selector->setModel(atlas_proxy_model);
+		// m_TableView->setModel(texture_proxy_model);
+		atlas_selector->setModel(m_Model);
 	};
 	setup_models();
-	connect(model, &SFileSystemModel::loading_finished, [this, setup_models]() { setup_models(); });
-	connect(atlas_selector, &QComboBox::currentIndexChanged, this, &SAtlasEditor::on_current_atlas_changed);
+	connect(model, &SQFileSystemModel::loading_finished, [this, setup_models]() { setup_models(); });
+	connect(atlas_selector, &QComboBox::currentIndexChanged, this, &SQAtlasEditor::on_current_atlas_changed);
 	m_NewAtlasAction = new QAction("New");
 	connect(m_NewAtlasAction, &QAction::triggered, [this](bool) { on_new_atlas_requested(); });
 	m_SaveCurrentAtlas = new QAction("Save");
@@ -48,10 +47,13 @@ SAtlasEditor::SAtlasEditor(SFileSystemModel *model, QWidget *parent) : QWidget(p
 	setLayout(main_layout);
 }
 
-SAtlasEditor::~SAtlasEditor() {}
+SQAtlasEditor::~SQAtlasEditor() {}
 
-void SAtlasEditor::on_current_atlas_changed(int index) {}
+void SQAtlasEditor::on_current_atlas_changed(int index) {
+    QModelIndex name_index = m_Model->index(index, EFileModelField::NAME);
+    QString name = name_index.data().toString();
+}
 
-void SAtlasEditor::on_new_atlas_requested() {}
+void SQAtlasEditor::on_new_atlas_requested() {}
 
-void SAtlasEditor::on_current_atlas_saved() {}
+void SQAtlasEditor::on_current_atlas_saved() {}

@@ -23,7 +23,7 @@ SQMainWindow::SQMainWindow(QWidget *parent, Qt::WindowFlags flags) : QMainWindow
 		SFFATAL("Failed to initialize memory system.");
 		exit(1);
 	}
-	m_FSModel = new SFileSystemModel(this);
+	m_FSModel = new SQFileSystemModel(this);
 	init_docks();
 	m_FSModel->init_model(QString(PROJECT_PATH));
 	create_menus();
@@ -36,9 +36,9 @@ SQMainWindow::~SQMainWindow() {
 }
 
 void SQMainWindow::init_docks() {
-	m_LevelDock = new SLevelDock(this);
+	m_LevelDock = new SQLevelDock(this);
 	addDockWidget(Qt::RightDockWidgetArea, m_LevelDock);
-	m_AssetBrowser = new SAssetBrowserDock(m_FSModel, this);
+	m_AssetBrowser = new SQAssetBrowserDock(m_FSModel, this);
 	addDockWidget(Qt::BottomDockWidgetArea, m_AssetBrowser);
 	m_AtlasEditor = new SQAtlasEditorDock(m_FSModel, this);
 	addDockWidget(Qt::RightDockWidgetArea, m_AtlasEditor);

@@ -3,10 +3,10 @@
 #include <QPainter>
 #include <QApplication>
 
-SAssetDelegate::SAssetDelegate(QObject *parent)
+SQAssetDelegate::SQAssetDelegate(QObject *parent)
     : QStyledItemDelegate(parent) {}
 
-void SAssetDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option,
+void SQAssetDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option,
                           const QModelIndex &index) const 
 {
     painter->save();
@@ -17,7 +17,7 @@ void SAssetDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option
     QStyle *style = opt.widget ? opt.widget->style() : QApplication::style();
     style->drawControl(QStyle::CE_ItemViewItem, &opt, painter, opt.widget);
     // Get data
-    QVariant thumbVar = index.data(SFileSystemModel::ThumbnailRole);
+    QVariant thumbVar = index.data(SQFileSystemModel::ThumbnailRole);
     QPixmap thumbnail = thumbVar.value<QPixmap>();
     QString name = index.data(Qt::DisplayRole).toString();
     // Layout parameters
@@ -44,7 +44,7 @@ void SAssetDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option
     painter->restore();
 }
 
-QSize SAssetDelegate::sizeHint(const QStyleOptionViewItem &, 
+QSize SQAssetDelegate::sizeHint(const QStyleOptionViewItem &, 
                               const QModelIndex &) const 
 {
     // Fixed size for items

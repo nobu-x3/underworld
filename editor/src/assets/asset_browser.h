@@ -7,13 +7,13 @@ class QListView;
 class QTableView;
 class QLabel;
 class QPushButton;
-class SFileSystemModel;
+class SQFileSystemModel;
 
-class SAssetBrowser final : public QWidget {
+class SQAssetBrowser final : public QWidget {
 	Q_OBJECT
   public:
-	explicit SAssetBrowser(SFileSystemModel* model, QWidget *parent = nullptr);
-	~SAssetBrowser();
+	explicit SQAssetBrowser(SQFileSystemModel* model, QWidget *parent = nullptr);
+	~SQAssetBrowser();
 
 	enum class ViewType : char { List, Table, Loading };
 	void set_view_type(ViewType type);
@@ -27,7 +27,7 @@ class SAssetBrowser final : public QWidget {
 	void on_loading_finished();
 
   private:
-	SFileSystemModel *m_FSModel;
+	SQFileSystemModel *m_FSModel;
 	QListView *m_ListView;
 	QTableView *m_TableView;
 	QLabel *m_LoadingLabel;

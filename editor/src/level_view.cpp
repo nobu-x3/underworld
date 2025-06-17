@@ -17,7 +17,7 @@
 #include <unistd.h>
 #endif
 
-SLevelView::SLevelView(QWidget *parent) : QWidget(parent), m_LastSize(size()) {
+SQLevelView::SQLevelView(QWidget *parent) : QWidget(parent), m_LastSize(size()) {
 	setAttribute(Qt::WA_NativeWindow);
 	setAttribute(Qt::WA_PaintOnScreen);
 	setAttribute(Qt::WA_OpaquePaintEvent);
@@ -39,21 +39,21 @@ SLevelView::SLevelView(QWidget *parent) : QWidget(parent), m_LastSize(size()) {
 	resize_monitor->start(10); // ~20fps
 }
 
-SLevelView::~SLevelView() {
+SQLevelView::~SQLevelView() {
 	SDL_ReleaseWindowFromGPUDevice(m_RenderDevice, m_SdlWindow);
 	SDL_DestroyWindow(m_SdlWindow);
 	renderapi_destroy_graphics_pipeline(m_RenderDevice, m_GfxPipeline);
 	SDL_DestroyGPUDevice(m_RenderDevice);
 }
 
-void SLevelView::showEvent(QShowEvent *event) {
+void SQLevelView::showEvent(QShowEvent *event) {
 	if (!m_Initialized) {
 		m_Initialized = true;
 		init_renderer();
 	}
 }
 
-void SLevelView::resizeEvent(QResizeEvent *event) {
+void SQLevelView::resizeEvent(QResizeEvent *event) {
 	if (!event || !event->size().isValid())
 		return;
 
@@ -65,15 +65,15 @@ void SLevelView::resizeEvent(QResizeEvent *event) {
 	SDL_SyncWindow(m_SdlWindow);
 }
 
-void SLevelView::paintEvent(QPaintEvent *event) {
+void SQLevelView::paintEvent(QPaintEvent *event) {
 	if (!m_Initialized)
 		return;
 	render_frame();
 }
 
-QPaintEngine *SLevelView::paintEngine() const { return nullptr; }
+QPaintEngine *SQLevelView::paintEngine() const { return nullptr; }
 
-void SLevelView::init_renderer() {
+void SQLevelView::init_renderer() {
 	SDL_Init(SDL_INIT_VIDEO);
 	void *native = reinterpret_cast<void *>(winId());
 	SDL_PropertiesID props = SDL_CreateProperties();
@@ -133,7 +133,7 @@ void SLevelView::init_renderer() {
 	m_Viewport = renderapi_create_viewport(window()->x(), window()->y(), window()->width(), window()->height(), 0.1f, 1.0f);
 }
 
-void SLevelView::render_frame() {
+void SQLevelView::render_frame() {
 	GPUCommandBuffer *cmdbuf = renderapi_begin_cmdbuf(m_RenderDevice);
 	if (!cmdbuf) {
 		SFERROR("AcquireGPUCommandBuffer failed");

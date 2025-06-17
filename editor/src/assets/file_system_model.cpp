@@ -45,10 +45,10 @@ QImage create_thumbnail(const QString &path, EAssetType &type, QFileInfo &fi) {
 
 class LoadAssetModelTask final : public QRunnable {
   public:
-	SFileSystemModel *model;
+	SQFileSystemModel *model;
 	QString project_path;
 
-	LoadAssetModelTask(SFileSystemModel *fs_model, QStringView project_path) : QRunnable(), model(fs_model), project_path(project_path.toString()) {}
+	LoadAssetModelTask(SQFileSystemModel *fs_model, QStringView project_path) : QRunnable(), model(fs_model), project_path(project_path.toString()) {}
 
 	void run() override {
 		QVector<QString> names, paths;
@@ -67,7 +67,7 @@ class LoadAssetModelTask final : public QRunnable {
 			QImage thumbnail = create_thumbnail(path, type, fi);
 			thumbnails.append(thumbnail);
 		}
-		SFileSystemModel *m = model;
+		SQFileSystemModel *m = model;
 		QMetaObject::invokeMethod(
 			QApplication::instance(),
 			[m, names = std::move(names), paths = std::move(paths), types = std::move(types), thumbnails = std::move(thumbnails)]() {
@@ -87,21 +87,21 @@ class LoadAssetModelTask final : public QRunnable {
 	}
 };
 
-SFileSystemModel::SFileSystemModel(QObject *parent) : QAbstractItemModel(parent), m_IsLoadingFinished(false) {
+SQFileSystemModel::SQFileSystemModel(QObject *parent) : QAbstractItemModel(parent), m_IsLoadingFinished(false) {
 	m_Names.reserve(64);
 	m_Paths.reserve(64);
 	m_AssetTypes.reserve(64);
 	m_Thumbnails.reserve(64);
 }
 
-SFileSystemModel::~SFileSystemModel() {}
+SQFileSystemModel::~SQFileSystemModel() {}
 
-void SFileSystemModel::init_model(QStringView project_path) {
+void SQFileSystemModel::init_model(QStringView project_path) {
 	LoadAssetModelTask *load_task = new LoadAssetModelTask(this, project_path);
 	QThreadPool::globalInstance()->start(load_task);
 }
 
-bool SFileSystemModel::import_asset(const QString &path) {
+bool SQFileSystemModel::import_asset(const QString &path) {
 	QFileInfo fi{path};
 	EAssetType type = get_assetpath_from_path(fi.fileName());
 	auto &&path_it = std::find(m_Paths.begin(), m_Paths.end(), fi.absoluteFilePath());
@@ -128,7 +128,7 @@ bool SFileSystemModel::import_asset(const QString &path) {
 	return true;
 }
 
-QVariant SFileSystemModel::headerData(int section, Qt::Orientation orientation, int role) const {
+QVariant SQFileSystemModel::headerData(int section, Qt::Orientation orientation, int role) const {
 	if (orientation == Qt::Orientation::Horizontal) {
 		if (role == Qt::DisplayRole) {
 			if (section >= EFileModelField::COUNT || section < 0)
@@ -159,7 +159,7 @@ QVariant get_type_variant(EAssetType type) {
 	}
 }
 
-QVariant SFileSystemModel::data(const QModelIndex &index, int role) const {
+QVariant SQFileSystemModel::data(const QModelIndex &index, int role) const {
 	if (!index.isValid() || index.column() >= EFileModelField::COUNT || index.column() < 0)
 		return QVariant();
 	int col = index.column();
@@ -197,7 +197,7 @@ QVariant SFileSystemModel::data(const QModelIndex &index, int role) const {
 	return QVariant();
 }
 
-bool SFileSystemModel::insertRows(int row, int count, const QModelIndex &parent) {
+bool SQFileSystemModel::insertRows(int row, int count, const QModelIndex &parent) {
 	beginInsertRows(QModelIndex(), row, row + count - 1);
 	auto &&names_it = m_Names.begin() + row;
 	auto &&paths_it = m_Paths.begin() + row;
@@ -213,7 +213,7 @@ bool SFileSystemModel::insertRows(int row, int count, const QModelIndex &parent)
 	return true;
 }
 
-QModelIndex SFileSystemModel::index(int row, int column, const QModelIndex &parent) const {
+QModelIndex SQFileSystemModel::index(int row, int column, const QModelIndex &parent) const {
 	if (parent.isValid() || // No child items
 		row < 0 || row >= rowCount() || column < 0 || column >= columnCount()) {
 		return QModelIndex(); // Invalid index
@@ -221,21 +221,21 @@ QModelIndex SFileSystemModel::index(int row, int column, const QModelIndex &pare
 	return createIndex(row, column);
 }
 
-QModelIndex SFileSystemModel::parent(const QModelIndex &index) const { return QModelIndex(); }
+QModelIndex SQFileSystemModel::parent(const QModelIndex &index) const { return QModelIndex(); }
 
-int SFileSystemModel::rowCount(const QModelIndex &parent) const {
+int SQFileSystemModel::rowCount(const QModelIndex &parent) const {
 	if (parent.isValid()) // Child items have 0 rows
 		return 0;
 	return m_Names.count();
 }
 
-int SFileSystemModel::columnCount(const QModelIndex &parent) const {
+int SQFileSystemModel::columnCount(const QModelIndex &parent) const {
 	if (parent.isValid()) // Child items have 0 columns
 		return 0;
 	return EFileModelField::COUNT;
 }
 
-bool SFileSystemModel::setData(const QModelIndex &index, const QVariant &value, int role) {
+bool SQFileSystemModel::setData(const QModelIndex &index, const QVariant &value, int role) {
 	if (!index.isValid())
 		return false;
 	int column = index.column();
@@ -261,7 +261,7 @@ bool SFileSystemModel::setData(const QModelIndex &index, const QVariant &value, 
 	return changed;
 }
 
-void SFileSystemModel::on_model_loading_finished() {
+void SQFileSystemModel::on_model_loading_finished() {
 	m_IsLoadingFinished = true;
 	emit loading_finished();
 }

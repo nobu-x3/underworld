@@ -2,14 +2,14 @@
 
 #include <QDockWidget>
 
-class SAssetBrowser;
-class SFileSystemModel;
+class SQAssetBrowser;
+class SQFileSystemModel;
 
-class SAssetBrowserDock : public QDockWidget {
+class SQAssetBrowserDock : public QDockWidget {
     Q_OBJECT
     public:
-    SAssetBrowserDock(SFileSystemModel* model, QWidget* parent = nullptr);
-    ~SAssetBrowserDock();
+    SQAssetBrowserDock(SQFileSystemModel* model, QWidget* parent = nullptr);
+    ~SQAssetBrowserDock();
     private:
-    SAssetBrowser* m_AssetBrowser;
+    SQAssetBrowser* m_AssetBrowser;
 };

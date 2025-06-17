@@ -2,7 +2,7 @@
 
 #include <QSortFilterProxyModel>
 
-class SFileSystemModel;
+class SQFileSystemModel;
 
 namespace EAssetFilterType {
 enum TYPE {
@@ -16,7 +16,7 @@ enum TYPE {
 class SQAssetFilterProxyModel : public QSortFilterProxyModel {
 	Q_OBJECT
   public:
-	explicit SQAssetFilterProxyModel(SFileSystemModel *model, QObject *parent = nullptr);
+	explicit SQAssetFilterProxyModel(SQFileSystemModel *model, QObject *parent = nullptr);
 	~SQAssetFilterProxyModel();
 	void set_asset_filter_type(EAssetFilterType::TYPE type);
 

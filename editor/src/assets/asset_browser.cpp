@@ -15,7 +15,7 @@
 
 #define PROJECT_PATH "assets/"
 
-SAssetBrowser::SAssetBrowser(SFileSystemModel* model, QWidget *parent) : QWidget(parent), m_FSModel(model), m_HasFinishedLoading(false), m_CurrentViewType(ViewType::Loading) {
+SQAssetBrowser::SQAssetBrowser(SQFileSystemModel* model, QWidget *parent) : QWidget(parent), m_FSModel(model), m_HasFinishedLoading(false), m_CurrentViewType(ViewType::Loading) {
 	QHBoxLayout *views_layout = new QHBoxLayout();
 	m_LoadingLabel = new QLabel("Loading...");
 	m_ListView = new QListView();
@@ -27,7 +27,7 @@ SAssetBrowser::SAssetBrowser(SFileSystemModel* model, QWidget *parent) : QWidget
 	m_ListView->setGridSize(QSize(128, 128));
 	m_ListView->setSpacing(8);
 	m_ListView->setUniformItemSizes(true);
-	m_ListView->setItemDelegate(new SAssetDelegate(m_ListView));
+	m_ListView->setItemDelegate(new SQAssetDelegate(m_ListView));
 	m_ListView->setModelColumn(EFileModelField::NAME);
 	m_ListView->setVisible(false);
 	m_TableView = new QTableView();
@@ -66,15 +66,15 @@ SAssetBrowser::SAssetBrowser(SFileSystemModel* model, QWidget *parent) : QWidget
 	main_layout->addLayout(view_with_buttons_layout);
 	setLayout(main_layout);
 	set_view_type(ViewType::Loading);
-	connect(m_FSModel, &SFileSystemModel::loading_finished, this, &SAssetBrowser::on_loading_finished);
+	connect(m_FSModel, &SQFileSystemModel::loading_finished, this, &SQAssetBrowser::on_loading_finished);
 	// Actions
 	m_ImportAssetAction = new QAction{"Import new asset"};
 	connect(m_ImportAssetAction, &QAction::triggered, [this](bool) { import_new_asset(); });
 }
 
-SAssetBrowser::~SAssetBrowser() {}
+SQAssetBrowser::~SQAssetBrowser() {}
 
-void SAssetBrowser::on_loading_finished() {
+void SQAssetBrowser::on_loading_finished() {
 	m_HasFinishedLoading = true;
 	m_ViewSwitchButton->setVisible(true);
 	m_ListView->setModel(m_FSModel);
@@ -86,7 +86,7 @@ void SAssetBrowser::on_loading_finished() {
 	set_view_type(ViewType::List);
 }
 
-void SAssetBrowser::set_view_type(ViewType type) {
+void SQAssetBrowser::set_view_type(ViewType type) {
 	if (!m_HasFinishedLoading)
 		return;
 	m_LoadingLabel->setVisible(type == ViewType::Loading);
@@ -96,7 +96,7 @@ void SAssetBrowser::set_view_type(ViewType type) {
 	m_ViewSwitchButton->setText(type == ViewType::Table ? "L" : "T");
 }
 
-QModelIndexList SAssetBrowser::get_selected_assets() const {
+QModelIndexList SQAssetBrowser::get_selected_assets() const {
 	if (!m_HasFinishedLoading)
 		return {};
 	if (m_CurrentViewType == ViewType::Loading)
@@ -108,13 +108,13 @@ QModelIndexList SAssetBrowser::get_selected_assets() const {
 	return m_ListView->selectionModel()->selectedIndexes();
 }
 
-void SAssetBrowser::contextMenuEvent(QContextMenuEvent *event) {
+void SQAssetBrowser::contextMenuEvent(QContextMenuEvent *event) {
 	QMenu context_menu{this};
 	context_menu.addAction(m_ImportAssetAction);
 	context_menu.exec(mapToGlobal(event->pos()));
 }
 
-void SAssetBrowser::import_new_asset() {
+void SQAssetBrowser::import_new_asset() {
 	SFTRACE("Import new asset requested");
 	QString from_path = QFileDialog::getOpenFileName(this, tr("Import asset"), "", "Textures (*.png *.bmp *.jpg *.dds);;Text files (*.txt);;Atlases (*.atlas);;Shaders (*.spv)");
 	QString to_path = QFileDialog::getSaveFileName(this, "Copy asset", PROJECT_PATH, "Textures (*.png *.bmp *.jpg *.dds);;Text files (*.txt);;Atlases (*.atlas);;Shaders (*.spv)");

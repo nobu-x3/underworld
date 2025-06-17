@@ -1,13 +1,13 @@
 #include <QDockWidget>
 
-class SLevelView;
+class SQLevelView;
 
-class SLevelDock : public QDockWidget {
+class SQLevelDock : public QDockWidget {
 	Q_OBJECT
   public:
-	explicit SLevelDock(QWidget *parent = nullptr);
-	~SLevelDock();
+	explicit SQLevelDock(QWidget *parent = nullptr);
+	~SQLevelDock();
 
   private:
-	SLevelView *m_LevelView;
+	SQLevelView *m_LevelView;
 };

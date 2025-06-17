@@ -17,7 +17,7 @@ enum TYPE { NAME, PATH, TYPE, THUMBNAIL, COUNT };
 }
 
 // setModel to this class should only be done once OnFinishedLoading is fired
-class SFileSystemModel : public QAbstractItemModel {
+class SQFileSystemModel : public QAbstractItemModel {
 	Q_OBJECT
 	friend LoadAssetModelTask;
 
@@ -27,8 +27,8 @@ class SFileSystemModel : public QAbstractItemModel {
 		RawDataRole = Qt::UserRole + 2,
 	};
 
-	explicit SFileSystemModel(QObject *parent = nullptr);
-	~SFileSystemModel();
+	explicit SQFileSystemModel(QObject *parent = nullptr);
+	~SQFileSystemModel();
 	int columnCount(const QModelIndex &parent = QModelIndex()) const override;
 	QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
 	QModelIndex index(int row, int column, const QModelIndex &parent = QModelIndex()) const override;
