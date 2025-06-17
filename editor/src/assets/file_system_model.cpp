@@ -1,5 +1,6 @@
 #include "file_system_model.h"
 #include "logger.h"
+#include "memory/sfmemory.h"
 #include <QApplication>
 #include <QDirIterator>
 #include <QFileInfo>
@@ -8,12 +9,15 @@
 #include <QRunnable>
 #include <QThreadPool>
 #include <qnamespace.h>
+#include <qvariant.h>
 
 EAssetType get_assetpath_from_path(const QString &path) {
 	if (path.endsWith(".jpg") || path.endsWith(".png") || path.endsWith(".dds") || path.endsWith(".bmp"))
 		return EAssetType::Texture;
 	if (path.endsWith(".atlas"))
 		return EAssetType::Atlas;
+	if (path.endsWith(".spv"))
+		return EAssetType::Shader;
 	return EAssetType::Unknown;
 }
 
@@ -83,7 +87,7 @@ class LoadAssetModelTask final : public QRunnable {
 	}
 };
 
-SFileSystemModel::SFileSystemModel(QObject *parent) : QAbstractItemModel(parent) {
+SFileSystemModel::SFileSystemModel(QObject *parent) : QAbstractItemModel(parent), m_IsLoadingFinished(false) {
 	m_Names.reserve(64);
 	m_Paths.reserve(64);
 	m_AssetTypes.reserve(64);
@@ -136,6 +140,8 @@ QVariant SFileSystemModel::headerData(int section, Qt::Orientation orientation, 
 				return QVariant("Path");
 			case EFileModelField::TYPE:
 				return QVariant("Type");
+			case EFileModelField::THUMBNAIL:
+				return QVariant("Thumbnail");
 			}
 		}
 	}
@@ -173,7 +179,21 @@ QVariant SFileSystemModel::data(const QModelIndex &index, int role) const {
 		}
 	} else if (role == Qt::ToolTipRole) {
 		return m_Paths[row];
-	}
+	} else if (role == Qt::EditRole || role == RawDataRole) {
+        switch (col) {
+        case EFileModelField::TYPE:
+            return QVariant::fromValue(m_AssetTypes[row]);
+        case EFileModelField::NAME:
+            return m_Names[row];
+        case EFileModelField::PATH:
+            return m_Paths[row];
+        case EFileModelField::THUMBNAIL:
+            if (row < m_Thumbnails.size()) {
+                return m_Thumbnails[row];
+            }
+            break;
+        }
+    }
 	return QVariant();
 }
 
@@ -241,4 +261,7 @@ bool SFileSystemModel::setData(const QModelIndex &index, const QVariant &value, 
 	return changed;
 }
 
-void SFileSystemModel::on_model_loading_finished() { emit loading_finished(); }
+void SFileSystemModel::on_model_loading_finished() {
+	m_IsLoadingFinished = true;
+	emit loading_finished();
+}

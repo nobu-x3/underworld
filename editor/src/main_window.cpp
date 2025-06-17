@@ -2,7 +2,7 @@
 #include "assets/file_system_model.h"
 #include "level_dock.h"
 #include "asset_browser_dock.h"
-// #include "resources/atlas_editor.h"
+#include "atlas_editor_dock.h"
 #include <QMenu>
 #include <QMenuBar>
 #include <QResizeEvent>
@@ -40,8 +40,8 @@ void SQMainWindow::init_docks() {
 	addDockWidget(Qt::RightDockWidgetArea, m_LevelDock);
 	m_AssetBrowser = new SAssetBrowserDock(m_FSModel, this);
 	addDockWidget(Qt::BottomDockWidgetArea, m_AssetBrowser);
-	// m_AtlasEditor = new SAtlasEditor(this);
-	// addDockWidget(Qt::RightDockWidgetArea, m_AtlasEditor);
+	m_AtlasEditor = new SQAtlasEditorDock(m_FSModel, this);
+	addDockWidget(Qt::RightDockWidgetArea, m_AtlasEditor);
 }
 
 void SQMainWindow::create_menus() {
@@ -49,12 +49,12 @@ void SQMainWindow::create_menus() {
 	level_dock_action->setText(tr("Level View"));
 	QAction* asset_browser_action = m_AssetBrowser->toggleViewAction();
 	asset_browser_action->setText(tr("Asset Browser"));
-	// QAction *atlas_dock_action = m_AtlasEditor->toggleViewAction();
-	// atlas_dock_action->setText(tr("Atlas Editor"));
+	QAction *atlas_dock_action = m_AtlasEditor->toggleViewAction();
+	atlas_dock_action->setText(tr("Atlas Editor"));
 	QMenu *view_menu = menuBar()->addMenu(tr("&View"));
 	view_menu->addAction(level_dock_action);
 	view_menu->addAction(asset_browser_action);
-	// view_menu->addAction(atlas_dock_action);
+	view_menu->addAction(atlas_dock_action);
 }
 
 void SQMainWindow::write_settings() {

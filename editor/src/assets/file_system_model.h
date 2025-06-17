@@ -9,6 +9,7 @@ enum class EAssetType {
 	Unknown,
 	Texture,
 	Atlas,
+	Shader,
 };
 
 namespace EFileModelField {
@@ -21,7 +22,10 @@ class SFileSystemModel : public QAbstractItemModel {
 	friend LoadAssetModelTask;
 
   public:
-	enum CustomRoles { ThumbnailRole = Qt::UserRole + 1 };
+	enum CustomRoles {
+		ThumbnailRole = Qt::UserRole + 1,
+		RawDataRole = Qt::UserRole + 2,
+	};
 
 	explicit SFileSystemModel(QObject *parent = nullptr);
 	~SFileSystemModel();
@@ -35,7 +39,9 @@ class SFileSystemModel : public QAbstractItemModel {
 	QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override;
 
 	void init_model(QStringView project_path);
-	bool import_asset(const QString& path);
+	bool import_asset(const QString &path);
+
+	inline bool is_loaded() const { return m_IsLoadingFinished; }
 
   signals:
 	void loading_finished();
@@ -48,4 +54,5 @@ class SFileSystemModel : public QAbstractItemModel {
 	QVector<QString> m_Paths;
 	QVector<EAssetType> m_AssetTypes;
 	QVector<QPixmap> m_Thumbnails;
+	bool m_IsLoadingFinished;
 };

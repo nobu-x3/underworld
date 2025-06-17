@@ -3,7 +3,7 @@
 class QCloseEvent;
 class SLevelDock;
 class SAssetBrowserDock;
-class SAtlasEditor;
+class SQAtlasEditorDock;
 class SFileSystemModel;
 
 class SQMainWindow : public QMainWindow {
@@ -25,5 +25,5 @@ class SQMainWindow : public QMainWindow {
   	SFileSystemModel* m_FSModel;
 	SLevelDock *m_LevelDock;
     SAssetBrowserDock* m_AssetBrowser;
-    // SAtlasEditor* m_AtlasEditor;
+    SQAtlasEditorDock* m_AtlasEditor;
 };
