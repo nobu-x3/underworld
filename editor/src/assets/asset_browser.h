@@ -12,7 +12,7 @@ class SFileSystemModel;
 class SAssetBrowser final : public QWidget {
 	Q_OBJECT
   public:
-	explicit SAssetBrowser(QWidget *parent = nullptr);
+	explicit SAssetBrowser(SFileSystemModel* model, QWidget *parent = nullptr);
 	~SAssetBrowser();
 
 	enum class ViewType : char { List, Table, Loading };

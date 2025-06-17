@@ -15,7 +15,7 @@
 
 #define PROJECT_PATH "assets/"
 
-SAssetBrowser::SAssetBrowser(QWidget *parent) : QWidget(parent), m_HasFinishedLoading(false), m_CurrentViewType(ViewType::Loading) {
+SAssetBrowser::SAssetBrowser(SFileSystemModel* model, QWidget *parent) : QWidget(parent), m_FSModel(model), m_HasFinishedLoading(false), m_CurrentViewType(ViewType::Loading) {
 	QHBoxLayout *views_layout = new QHBoxLayout();
 	m_LoadingLabel = new QLabel("Loading...");
 	m_ListView = new QListView();
@@ -65,10 +65,8 @@ SAssetBrowser::SAssetBrowser(QWidget *parent) : QWidget(parent), m_HasFinishedLo
 	QHBoxLayout *main_layout = new QHBoxLayout();
 	main_layout->addLayout(view_with_buttons_layout);
 	setLayout(main_layout);
-	m_FSModel = new SFileSystemModel(this);
 	set_view_type(ViewType::Loading);
 	connect(m_FSModel, &SFileSystemModel::loading_finished, this, &SAssetBrowser::on_loading_finished);
-	m_FSModel->init_model(QString(PROJECT_PATH));
 	// Actions
 	m_ImportAssetAction = new QAction{"Import new asset"};
 	connect(m_ImportAssetAction, &QAction::triggered, [this](bool) { import_new_asset(); });

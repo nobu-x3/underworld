@@ -1,4 +1,5 @@
 #include "main_window.h"
+#include "assets/file_system_model.h"
 #include "level_dock.h"
 #include "asset_browser_dock.h"
 // #include "resources/atlas_editor.h"
@@ -12,6 +13,8 @@
 
 constexpr auto SETTINGS_MAINWINDOW_GEOMETRY = "mainWindow/geometry";
 constexpr auto SETTINGS_MAINWINDOW_STATE = "mainWindow/state";
+#define PROJECT_PATH "assets/"
+
 
 SQMainWindow::SQMainWindow(QWidget *parent, Qt::WindowFlags flags) : QMainWindow(parent, flags) {
 	memory_system_config mem_cfg = {MEGABYTES(256)};
@@ -20,7 +23,9 @@ SQMainWindow::SQMainWindow(QWidget *parent, Qt::WindowFlags flags) : QMainWindow
 		SFFATAL("Failed to initialize memory system.");
 		exit(1);
 	}
+	m_FSModel = new SFileSystemModel(this);
 	init_docks();
+	m_FSModel->init_model(QString(PROJECT_PATH));
 	create_menus();
 	read_settings();
 }
@@ -33,7 +38,7 @@ SQMainWindow::~SQMainWindow() {
 void SQMainWindow::init_docks() {
 	m_LevelDock = new SLevelDock(this);
 	addDockWidget(Qt::RightDockWidgetArea, m_LevelDock);
-	m_AssetBrowser = new SAssetBrowserDock(this);
+	m_AssetBrowser = new SAssetBrowserDock(m_FSModel, this);
 	addDockWidget(Qt::BottomDockWidgetArea, m_AssetBrowser);
 	// m_AtlasEditor = new SAtlasEditor(this);
 	// addDockWidget(Qt::RightDockWidgetArea, m_AtlasEditor);
