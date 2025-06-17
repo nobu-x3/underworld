@@ -7,6 +7,7 @@
 #include <QPainter>
 #include <QRunnable>
 #include <QThreadPool>
+#include <qnamespace.h>
 
 EAssetType get_assetpath_from_path(const QString &path) {
 	if (path.endsWith(".jpg") || path.endsWith(".png") || path.endsWith(".dds") || path.endsWith(".bmp"))
@@ -165,6 +166,8 @@ QVariant SFileSystemModel::data(const QModelIndex &index, int role) const {
 		if (row < m_Thumbnails.size()) {
 			return m_Thumbnails[row];
 		}
+	} else if(role == Qt::ToolTipRole) {
+		return m_Paths[row];
 	}
 	return QVariant();
 }
