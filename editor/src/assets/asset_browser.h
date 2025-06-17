@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QModelIndexList>
 #include <QWidget>
 
 class QListView;
@@ -9,22 +10,29 @@ class QPushButton;
 class SFileSystemModel;
 
 class SAssetBrowser final : public QWidget {
-    Q_OBJECT
+	Q_OBJECT
   public:
 	explicit SAssetBrowser(QWidget *parent = nullptr);
 	~SAssetBrowser();
 
 	enum class ViewType : char { List, Table, Loading };
-    void set_view_type(ViewType type);
+	void set_view_type(ViewType type);
+	QModelIndexList get_selected_assets() const;
+	void import_new_asset();
+
+  protected:
+	void contextMenuEvent(QContextMenuEvent *event) override;
+
   private slots:
-	void OnLoadingFinished();
+	void on_loading_finished();
 
   private:
-	SFileSystemModel* m_FSModel;
+	SFileSystemModel *m_FSModel;
 	QListView *m_ListView;
 	QTableView *m_TableView;
 	QLabel *m_LoadingLabel;
-    QPushButton* m_ViewSwitchButton;
+	QPushButton *m_ViewSwitchButton;
+	QAction* m_ImportAssetAction;
 	bool m_HasFinishedLoading;
-    ViewType m_CurrentViewType;
+	ViewType m_CurrentViewType;
 };
