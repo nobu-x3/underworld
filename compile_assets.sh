@@ -7,6 +7,7 @@ mkdir bin/Debug
 mkdir bin/Debug/assets
 mkdir bin/Debug/assets/shaders
 mkdir bin/Debug/assets/shaders/SPIRV
+cp -r assets/textures bin/Debug/assets/textures
 
 for filename in assets/shaders/*.hlsl; do
     if [[ -f "$filename" ]]; then
