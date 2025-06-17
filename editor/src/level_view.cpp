@@ -58,7 +58,7 @@ void SLevelView::resizeEvent(QResizeEvent *event) {
 		return;
 
 	const QSize &size = event->size();
-	SFINFO("Setting size to %dx%d", size.width(), size.height());
+	SFTRACE("Setting size to %dx%d", size.width(), size.height());
 	SDL_SetWindowSize(m_SdlWindow, size.width(), size.height());
 	/* m_Viewport = renderapi_create_viewport(window()->x(), window()->y(), window()->width(), window()->height(), 0.1f, 1.0f); */
 	/* SDL_SetWindowPosition(m_SdlWindow, window()->x(), window()->y()); */
