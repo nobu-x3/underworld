@@ -1,6 +1,5 @@
 #include "file_system_model.h"
 #include "logger.h"
-#include "memory/sfmemory.h"
 #include <QApplication>
 #include <QDirIterator>
 #include <QFileInfo>
@@ -54,6 +53,7 @@ class LoadAssetModelTask final : public QRunnable {
 		QVector<QString> names, paths;
 		QVector<EAssetType> types;
 		QVector<QImage> thumbnails;
+		QVector<QString> meta_paths;
 		QDir dir = {project_path};
 		dir.setFilter(QDir::Files | QDir::NoDotAndDotDot | QDir::NoSymLinks);
 		QDirIterator it = {dir, QDirIterator::Subdirectories};
@@ -61,21 +61,34 @@ class LoadAssetModelTask final : public QRunnable {
 			QString path = it.next();
 			EAssetType type = get_assetpath_from_path(path);
 			QFileInfo fi = it.fileInfo();
-			names.append(fi.fileName());
-			paths.append(fi.absoluteFilePath());
+			QString filename = fi.fileName();
+			if (filename.endsWith(".meta"))
+				continue;
+			names.append(filename);
+			QString abs_path = fi.absoluteFilePath();
+			paths.append(abs_path);
 			types.append(type);
+			QString meta_path = QString("%1.meta").arg(abs_path);
+			QFile meta_file{meta_path};
+			if (!meta_file.exists()) {
+				meta_file.open(QFile::OpenModeFlag::ReadWrite);
+				meta_file.write("");
+				meta_file.close();
+			}
+			meta_paths.append(meta_path);
 			QImage thumbnail = create_thumbnail(path, type, fi);
 			thumbnails.append(thumbnail);
 		}
 		SQFileSystemModel *m = model;
 		QMetaObject::invokeMethod(
 			QApplication::instance(),
-			[m, names = std::move(names), paths = std::move(paths), types = std::move(types), thumbnails = std::move(thumbnails)]() {
+			[m, names = std::move(names), paths = std::move(paths), types = std::move(types), thumbnails = std::move(thumbnails), meta_paths = std::move(meta_paths)]() {
 				int row = m->rowCount();
 				m->beginInsertRows(QModelIndex(), row, row + names.size() - 1);
 				m->m_Names.append(names);
 				m->m_Paths.append(paths);
 				m->m_AssetTypes.append(types);
+				m->m_MetaPaths.append(meta_paths);
 				m->m_Thumbnails.reserve(m->m_Thumbnails.size() + thumbnails.size());
 				for (const QImage &img : thumbnails) {
 					m->m_Thumbnails.append(QPixmap::fromImage(img));
@@ -92,6 +105,7 @@ SQFileSystemModel::SQFileSystemModel(QObject *parent) : QAbstractItemModel(paren
 	m_Paths.reserve(64);
 	m_AssetTypes.reserve(64);
 	m_Thumbnails.reserve(64);
+	m_MetaPaths.reserve(64);
 }
 
 SQFileSystemModel::~SQFileSystemModel() {}
@@ -115,11 +129,21 @@ bool SQFileSystemModel::import_asset(const QString &path) {
 	QModelIndex path_id = index(row, EFileModelField::PATH);
 	QModelIndex type_id = index(row, EFileModelField::TYPE);
 	QModelIndex thumbnail_id = index(row, EFileModelField::THUMBNAIL);
+	QModelIndex meta_path_id = index(row, EFileModelField::META_PATH);
+	QString abs_path = fi.absoluteFilePath();
+	QString meta_path = QString("%1.meta").arg(abs_path);
+	QFile meta_file{meta_path};
+	if (!meta_file.exists()) {
+		meta_file.open(QFile::OpenModeFlag::ReadWrite);
+		meta_file.write("");
+		meta_file.close();
+	}
 	bool result = setData(name_id, fi.fileName());
-	result &= setData(path_id, fi.absoluteFilePath());
+	result &= setData(path_id, abs_path);
 	result &= setData(type_id, QVariant::fromValue(type));
 	QImage img = create_thumbnail(path, type, fi);
 	result &= setData(thumbnail_id, QPixmap::fromImage(img));
+	result &= setData(meta_path_id, meta_path);
 	if (!result) {
 		removeRow(row);
 		SFERROR("Failed to import asset at path %s", fi.absoluteFilePath().data());
@@ -142,6 +166,8 @@ QVariant SQFileSystemModel::headerData(int section, Qt::Orientation orientation,
 				return QVariant("Type");
 			case EFileModelField::THUMBNAIL:
 				return QVariant("Thumbnail");
+			case EFileModelField::META_PATH:
+				return QVariant("Meta path");
 			}
 		}
 	}
@@ -172,6 +198,8 @@ QVariant SQFileSystemModel::data(const QModelIndex &index, int role) const {
 			return m_Paths[row];
 		case EFileModelField::NAME:
 			return m_Names[row];
+		case EFileModelField::META_PATH:
+			return m_MetaPaths[row];
 		}
 	} else if (role == ThumbnailRole) {
 		if (row < m_Thumbnails.size()) {
@@ -180,20 +208,22 @@ QVariant SQFileSystemModel::data(const QModelIndex &index, int role) const {
 	} else if (role == Qt::ToolTipRole) {
 		return m_Paths[row];
 	} else if (role == Qt::EditRole || role == RawDataRole) {
-        switch (col) {
-        case EFileModelField::TYPE:
-            return QVariant::fromValue(m_AssetTypes[row]);
-        case EFileModelField::NAME:
-            return m_Names[row];
-        case EFileModelField::PATH:
-            return m_Paths[row];
-        case EFileModelField::THUMBNAIL:
-            if (row < m_Thumbnails.size()) {
-                return m_Thumbnails[row];
-            }
-            break;
-        }
-    }
+		switch (col) {
+		case EFileModelField::TYPE:
+			return QVariant::fromValue(m_AssetTypes[row]);
+		case EFileModelField::NAME:
+			return m_Names[row];
+		case EFileModelField::PATH:
+			return m_Paths[row];
+		case EFileModelField::THUMBNAIL:
+			if (row < m_Thumbnails.size()) {
+				return m_Thumbnails[row];
+			}
+			break;
+		case EFileModelField::META_PATH:
+			return m_MetaPaths[row];
+		}
+	}
 	return QVariant();
 }
 
@@ -203,11 +233,13 @@ bool SQFileSystemModel::insertRows(int row, int count, const QModelIndex &parent
 	auto &&paths_it = m_Paths.begin() + row;
 	auto &&types_it = m_AssetTypes.begin() + row;
 	auto &&thumbnails_it = m_Thumbnails.begin() + row;
+	auto &&meta_it = m_MetaPaths.begin() + row;
 	for (int i = 0; i < count; ++i) {
 		m_Names.insert(names_it, "");
 		m_Paths.insert(paths_it, "");
 		m_AssetTypes.insert(types_it, EAssetType::Unknown);
 		m_Thumbnails.insert(thumbnails_it, QPixmap());
+		m_MetaPaths.insert(meta_it, "");
 	}
 	endInsertRows();
 	return true;
@@ -254,6 +286,9 @@ bool SQFileSystemModel::setData(const QModelIndex &index, const QVariant &value,
 		changed = true;
 	} else if (column == EFileModelField::THUMBNAIL) {
 		m_Thumbnails[row] = value.value<QPixmap>();
+		changed = true;
+	} else if (column == EFileModelField::META_PATH) {
+		m_MetaPaths[row] = value.toString();
 		changed = true;
 	}
 	if (changed)

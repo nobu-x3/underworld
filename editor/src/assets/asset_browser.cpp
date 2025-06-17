@@ -36,6 +36,7 @@ SQAssetBrowser::SQAssetBrowser(SQFileSystemModel* model, QWidget *parent) : QWid
 	m_TableView->setShowGrid(false);
 	m_TableView->setColumnHidden(EFileModelField::PATH, true);
 	m_TableView->setColumnHidden(EFileModelField::THUMBNAIL, true);
+	m_TableView->setColumnHidden(EFileModelField::META_PATH, true);
 	m_TableView->setVisible(false);
 	views_layout->addWidget(m_LoadingLabel);
 	views_layout->addWidget(m_ListView);
@@ -83,6 +84,7 @@ void SQAssetBrowser::on_loading_finished() {
 	m_TableView->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
 	m_TableView->setColumnHidden(EFileModelField::PATH, true);
 	m_TableView->setColumnHidden(EFileModelField::THUMBNAIL, true);
+	m_TableView->setColumnHidden(EFileModelField::META_PATH, true);
 	set_view_type(ViewType::List);
 }
 

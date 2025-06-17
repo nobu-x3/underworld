@@ -13,7 +13,14 @@ enum class EAssetType {
 };
 
 namespace EFileModelField {
-enum TYPE { NAME, PATH, TYPE, THUMBNAIL, COUNT };
+enum TYPE {
+	NAME,
+	PATH,
+	TYPE,
+	THUMBNAIL,
+	META_PATH,
+	COUNT,
+};
 }
 
 // setModel to this class should only be done once OnFinishedLoading is fired
@@ -54,5 +61,6 @@ class SQFileSystemModel : public QAbstractItemModel {
 	QVector<QString> m_Paths;
 	QVector<EAssetType> m_AssetTypes;
 	QVector<QPixmap> m_Thumbnails;
+	QVector<QString> m_MetaPaths;
 	bool m_IsLoadingFinished;
 };

@@ -19,6 +19,7 @@ SQAtlasEditor::SQAtlasEditor(SQFileSystemModel *model, QWidget *parent) : QWidge
         m_TableView->verticalHeader()->hide();
 		m_TableView->setColumnHidden(EFileModelField::THUMBNAIL, true);
         m_TableView->setColumnHidden(EFileModelField::TYPE, true);
+        m_TableView->setColumnHidden(EFileModelField::META_PATH, true);
         m_TableView->setShowGrid(false);
 		// m_TableView->setModel(texture_proxy_model);
 		atlas_selector->setModel(m_Model);
