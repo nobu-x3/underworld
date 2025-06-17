@@ -100,8 +100,13 @@ void SFileSystemModel::init_model(QStringView project_path) {
 bool SFileSystemModel::import_asset(const QString &path) {
 	QFileInfo fi{path};
 	EAssetType type = get_assetpath_from_path(fi.fileName());
+	auto &&path_it = std::find(m_Paths.begin(), m_Paths.end(), fi.absoluteFilePath());
 	int row = rowCount();
-	insertRow(row);
+	if (path_it == m_Paths.end()) {
+		insertRow(row);
+	} else {
+		row = std::distance(m_Paths.begin(), path_it);
+	}
 	QModelIndex name_id = index(row, EFileModelField::NAME);
 	QModelIndex path_id = index(row, EFileModelField::PATH);
 	QModelIndex type_id = index(row, EFileModelField::TYPE);
@@ -166,7 +171,7 @@ QVariant SFileSystemModel::data(const QModelIndex &index, int role) const {
 		if (row < m_Thumbnails.size()) {
 			return m_Thumbnails[row];
 		}
-	} else if(role == Qt::ToolTipRole) {
+	} else if (role == Qt::ToolTipRole) {
 		return m_Paths[row];
 	}
 	return QVariant();
@@ -227,7 +232,7 @@ bool SFileSystemModel::setData(const QModelIndex &index, const QVariant &value, 
 	} else if (column == EFileModelField::TYPE) {
 		m_AssetTypes[row] = value.value<EAssetType>();
 		changed = true;
-	} else if(column == EFileModelField::THUMBNAIL) {
+	} else if (column == EFileModelField::THUMBNAIL) {
 		m_Thumbnails[row] = value.value<QPixmap>();
 		changed = true;
 	}
