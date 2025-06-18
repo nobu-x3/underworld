@@ -17,6 +17,7 @@ qt_wrap_cpp(MOC_SOURCES
     src/main_window.h
     src/level_view.h
     src/level_dock.h
+    src/editor_file_system.h
     src/asset_browser_dock.h
     src/atlas_editor_dock.h
     src/assets/asset_browser.h
@@ -32,6 +33,7 @@ add_executable(${EDITOR_EXECUTABLE_NAME}
     src/main_window.cpp
     src/level_view.cpp
     src/level_dock.cpp
+    src/editor_file_system.cpp
     src/atlas_editor_dock.cpp
     src/asset_browser_dock.cpp
     src/assets/asset_browser.cpp

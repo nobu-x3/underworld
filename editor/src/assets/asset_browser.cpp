@@ -1,6 +1,7 @@
 #include "asset_browser.h"
 #include "asset_delegate.h"
 #include "file_system_model.h"
+#include "../editor_file_system.h"
 #include "logger.h"
 #include <QContextMenuEvent>
 #include <QFileDialog>
@@ -12,8 +13,6 @@
 #include <QPushButton>
 #include <QTableView>
 #include <QVBoxLayout>
-
-#define PROJECT_PATH "assets/"
 
 SQAssetBrowser::SQAssetBrowser(SQFileSystemModel* model, QWidget *parent) : QWidget(parent), m_FSModel(model), m_HasFinishedLoading(false), m_CurrentViewType(ViewType::Loading) {
 	QHBoxLayout *views_layout = new QHBoxLayout();
@@ -119,7 +118,7 @@ void SQAssetBrowser::contextMenuEvent(QContextMenuEvent *event) {
 void SQAssetBrowser::import_new_asset() {
 	SFTRACE("Import new asset requested");
 	QString from_path = QFileDialog::getOpenFileName(this, tr("Import asset"), "", "Textures (*.png *.bmp *.jpg *.dds);;Text files (*.txt);;Atlases (*.atlas);;Shaders (*.spv)");
-	QString to_path = QFileDialog::getSaveFileName(this, "Copy asset", PROJECT_PATH, "Textures (*.png *.bmp *.jpg *.dds);;Text files (*.txt);;Atlases (*.atlas);;Shaders (*.spv)");
+	QString to_path = QFileDialog::getSaveFileName(this, "Copy asset", get_project_full_path(), "Textures (*.png *.bmp *.jpg *.dds);;Text files (*.txt);;Atlases (*.atlas);;Shaders (*.spv)");
 	QFile::copy(from_path, to_path);
 	m_FSModel->import_asset(to_path);
 }

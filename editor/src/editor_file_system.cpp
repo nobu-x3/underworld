@@ -1,0 +1,14 @@
+#include "editor_file_system.h"
+#include <QDir>
+
+#define PROJECT_PATH "assets/"
+
+QString get_project_full_path() {
+	static QDir dir{PROJECT_PATH};
+	return dir.absolutePath();
+}
+
+QString get_relative_path_from_abs(const QString &absolute_path) {
+	static QDir dir{PROJECT_PATH};
+	return dir.relativeFilePath(absolute_path);
+}

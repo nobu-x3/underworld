@@ -2,6 +2,7 @@
 #include "asset_filter_proxy.h"
 #include "atlas_editor_manager.h"
 #include "file_system_model.h"
+#include "../editor_file_system.h"
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -9,9 +10,7 @@
 #include <QToolBar>
 #include <QVBoxLayout>
 #include <qfiledialog.h>
-#include <qtabbar.h>
-
-#define PROJECT_PATH "assets/"
+#include <QTabBar>
 
 SQAtlasEditor::SQAtlasEditor(SQFileSystemModel *model, QWidget *parent) : QWidget(parent) {
 	m_TableView = new QTableView();
@@ -60,7 +59,7 @@ void SQAtlasEditor::on_current_atlas_changed(int index) {
 }
 
 void SQAtlasEditor::on_new_atlas_requested() {
-	QString path = QFileDialog::getSaveFileName(this, "Create atlas", QString(PROJECT_PATH));
+	QString path = QFileDialog::getSaveFileName(this, "Create atlas", get_project_full_path());
 	QFileInfo fi{path};
 	SEditorAtlasManager::instance().create_new_empty_atlas(fi.absoluteFilePath());
 }
