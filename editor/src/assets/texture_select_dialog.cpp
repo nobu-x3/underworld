@@ -1,10 +1,12 @@
 #include "texture_select_dialog.h"
+#include "../editor_file_system.h"
 #include "asset_delegate.h"
 #include "asset_filter_proxy.h"
 #include "file_system_model.h"
 #include <QAbstractItemModel>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
+#include <qitemselectionmodel.h>
 
 SQTextureSelectDialog::SQTextureSelectDialog(const QStringList &selected_metas, SQAssetFilterProxyModel *model, QWidget *parent)
 	: QDialog(parent), m_ListView(this), m_AcceptButton("Accept"), m_CancelButton("Cancel") {
@@ -20,6 +22,7 @@ SQTextureSelectDialog::SQTextureSelectDialog(const QStringList &selected_metas, 
 	m_ListView.setItemDelegate(new SQAssetDelegate(&m_ListView));
 	m_ListView.setModelColumn(EFileModelField::NAME);
 	m_ListView.setSelectionMode(QAbstractItemView::MultiSelection);
+	QItemSelectionRange selection_range{};
 	for (int i = 0; i < model->rowCount(); ++i) {
 		QModelIndex meta_index = model->index(i, EFileModelField::META_PATH);
 		if (!meta_index.isValid())
@@ -27,38 +30,36 @@ SQTextureSelectDialog::SQTextureSelectDialog(const QStringList &selected_metas, 
 		const QString meta_path = meta_index.data().toString();
 		auto &&it = std::find(selected_metas.begin(), selected_metas.end(), meta_path);
 		if (it != selected_metas.end()) {
-			m_ListView.selectionModel()->select(meta_index, QItemSelectionModel::SelectionFlag::Select);
+			QModelIndex name_index = model->index(i, EFileModelField::NAME);
+			m_ListView.selectionModel()->select(name_index, QItemSelectionModel::SelectionFlag::Select);
 		}
 	}
-    connect(&m_AcceptButton, &QPushButton::pressed, this, &QDialog::accept);
-    connect(&m_CancelButton, &QPushButton::pressed, this, &QDialog::reject);
-    QHBoxLayout* button_layout = new QHBoxLayout();
-    QWidget *spacer = new QWidget();
+	connect(&m_AcceptButton, &QPushButton::pressed, this, &QDialog::accept);
+	connect(&m_CancelButton, &QPushButton::pressed, this, &QDialog::reject);
+	QHBoxLayout *button_layout = new QHBoxLayout();
+	QWidget *spacer = new QWidget();
 	spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    button_layout->addWidget(spacer);
-    button_layout->addWidget(&m_AcceptButton);
-    button_layout->addWidget(&m_CancelButton);
-    QVBoxLayout* main_layout = new QVBoxLayout();
-    main_layout->addWidget(&m_ListView);
-    main_layout->addLayout(button_layout);
-    setLayout(main_layout);
+	button_layout->addWidget(spacer);
+	button_layout->addWidget(&m_AcceptButton);
+	button_layout->addWidget(&m_CancelButton);
+	QVBoxLayout *main_layout = new QVBoxLayout();
+	main_layout->addWidget(&m_ListView);
+	main_layout->addLayout(button_layout);
+	setLayout(main_layout);
 }
 
 SQTextureSelectDialog::~SQTextureSelectDialog() {}
 
-QStringList SQTextureSelectDialog::show(const QStringList &selected, SQAssetFilterProxyModel *model, QWidget *parent) {
-	SQTextureSelectDialog dlg{selected, model, parent};
-	int result = dlg.exec();
-	if (result == QDialog::Accepted) {
-		QItemSelection selection = model->mapSelectionToSource(dlg.m_ListView.selectionModel()->selection());
-		QModelIndexList selected_indices = selection.indexes();
-		QStringList full_paths{};
-		for (auto &&index : selected_indices) {
-			QAbstractItemModel *src_model = model->sourceModel();
-			QModelIndex full_path_index = src_model->index(index.row(), EFileModelField::PATH);
-			full_paths.push_back(full_path_index.data().toString());
-		}
-		return full_paths;
+QStringList SQTextureSelectDialog::show(const QStringList &selected_metas, SQAssetFilterProxyModel *model, int &result, QWidget *parent) {
+	SQTextureSelectDialog dlg{selected_metas, model, parent};
+	result = dlg.exec();
+	QItemSelection selection = model->mapSelectionToSource(dlg.m_ListView.selectionModel()->selection());
+	QModelIndexList selected_indices = selection.indexes();
+	QStringList full_paths{};
+	for (auto &&index : selected_indices) {
+		QAbstractItemModel *src_model = model->sourceModel();
+		QModelIndex full_path_index = src_model->index(index.row(), EFileModelField::PATH);
+		full_paths.push_back(full_path_index.data().toString());
 	}
-	return selected;
+	return full_paths;
 }

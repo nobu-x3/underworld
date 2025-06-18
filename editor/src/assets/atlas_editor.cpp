@@ -17,7 +17,7 @@ SQAtlasEditor::SQAtlasEditor(SQFileSystemModel *model, QWidget *parent) : QWidge
 	m_TableView = new QTableView();
 	m_Model = new SQAssetFilterProxyModel(model, this);
 	m_Model->set_asset_filter_type(EAssetFilterType::Atlas);
-	QComboBox *atlas_selector = new QComboBox(this);
+	m_AtlasSelector = new QComboBox(this);
 	auto &&setup_models = [=] {
 		m_TableView->setColumnHidden(EFileModelField::PATH, true);
 		m_TableView->verticalHeader()->hide();
@@ -26,11 +26,11 @@ SQAtlasEditor::SQAtlasEditor(SQFileSystemModel *model, QWidget *parent) : QWidge
 		m_TableView->setColumnHidden(EFileModelField::META_PATH, true);
 		m_TableView->setShowGrid(false);
 		// m_TableView->setModel(texture_proxy_model);
-		atlas_selector->setModel(m_Model);
+		m_AtlasSelector->setModel(m_Model);
 	};
 	setup_models();
 	connect(model, &SQFileSystemModel::loading_finished, [this, setup_models]() { setup_models(); });
-	connect(atlas_selector, &QComboBox::currentIndexChanged, this, &SQAtlasEditor::on_current_atlas_changed);
+	connect(m_AtlasSelector, &QComboBox::currentIndexChanged, this, &SQAtlasEditor::on_current_atlas_changed);
 	m_NewAtlasAction = new QAction("New");
 	connect(m_NewAtlasAction, &QAction::triggered, [this](bool) { on_new_atlas_requested(); });
 	m_AddTextureToCurrentAtlasAction = new QAction("Add texture");
@@ -38,7 +38,7 @@ SQAtlasEditor::SQAtlasEditor(SQFileSystemModel *model, QWidget *parent) : QWidge
 	QToolBar *tool_bar = new QToolBar(this);
 	tool_bar->setMovable(false);
 	tool_bar->setFloatable(false);
-	tool_bar->addWidget(atlas_selector);
+	tool_bar->addWidget(m_AtlasSelector);
 	tool_bar->addAction(m_AddTextureToCurrentAtlasAction);
 	QWidget *spacer = new QWidget();
 	spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
@@ -65,18 +65,20 @@ void SQAtlasEditor::on_new_atlas_requested() {
 	if (path.isEmpty())
 		return;
 	QFileInfo fi{path};
-	SEditorAtlasManager::instance().create_new_empty_atlas(fi.absoluteFilePath());
+	m_CurrentAtlas = SEditorAtlasManager::instance().create_new_empty_atlas(fi.absoluteFilePath());
 }
 
 void SQAtlasEditor::on_add_texture_request() {
 	if (!m_CurrentAtlas)
 		return;
 	QStringList metas{};
-	metas.append(m_CurrentAtlas->meta.texture_metas);
+	for (auto &&base_path : m_CurrentAtlas->meta.texture_metas) {
+		metas.emplace_back(get_abs_path_from_base(base_path));
+	}
 	SQAssetFilterProxyModel model{static_cast<SQFileSystemModel *>(m_Model->sourceModel()), this};
 	model.set_asset_filter_type(EAssetFilterType::Texture);
-	QStringList texture_full_paths = SQTextureSelectDialog::show(metas, &model, this);
-	if (texture_full_paths.isEmpty())
-		return;
-	SEditorAtlasManager::instance().add_textures_to_atlas(m_CurrentAtlas->meta.full_path, std::move(texture_full_paths));
+	int result;
+	QStringList texture_full_paths = SQTextureSelectDialog::show(metas, &model, result, this);
+	if (result == QDialog::Accepted)
+		SEditorAtlasManager::instance().change_atlas_textures(m_CurrentAtlas->meta.full_path, std::move(texture_full_paths));
 }

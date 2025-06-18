@@ -10,6 +10,7 @@
 #include <QJsonObject>
 #include <QJsonValue>
 #include <logger.h>
+#include <qglobal.h>
 #include <qjsondocument.h>
 
 bool SAtlasMeta::read(const QString &path, SAtlasMeta &atlas_meta) {
@@ -185,8 +186,65 @@ void SEditorAtlasManager::create_atlas_cache() {
 	}
 }
 
-void SEditorAtlasManager::add_textures_to_atlas(const QString &atlas_meta_full_path, const QStringList &textures_full_path) {
+// TODO: to refactor this when I abstract textures for editor
+void SEditorAtlasManager::change_atlas_textures(const QString &atlas_meta_full_path, const QStringList &textures_full_path) {
 	SAtlas &atlas = m_AtlasCache[atlas_meta_full_path];
+	const QString atlas_meta_base_path = get_base_path_from_abs(atlas.meta.full_path);
+	// Find textures that are no longer dependent on this atlas
+	QStringList deps_to_remove{};
+	deps_to_remove.reserve(atlas.meta.texture_metas.size());
+	QStringList new_texture_metas{};
+	new_texture_metas.reserve(textures_full_path.size());
+	for (auto &&texture_full_path : textures_full_path) {
+		const QString new_texture_meta = QString("%1.meta").arg(texture_full_path);
+		new_texture_metas.emplace_back(std::move(new_texture_meta));
+	}
+	for (auto &&texture_meta_before : atlas.meta.texture_metas) {
+		auto &&it = std::find(new_texture_metas.begin(), new_texture_metas.end(), texture_meta_before);
+		if (it == new_texture_metas.end()) {
+			const QString full_path = get_abs_path_from_base(texture_meta_before);
+			deps_to_remove.push_back(std::move(full_path));
+		}
+	}
+	// Update textures that no longer depend on this atlas
+	for (auto &&dep : deps_to_remove) {
+		QFile tex_meta_file{dep};
+		if (!tex_meta_file.exists()) {
+			SFERROR("Given texture does not have meta file - given path %s", dep.data());
+			return;
+		}
+		if (!tex_meta_file.open(QFile::OpenModeFlag::ReadOnly)) {
+			SFERROR("Could not open meta file at path %s.", dep.data());
+			return;
+		}
+		QByteArray meta_contents = tex_meta_file.readAll();
+		tex_meta_file.close();
+		QJsonDocument meta_json_doc = QJsonDocument::fromJson(meta_contents);
+		if (meta_json_doc.isNull()) {
+			SFERROR("Corrupted meta file, could not convert to JSON at path %s.", dep.data());
+			return;
+		}
+		QJsonObject meta_json = meta_json_doc.object();
+		QJsonValue tex_deps_json_val = meta_json["deps"];
+		if (!tex_deps_json_val.isArray()) {
+			SFERROR("\"deps\" in meta file must be an array! %s.", dep.data());
+			return;
+		}
+		QJsonArray texture_metas_json_array = tex_deps_json_val.toArray();
+		auto &&it = std::find(texture_metas_json_array.begin(), texture_metas_json_array.end(), atlas_meta_base_path);
+		if (it == texture_metas_json_array.end()) {
+			SFWARN("You most likely manually removed the dependency in texture meta at path %s to atlas at path %s.", dep.data(), atlas_meta_full_path.data());
+			continue;
+		}
+		texture_metas_json_array.erase(it);
+		meta_json["deps"] = texture_metas_json_array;
+		tex_meta_file.open(QFile::OpenModeFlag::WriteOnly);
+		tex_meta_file.write(QJsonDocument(meta_json).toJson());
+		tex_meta_file.close();
+	}
+	atlas.images.clear();
+	atlas.meta.texture_metas.clear();
+	atlas.meta.textures_count = 0;
 	QVector<QImage> texture_images{};
 	for (auto &&texture_full_path : textures_full_path) {
 		const QImage texture_image{texture_full_path};
@@ -219,16 +277,22 @@ void SEditorAtlasManager::add_textures_to_atlas(const QString &atlas_meta_full_p
 			return;
 		}
 		QJsonArray texture_metas_json_array = tex_deps_json_val.toArray();
-		const QString atlas_meta_base_path = get_base_path_from_abs(atlas.meta.full_path);
-		texture_metas_json_array.push_back(std::move(atlas_meta_base_path));
-		meta_json["deps"] = texture_metas_json_array;
+		auto &&it = std::find(texture_metas_json_array.begin(), texture_metas_json_array.end(), atlas_meta_base_path);
+		if (it == texture_metas_json_array.end()) {
+			texture_metas_json_array.push_back(atlas_meta_base_path);
+			meta_json["deps"] = texture_metas_json_array;
+			tex_meta_file.open(QFile::OpenModeFlag::WriteOnly);
+			tex_meta_file.write(QJsonDocument(meta_json).toJson());
+			tex_meta_file.close();
+		} else {
+			SFWARN("You most likely manually edited texture meta at path %s to add dependency to atlas at path %s. We'll proceed with the change but we no longer guarantee "
+				   "correctness - it's undefined behaviour, please fix it asap.",
+				   tex_meta_full_path.data(), atlas_meta_full_path.data());
+		}
 		// Add texture to atlas meta
 		const QString tex_meta_base_path = get_base_path_from_abs(tex_meta_full_path);
 		atlas.meta.texture_metas.push_back(std::move(tex_meta_base_path));
 		++atlas.meta.textures_count;
-		tex_meta_file.open(QFile::OpenModeFlag::WriteOnly);
-		tex_meta_file.write(QJsonDocument(meta_json).toJson());
-		tex_meta_file.close();
 		texture_images.push_back(texture_image);
 	}
 	// Write back
@@ -290,7 +354,7 @@ SAtlas *SEditorAtlasManager::get_atlas_from_model_row(int row) {
 	return &m_AtlasCache[meta_path];
 }
 
-const SAtlas &SEditorAtlasManager::create_new_empty_atlas(const QString &atlas_full_path) {
+SAtlas *SEditorAtlasManager::create_new_empty_atlas(const QString &atlas_full_path) {
 	QImage atlas_img{QSize(1, 1), QImage::Format::Format_RGBA64};
 	QByteArray ba;
 	QBuffer buffer(&ba);
@@ -312,7 +376,7 @@ const SAtlas &SEditorAtlasManager::create_new_empty_atlas(const QString &atlas_f
 	SAtlas atlas = {QPixmap(), {}, {atlas_meta_path, 0, {}}};
 	m_AtlasCache.insert(atlas_meta_path, std::move(atlas));
 	m_Model->import_asset(std::move(atlas_full_path));
-	return m_AtlasCache[atlas_meta_path];
+	return &m_AtlasCache[atlas_meta_path];
 }
 
 SAtlas *SEditorAtlasManager::get_atlas(const QString &atlas_meta_full_path) { return &m_AtlasCache[atlas_meta_full_path]; }
