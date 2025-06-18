@@ -42,6 +42,23 @@ QImage create_thumbnail(const QString &path, EAssetType &type, QFileInfo &fi) {
 	return thumbnail;
 }
 
+void create_default_meta_for_type(EAssetType type, const QString &meta_full_path) {
+	QFile meta_file{meta_full_path};
+	meta_file.open(QFile::OpenModeFlag::ReadWrite);
+	switch (type) {
+	case EAssetType::Atlas:
+		meta_file.write("{\"metas\":[],\"textures_count\": 0}");
+		break;
+	case EAssetType::Texture:
+		meta_file.write("{\"deps\":[]}");
+		break;
+	case EAssetType::Shader:
+		meta_file.write("{\"deps\":[]}");
+		break;
+	}
+	meta_file.close();
+}
+
 class LoadAssetModelTask final : public QRunnable {
   public:
 	SQFileSystemModel *model;
@@ -71,9 +88,7 @@ class LoadAssetModelTask final : public QRunnable {
 			QString meta_path = QString("%1.meta").arg(abs_path);
 			QFile meta_file{meta_path};
 			if (!meta_file.exists()) {
-				meta_file.open(QFile::OpenModeFlag::ReadWrite);
-				meta_file.write("");
-				meta_file.close();
+				create_default_meta_for_type(type, meta_path);
 			}
 			meta_paths.append(meta_path);
 			QImage thumbnail = create_thumbnail(path, type, fi);
@@ -134,9 +149,7 @@ bool SQFileSystemModel::import_asset(const QString &path) {
 	QString meta_path = QString("%1.meta").arg(abs_path);
 	QFile meta_file{meta_path};
 	if (!meta_file.exists()) {
-		meta_file.open(QFile::OpenModeFlag::ReadWrite);
-		meta_file.write("");
-		meta_file.close();
+		create_default_meta_for_type(type, meta_path);
 	}
 	bool result = setData(name_id, fi.fileName());
 	result &= setData(path_id, abs_path);

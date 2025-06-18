@@ -6,6 +6,7 @@ class QTableView;
 class SQFileSystemModel;
 class QAction;
 class SQAssetFilterProxyModel;
+class SAtlas;
 
 class SQAtlasEditor final : public QWidget {
 	Q_OBJECT
@@ -19,11 +20,12 @@ class SQAtlasEditor final : public QWidget {
   private slots:
 	void on_current_atlas_changed(int index);
 	void on_new_atlas_requested();
-	void on_current_atlas_saved();
+	void on_add_texture_request();
 
   private:
 	SQAssetFilterProxyModel *m_Model;
 	QTableView *m_TableView;
 	QAction *m_NewAtlasAction;
-	QAction *m_SaveCurrentAtlas;
+	QAction* m_AddTextureToCurrentAtlasAction;
+	SAtlas* m_CurrentAtlas;
 };
