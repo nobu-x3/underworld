@@ -1,11 +1,11 @@
 #include "image_viewer.h"
 #include <QDoubleSpinBox>
 #include <QHBoxLayout>
+#include <QMouseEvent>
 #include <QPaintEvent>
 #include <QPainter>
 #include <QPushButton>
 #include <QWheelEvent>
-#include <QMouseEvent>
 #include <qnamespace.h>
 
 SQImageViewer::SQImageViewer(QWidget *parent) : QWidget(parent), m_Rotation(0.f), m_Scale(1.f), m_IsPanning(false) { setup_ui(); }
@@ -33,36 +33,36 @@ void SQImageViewer::wheelEvent(QWheelEvent *event) {
 void SQImageViewer::paintEvent(QPaintEvent *event) {
 	QPainter painter{this};
 	painter.setRenderHint(QPainter::SmoothPixmapTransform);
-    QPoint drawing_pos = get_drawing_position();
+	QPoint drawing_pos = get_drawing_position();
 	painter.drawPixmap(drawing_pos, m_Display);
 }
 
-    void SQImageViewer::mousePressEvent(QMouseEvent* event)  {
-        if(event->button() == Qt::LeftButton) {
-            m_IsPanning = true;
-            m_LastPanPos = event->pos();
-            setCursor(Qt::ClosedHandCursor);
-        }
-        QWidget::mousePressEvent(event);
-    }
+void SQImageViewer::mousePressEvent(QMouseEvent *event) {
+	if (event->button() == Qt::LeftButton) {
+		m_IsPanning = true;
+		m_LastPanPos = event->pos();
+		setCursor(Qt::ClosedHandCursor);
+	}
+	QWidget::mousePressEvent(event);
+}
 
-    void SQImageViewer::mouseReleaseEvent(QMouseEvent* event) {
-        if(event->button() == Qt::LeftButton) {
-            m_IsPanning = false;
-            setCursor(Qt::ArrowCursor);
-        }
-        QWidget::mouseReleaseEvent(event);
-    }
+void SQImageViewer::mouseReleaseEvent(QMouseEvent *event) {
+	if (event->button() == Qt::LeftButton) {
+		m_IsPanning = false;
+		setCursor(Qt::ArrowCursor);
+	}
+	QWidget::mouseReleaseEvent(event);
+}
 
-    void SQImageViewer::mouseMoveEvent(QMouseEvent* event) {
-        if(m_IsPanning) {
-            QPoint delta = event->pos() - m_LastPanPos;
-            m_LastPanPos = event->pos();
-            m_PanOffset += delta;
-            update();
-        }
-        QWidget::mouseMoveEvent(event);
-    }
+void SQImageViewer::mouseMoveEvent(QMouseEvent *event) {
+	if (m_IsPanning) {
+		QPoint delta = event->pos() - m_LastPanPos;
+		m_LastPanPos = event->pos();
+		m_PanOffset += delta;
+		update();
+	}
+	QWidget::mouseMoveEvent(event);
+}
 
 void SQImageViewer::reset_view() {
 	m_Rotation = 0.0;

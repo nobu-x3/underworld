@@ -19,11 +19,11 @@ class SQImageViewer : public QWidget {
     inline QHBoxLayout* get_controls_layout() const { return m_ControlsLayout; }
 
   protected:
-	void wheelEvent(QWheelEvent *event) override;
-	void paintEvent(QPaintEvent *event) override;
-    void mousePressEvent(QMouseEvent* event) override;
-    void mouseReleaseEvent(QMouseEvent* event) override;
-    void mouseMoveEvent(QMouseEvent* event) override;
+	virtual void wheelEvent(QWheelEvent *event) override;
+	virtual void paintEvent(QPaintEvent *event) override;
+    virtual void mousePressEvent(QMouseEvent* event) override;
+    virtual void mouseReleaseEvent(QMouseEvent* event) override;
+    virtual void mouseMoveEvent(QMouseEvent* event) override;
 
   private slots:
 	inline void zoom_in() { zoom(1.25f); }
@@ -49,6 +49,8 @@ class SQImageViewer : public QWidget {
     QDoubleSpinBox* m_ZoomSpin;
     QDoubleSpinBox* m_RotationSpin;
     QHBoxLayout* m_ControlsLayout;
+
+  protected:
 	QPixmap m_Original;
 	QPixmap m_Display;
     QPoint m_PanOffset;

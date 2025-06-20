@@ -19,13 +19,13 @@ SQAtlasEditor::SQAtlasEditor(SQFileSystemModel *model, QWidget *parent) : QWidge
 	m_Model = new SQAssetFilterProxyModel(model, this);
 	m_Model->set_asset_filter_type(EAssetFilterType::Atlas);
 	m_AtlasSelector = new QComboBox(this);
-	m_AddTextureToCurrentAtlasAction = new QAction("Add texture");
+	m_EditCurrentAtlasTextures = new QAction("Edit");
 	m_NewAtlasAction = new QAction("New");
 	auto &&setup_models = [=] {
         connect(m_AtlasSelector, &QComboBox::currentIndexChanged, this, &SQAtlasEditor::on_current_atlas_changed);
 		m_AtlasSelector->setModel(m_Model);
 		connect(m_NewAtlasAction, &QAction::triggered, [this](bool) { on_new_atlas_requested(); });
-		connect(m_AddTextureToCurrentAtlasAction, &QAction::triggered, [this](bool) { on_add_texture_request(); });
+		connect(m_EditCurrentAtlasTextures, &QAction::triggered, [this](bool) { on_add_texture_request(); });
 	};
 	if (model->is_loaded())
 		setup_models();
@@ -37,7 +37,7 @@ SQAtlasEditor::SQAtlasEditor(SQFileSystemModel *model, QWidget *parent) : QWidge
 	tool_bar->setMovable(false);
 	tool_bar->setFloatable(false);
 	tool_bar->addWidget(m_AtlasSelector);
-	tool_bar->addAction(m_AddTextureToCurrentAtlasAction);
+	tool_bar->addAction(m_EditCurrentAtlasTextures);
 	tool_bar->addWidget(image_viewer_controls);
 	QWidget *spacer = new QWidget();
 	spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);

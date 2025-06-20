@@ -4,6 +4,7 @@ class QCloseEvent;
 class SQLevelDock;
 class SQAssetBrowserDock;
 class SQAtlasEditorDock;
+class SQSceneEditorDock;
 class SQFileSystemModel;
 
 class SQMainWindow : public QMainWindow {
@@ -22,8 +23,9 @@ class SQMainWindow : public QMainWindow {
 	void write_settings();
 
   private:
-  	SQFileSystemModel* m_FSModel;
+	SQFileSystemModel *m_FSModel;
 	SQLevelDock *m_LevelDock;
-    SQAssetBrowserDock* m_AssetBrowser;
-    SQAtlasEditorDock* m_AtlasEditor;
+	SQAssetBrowserDock *m_AssetBrowser;
+	SQAtlasEditorDock *m_AtlasEditor;
+    SQSceneEditorDock* m_SceneEditor;
 };

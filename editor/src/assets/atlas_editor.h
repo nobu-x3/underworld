@@ -29,6 +29,6 @@ class SQAtlasEditor final : public QWidget {
     QComboBox* m_AtlasSelector;
     SQImageViewer* m_ImageViewer;
 	QAction *m_NewAtlasAction;
-	QAction* m_AddTextureToCurrentAtlasAction;
+	QAction* m_EditCurrentAtlasTextures;
 	SAtlas* m_CurrentAtlas;
 };
