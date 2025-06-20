@@ -1,13 +1,15 @@
 #include "scene_editor.h"
 #include "../assets/asset_filter_proxy.h"
-#include "../assets/file_system_model.h"
 #include "../assets/atlas_editor_manager.h"
+#include "../assets/file_system_model.h"
 #include "atlas_brush_picker.h"
 #include <QComboBox>
 #include <QHBoxLayout>
+#include <QImage>
 #include <QToolBar>
 #include <QVBoxLayout>
-#include <QImage>
+#include <qnamespace.h>
+#include <qtoolbar.h>
 
 SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent) : QWidget(parent), m_AtlasBrushPicker(new SQAtlasBrushPicker(this)) {
 	m_Model = new SQAssetFilterProxyModel(model, this);
@@ -28,14 +30,23 @@ SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent) : QWidge
 	QToolBar *tool_bar = new QToolBar(this);
 	tool_bar->setMovable(false);
 	tool_bar->setFloatable(false);
-    tool_bar->addWidget(m_AtlasSelector);
-    tool_bar->addAction(m_EditSceneAtlases);
-    tool_bar->addAction(m_NewAtlasAction);
+	tool_bar->addWidget(m_AtlasSelector);
+	tool_bar->addAction(m_EditSceneAtlases);
+	tool_bar->addAction(m_NewAtlasAction);
 	QVBoxLayout *main_layout = new QVBoxLayout;
-    QHBoxLayout *brush_editor_layout = new QHBoxLayout;
-    brush_editor_layout->addWidget(m_AtlasBrushPicker);
+	QVBoxLayout *brush_editor_layout = new QVBoxLayout;
+	brush_editor_layout->setContentsMargins(0, 0, 0, 0); // Remove margins
+	brush_editor_layout->setSpacing(0);					 // Remove spacing
+	QWidget *atlas_controls_widget = new QWidget;
+	atlas_controls_widget->setLayout(m_AtlasBrushPicker->get_controls_layout());
+	QToolBar *brush_toolbar = new QToolBar(this);
+	brush_toolbar->setMovable(false);
+	brush_toolbar->setFloatable(false);
+	brush_toolbar->addWidget(atlas_controls_widget);
+	brush_editor_layout->addWidget(brush_toolbar);
+	brush_editor_layout->addWidget(m_AtlasBrushPicker);
 	main_layout->addWidget(tool_bar);
-    main_layout->addLayout(brush_editor_layout);
+	main_layout->addLayout(brush_editor_layout);
 	main_layout->setContentsMargins(0, 0, 0, 0); // Remove margins
 	main_layout->setSpacing(0);					 // Remove spacing
 	setLayout(main_layout);
@@ -47,7 +58,7 @@ void SQSceneEditor::on_current_scene_changed(int index) {
 	QModelIndex meta_path_index = m_Model->index(index, EFileModelField::META_PATH);
 	QString meta_path = meta_path_index.data().toString();
 	m_CurrentAtlas = SEditorAtlasManager::instance().get_atlas(meta_path);
-    m_AtlasBrushPicker->set_atlas(m_CurrentAtlas);
+	m_AtlasBrushPicker->set_atlas(m_CurrentAtlas);
 }
 
 void SQSceneEditor::on_new_scene_requested() {}

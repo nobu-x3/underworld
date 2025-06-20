@@ -12,12 +12,14 @@ SQImageViewer::SQImageViewer(QWidget *parent) : QWidget(parent), m_Rotation(0.f)
 
 SQImageViewer::~SQImageViewer() {}
 
-void SQImageViewer::set_pixmap(const QPixmap &pm) {
+void SQImageViewer::set_pixmap(const QPixmap &pm, bool should_reset) {
 	m_Original = pm;
 	m_Display = pm;
-	m_Rotation = 0.f;
-	m_Scale = 1.f;
-	m_PanOffset = {0, 0};
+	if (should_reset) {
+		m_Rotation = 0.f;
+		m_Scale = 1.f;
+		m_PanOffset = {0, 0};
+	}
 	update_display();
 }
 
@@ -147,4 +149,11 @@ void SQImageViewer::update_display() {
 QPoint SQImageViewer::get_drawing_position() const {
 	QPoint center_offset = rect().center() - m_Display.rect().center();
 	return center_offset + m_PanOffset;
+}
+
+QPointF SQImageViewer::widget_to_image(const QPoint &widgetPos) const {
+	QPoint drawingPos = get_drawing_position();
+	QPointF imagePos = widgetPos - drawingPos;
+	imagePos /= m_Scale; // Adjust for zoom
+	return imagePos;
 }
