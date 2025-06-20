@@ -46,6 +46,7 @@ class SQFileSystemModel : public QAbstractItemModel {
 	QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override;
 
 	void init_model(QStringView project_path);
+	void init_model_async(QStringView project_path);
 	bool import_asset(const QString &path);
 
 	inline bool is_loaded() const { return m_IsLoadingFinished; }

@@ -24,9 +24,9 @@ SQMainWindow::SQMainWindow(QWidget *parent, Qt::WindowFlags flags) : QMainWindow
 		exit(1);
 	}
 	m_FSModel = new SQFileSystemModel(this);
+    m_FSModel->init_model(get_project_full_path());
+    SEditorAtlasManager::instance().init(m_FSModel);
 	init_docks();
-	m_FSModel->init_model(get_project_full_path());
-	SEditorAtlasManager::instance().init(m_FSModel);
 	create_menus();
 	read_settings();
 }

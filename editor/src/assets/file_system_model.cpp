@@ -126,6 +126,34 @@ SQFileSystemModel::SQFileSystemModel(QObject *parent) : QAbstractItemModel(paren
 SQFileSystemModel::~SQFileSystemModel() {}
 
 void SQFileSystemModel::init_model(QStringView project_path) {
+	QDir dir = {project_path.toLatin1()};
+	dir.setFilter(QDir::Files | QDir::NoDotAndDotDot | QDir::NoSymLinks);
+	QDirIterator it = {dir, QDirIterator::Subdirectories};
+	while (it.hasNext()) {
+		QString path = it.next();
+		EAssetType type = get_assetpath_from_path(path);
+		QFileInfo fi = it.fileInfo();
+		QString filename = fi.fileName();
+		if (filename.endsWith(".meta"))
+			continue;
+		m_Names.append(filename);
+		QString abs_path = fi.absoluteFilePath();
+		m_Paths.append(abs_path);
+		m_AssetTypes.append(type);
+		QString meta_path = QString("%1.meta").arg(abs_path);
+		QFile meta_file{meta_path};
+		if (!meta_file.exists()) {
+			create_default_meta_for_type(type, meta_path);
+		}
+		m_MetaPaths.append(meta_path);
+		QImage thumbnail = create_thumbnail(path, type, fi);
+		m_Thumbnails.append(QPixmap::fromImage(thumbnail));
+	}
+    m_IsLoadingFinished = true;
+    emit loading_finished();
+}
+
+void SQFileSystemModel::init_model_async(QStringView project_path) {
 	LoadAssetModelTask *load_task = new LoadAssetModelTask(this, project_path);
 	QThreadPool::globalInstance()->start(load_task);
 }
