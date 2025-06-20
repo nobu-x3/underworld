@@ -1,6 +1,7 @@
 #include "atlas_editor_manager.h"
 #include "../editor_file_system.h"
 #include "file_system_model.h"
+#include "memory/sfmemory.h"
 #include <QBuffer>
 #include <QColor>
 #include <QFile>
@@ -12,6 +13,7 @@
 #include <logger.h>
 #include <qglobal.h>
 #include <qjsondocument.h>
+#include <qnamespace.h>
 
 bool SAtlasMeta::read(const QString &path, SAtlasMeta &atlas_meta) {
 	if (path.isEmpty()) {
@@ -66,6 +68,15 @@ bool SAtlasMeta::read(const QString &path, SAtlasMeta &atlas_meta) {
 		QImage img{_path};
 		textures.emplace_back(std::move(img));
 	}
+	const QJsonValue rects_json_val = meta_json["rects"];
+	if (!rects_json_val.isUndefined() && rects_json_val.isArray()) {
+		const QJsonArray rects_json_array = rects_json_val.toArray();
+		for (const auto &rect_val : rects_json_array) {
+			QJsonObject rect_obj = rect_val.toObject();
+			QRect rect(rect_obj["x"].toInt(), rect_obj["y"].toInt(), rect_obj["width"].toInt(), rect_obj["height"].toInt());
+			atlas_meta.subtexture_rects.push_back(rect);
+		}
+	}
 	atlas_meta = {std::move(abs_path), texture_count, std::move(texture_meta_paths)};
 	return true;
 }
@@ -77,12 +88,22 @@ bool SAtlasMeta::write(const QString &path) {
 	}
 	QFileInfo fi{path};
 	const QString meta_full_path = fi.absoluteFilePath();
-	QJsonObject json;
+	QJsonObject json{};
 	json["textures_count"] = textures_count;
-	QJsonArray metas;
+	QJsonArray metas{};
 	for (auto &&path : texture_metas)
 		metas.append(path);
 	json["metas"] = std::move(metas);
+	QJsonArray rects{};
+	for (const QRect &rect : subtexture_rects) {
+		QJsonObject obj{};
+		obj["x"] = rect.x();
+		obj["y"] = rect.y();
+		obj["width"] = rect.width();
+		obj["height"] = rect.height();
+		rects.append(std::move(obj));
+	}
+	json["rects"] = std::move(rects);
 	QFile meta_file{meta_full_path};
 	if (!meta_file.open(QFile::OpenModeFlag::WriteOnly)) {
 		SFERROR("SAtlasMeta::write - could not open meta file at path %s.", meta_full_path.data());
@@ -90,6 +111,119 @@ bool SAtlasMeta::write(const QString &path) {
 	}
 	meta_file.write(QJsonDocument(json).toJson());
 	meta_file.close();
+	return true;
+}
+
+bool SAtlas::generate_atlas() {
+	constexpr int MAX_SIZE = 4096;
+	constexpr int PADDING = 1;
+	for (auto &img : images) {
+		if (img.format() != QImage::Format_ARGB32) {
+			img = img.convertToFormat(QImage::Format_ARGB32);
+		}
+	}
+	meta.subtexture_rects.resize(images.size());
+	if (images.empty()) { // empty atlas
+		atlas = QPixmap(1, 1);
+		atlas.fill(Qt::transparent);
+		return true;
+	}
+	QVector<QPair<int, QImage>> indexed_images{};
+	indexed_images.reserve(images.size());
+	for (int i = 0; i < images.size(); ++i) {
+		indexed_images.append(qMakePair(i, images[i]));
+	}
+	std::sort(indexed_images.begin(), indexed_images.end(), [](const QPair<int, QImage> &a, const QPair<int, QImage> &b) {
+		int ha = a.second.height();
+		int hb = b.second.height();
+		if (ha == hb)
+			return a.second.width() > a.second.width();
+		return ha > hb;
+	});
+	QVector<QString> sorted_metas{};
+	sorted_metas.reserve(meta.texture_metas.size());
+	for (const auto &[ind, img] : indexed_images) {
+		sorted_metas.append(meta.texture_metas[ind]);
+	}
+	meta.texture_metas = std::move(sorted_metas);
+    images.clear();
+	images.reserve(indexed_images.size());
+	for (const auto &[ind, img] : indexed_images) {
+		images.append(std::move(img));
+	}
+	int total_width = 0, total_height = 0, curry = 0, currx = 0, curr_row_height = 0;
+	for (int i = 0; i < images.size(); ++i) { // dimensions and positions
+		const QImage &img = images[i];
+		int w = img.width() + 2 * PADDING;
+		int h = img.height() + 2 * PADDING;
+		if (currx + w > MAX_SIZE) {
+			curry += curr_row_height;
+			currx = 0;
+			curr_row_height = 0;
+			if (curry > MAX_SIZE) {
+				SFERROR("Atlas size cannot exceed maximum size (%d).", MAX_SIZE);
+				return false;
+			}
+		}
+		curr_row_height = std::max(h, curr_row_height);
+		meta.subtexture_rects[i] = {currx + PADDING, curry + PADDING, img.width(), img.height()};
+		currx += w;
+		total_width = std::max(total_width, currx);
+		total_height = std::max(total_height, curry + curr_row_height);
+	}
+	QImage atlas_image{total_width, total_height, QImage::Format_ARGB32};
+	atlas_image.fill(Qt::transparent);
+	for (int i = 0; i < images.size(); ++i) { // blit images with padding
+		const QImage &img = images[i];
+		const QRect &rect = meta.subtexture_rects[i];
+		for (int y = 0; y < img.height(); ++y) { // copy img content
+			const uchar *src = img.constScanLine(y);
+			uchar *dst = atlas_image.scanLine(rect.y() + y) + rect.x() * 4;
+			sfmemcpy(dst, src, img.bytesPerLine());
+		}
+		// create padding with boundary checks
+		int minX = rect.x();
+		int maxX = rect.x() + img.width() - 1;
+		int minY = rect.y();
+		int maxY = rect.y() + img.height() - 1;
+		// top
+		if (minY > 0) {
+			for (int x = minX; x <= maxX; ++x) {
+				if (x >= 0 && x < total_width) {
+					QRgb pixel = img.pixel(x - minX, 0);
+					atlas_image.setPixel(x, minY - 1, pixel);
+				}
+			}
+		}
+		// bottom
+		if (maxY < total_height - 1) {
+			for (int x = minX; x <= maxX; ++x) {
+				if (x >= 0 && x < total_width) {
+					QRgb pixel = img.pixel(x - minX, img.height() - 1);
+					atlas_image.setPixel(x, maxY + 1, pixel);
+				}
+			}
+		}
+		// left
+		if (minX > 0) {
+			for (int y = minY; y <= maxY; ++y) {
+				if (y >= 0 && y < total_height) {
+					QRgb pixel = img.pixel(0, y - minY);
+					atlas_image.setPixel(minX - 1, y, pixel);
+				}
+			}
+		}
+		// right
+		if (maxX < total_width - 1) {
+			for (int y = minY; y <= maxY; ++y) {
+				if (y >= 0 && y < total_height) {
+					QRgb pixel = img.pixel(img.width() - 1, y - rect.y());
+					atlas_image.setPixel(rect.x() + img.width(), y, pixel);
+				}
+			}
+		}
+	}
+	atlas = QPixmap::fromImage(atlas_image);
 	return true;
 }
 
@@ -182,7 +316,9 @@ void SEditorAtlasManager::create_atlas_cache() {
 		const QImage &image = atlas_images[i];
 		const SAtlasMeta &atlas_meta = atlas_metas[i];
 		const QVector<QImage> &textures = atlas_image_map[meta_paths[i]];
-		m_AtlasCache.insert(atlas_meta.full_path, {QPixmap::fromImage(image), textures, atlas_meta});
+		SAtlas atlas{QPixmap::fromImage(image), textures, std::move(atlas_meta)};
+		atlas.generate_atlas();
+		m_AtlasCache.insert(atlas_meta.full_path, std::move(atlas));
 	}
 }
 
@@ -245,6 +381,7 @@ void SEditorAtlasManager::change_atlas_textures(const QString &atlas_meta_full_p
 	atlas.images.clear();
 	atlas.meta.texture_metas.clear();
 	atlas.meta.textures_count = 0;
+	atlas.meta.subtexture_rects.clear();
 	QVector<QImage> texture_images{};
 	for (auto &&texture_full_path : textures_full_path) {
 		const QImage texture_image{texture_full_path};
@@ -291,61 +428,14 @@ void SEditorAtlasManager::change_atlas_textures(const QString &atlas_meta_full_p
 		}
 		// Add texture to atlas meta
 		const QString tex_meta_base_path = get_base_path_from_abs(tex_meta_full_path);
-		atlas.meta.texture_metas.push_back(std::move(tex_meta_base_path));
+		atlas.meta.texture_metas.append(std::move(tex_meta_base_path));
 		++atlas.meta.textures_count;
 		texture_images.push_back(texture_image);
 	}
 	// Write back
-	atlas.meta.write(atlas.meta.full_path);
 	atlas.images.append(std::move(texture_images));
-}
-
-void SEditorAtlasManager::add_texture_to_atlas(const QString &atlas_meta_full_path, const QString &texture_full_path) {
-	SAtlas &atlas = m_AtlasCache[atlas_meta_full_path];
-	const QImage texture_image{texture_full_path};
-	if (texture_image.isNull()) {
-		SFERROR("Cannot add empty texture to atlas - given path %s", texture_full_path.data());
-		return;
-	}
-	// Add the basename of atlas to dependencies of this texture
-	const QString tex_meta_full_path = QString("%1.meta").arg(texture_full_path);
-	QFile tex_meta_file{tex_meta_full_path};
-	if (!tex_meta_file.exists()) {
-		SFERROR("Given texture does not have meta file - given path %s", tex_meta_full_path.data());
-		return;
-	}
-
-	if (!tex_meta_file.open(QFile::OpenModeFlag::ReadWrite)) {
-		SFERROR("Could not open meta file at path %s.", tex_meta_full_path.data());
-		return;
-	}
-	QByteArray meta_contents = tex_meta_file.readAll();
-	tex_meta_file.close();
-	QJsonDocument meta_json_doc = QJsonDocument::fromJson(meta_contents);
-	if (meta_json_doc.isNull()) {
-		SFERROR("Corrupted meta file, could not convert to JSON at path %s.", tex_meta_full_path.data());
-		return;
-	}
-	QJsonObject meta_json = meta_json_doc.object();
-	QJsonValue tex_deps_json_val = meta_json["deps"];
-	if (!tex_deps_json_val.isArray()) {
-		SFERROR("\"deps\" in meta file must be an array! %s.", tex_meta_full_path.data());
-		return;
-	}
-	QJsonArray texture_metas_json_array = tex_deps_json_val.toArray();
-	const QString atlas_meta_base_path = get_base_path_from_abs(atlas.meta.full_path);
-	texture_metas_json_array.push_back(std::move(atlas_meta_base_path));
-	meta_json["deps"] = texture_metas_json_array;
-	// Add texture to atlas meta
-	const QString tex_meta_base_path = get_base_path_from_abs(tex_meta_full_path);
-	atlas.meta.texture_metas.push_back(std::move(tex_meta_base_path));
-	++atlas.meta.textures_count;
-	// Write back
-	tex_meta_file.open(QFile::OpenModeFlag::WriteOnly);
-	tex_meta_file.write(QJsonDocument(meta_json).toJson());
-	tex_meta_file.close();
-	atlas.meta.write(atlas_meta_full_path);
-	atlas.images.push_back(std::move(texture_image));
+	atlas.generate_atlas();
+	atlas.meta.write(atlas.meta.full_path);
 }
 
 SAtlas *SEditorAtlasManager::get_atlas_from_model_row(int row) {
@@ -366,7 +456,7 @@ SAtlas *SEditorAtlasManager::create_new_empty_atlas(const QString &atlas_full_pa
 	atlas_file.close();
 	const QString atlas_meta_path = QString("%1.meta").arg(atlas_full_path);
 	QJsonParseError parse_error;
-	QJsonDocument json_doc = QJsonDocument::fromJson("{\"textures_count\": 0, \"metas\": []}", &parse_error);
+	QJsonDocument json_doc = QJsonDocument::fromJson("{\"textures_count\": 0, \"metas\": [], \"rects\": []}", &parse_error);
 	if (parse_error.error)
 		SFERROR("Parsing error: %s", parse_error.errorString().data());
 	QFile meta_file{atlas_meta_path};

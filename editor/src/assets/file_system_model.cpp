@@ -47,7 +47,7 @@ void create_default_meta_for_type(EAssetType type, const QString &meta_full_path
 	meta_file.open(QFile::OpenModeFlag::ReadWrite);
 	switch (type) {
 	case EAssetType::Atlas:
-		meta_file.write("{\"metas\":[],\"textures_count\": 0}");
+		meta_file.write("{\"metas\":[],\"textures_count\": 0, \"rects\":[]}");
 		break;
 	case EAssetType::Texture:
 		meta_file.write("{\"deps\":[]}");

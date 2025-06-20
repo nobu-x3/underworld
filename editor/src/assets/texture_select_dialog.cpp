@@ -61,5 +61,6 @@ QStringList SQTextureSelectDialog::show(const QStringList &selected_metas, SQAss
 		QModelIndex full_path_index = src_model->index(index.row(), EFileModelField::PATH);
 		full_paths.push_back(full_path_index.data().toString());
 	}
+    full_paths.removeDuplicates();
 	return full_paths;
 }

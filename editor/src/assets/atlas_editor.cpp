@@ -19,14 +19,18 @@ SQAtlasEditor::SQAtlasEditor(SQFileSystemModel *model, QWidget *parent) : QWidge
 	m_Model = new SQAssetFilterProxyModel(model, this);
 	m_Model->set_asset_filter_type(EAssetFilterType::Atlas);
 	m_AtlasSelector = new QComboBox(this);
-	auto &&setup_models = [=] { m_AtlasSelector->setModel(m_Model); };
-	setup_models();
-	connect(model, &SQFileSystemModel::loading_finished, [this, setup_models]() { setup_models(); });
-	connect(m_AtlasSelector, &QComboBox::currentIndexChanged, this, &SQAtlasEditor::on_current_atlas_changed);
-	m_NewAtlasAction = new QAction("New");
-	connect(m_NewAtlasAction, &QAction::triggered, [this](bool) { on_new_atlas_requested(); });
 	m_AddTextureToCurrentAtlasAction = new QAction("Add texture");
-	connect(m_AddTextureToCurrentAtlasAction, &QAction::triggered, [this](bool) { on_add_texture_request(); });
+	m_NewAtlasAction = new QAction("New");
+	auto &&setup_models = [=] {
+        connect(m_AtlasSelector, &QComboBox::currentIndexChanged, this, &SQAtlasEditor::on_current_atlas_changed);
+		m_AtlasSelector->setModel(m_Model);
+		connect(m_NewAtlasAction, &QAction::triggered, [this](bool) { on_new_atlas_requested(); });
+		connect(m_AddTextureToCurrentAtlasAction, &QAction::triggered, [this](bool) { on_add_texture_request(); });
+	};
+	if (model->is_loaded())
+		setup_models();
+	else
+		connect(model, &SQFileSystemModel::loading_finished, [this, setup_models]() { setup_models(); });
 	QWidget *image_viewer_controls = new QWidget;
 	image_viewer_controls->setLayout(m_ImageViewer->get_controls_layout());
 	QToolBar *tool_bar = new QToolBar(this);
