@@ -11,9 +11,6 @@
 #include <QJsonObject>
 #include <QJsonValue>
 #include <logger.h>
-#include <qglobal.h>
-#include <qjsondocument.h>
-#include <qnamespace.h>
 
 bool SAtlasMeta::read(const QString &path, SAtlasMeta &atlas_meta) {
 	if (path.isEmpty()) {
@@ -227,8 +224,9 @@ bool SAtlas::generate_atlas() {
 	return true;
 }
 
+static SEditorAtlasManager mgr{};
+
 SEditorAtlasManager &SEditorAtlasManager::instance() {
-	static SEditorAtlasManager mgr{};
 	return mgr;
 }
 
@@ -317,7 +315,6 @@ void SEditorAtlasManager::create_atlas_cache() {
 		const SAtlasMeta &atlas_meta = atlas_metas[i];
 		const QVector<QImage> &textures = atlas_image_map[meta_paths[i]];
 		SAtlas atlas{QPixmap::fromImage(image), textures, std::move(atlas_meta)};
-		atlas.generate_atlas();
 		m_AtlasCache.insert(atlas_meta.full_path, std::move(atlas));
 	}
 }
@@ -436,6 +433,9 @@ void SEditorAtlasManager::change_atlas_textures(const QString &atlas_meta_full_p
 	atlas.images.append(std::move(texture_images));
 	atlas.generate_atlas();
 	atlas.meta.write(atlas.meta.full_path);
+    const QString atlas_texture_path = QString(atlas_meta_full_path).remove(".meta");
+    const QImage atlas_texture_image = atlas.atlas.toImage();
+    atlas_texture_image.save(atlas_texture_path, "PNG");
 }
 
 SAtlas *SEditorAtlasManager::get_atlas_from_model_row(int row) {

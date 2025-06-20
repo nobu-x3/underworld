@@ -1,5 +1,4 @@
 #include "texture_select_dialog.h"
-#include "../editor_file_system.h"
 #include "asset_delegate.h"
 #include "asset_filter_proxy.h"
 #include "file_system_model.h"
