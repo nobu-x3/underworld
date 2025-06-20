@@ -24,6 +24,8 @@ class SQImageViewer : public QWidget {
     virtual void mousePressEvent(QMouseEvent* event) override;
     virtual void mouseReleaseEvent(QMouseEvent* event) override;
     virtual void mouseMoveEvent(QMouseEvent* event) override;
+    QPoint get_drawing_position() const;
+	void update_display();
 
   private slots:
 	inline void zoom_in() { zoom(1.25f); }
@@ -39,8 +41,6 @@ class SQImageViewer : public QWidget {
 	void setup_ui();
 	void zoom(double factor);
 	void rotate(double degrees);
-	void update_display();
-    QPoint get_drawing_position() const;
 
   signals:
 	void view_changed(double rotation, double scale);

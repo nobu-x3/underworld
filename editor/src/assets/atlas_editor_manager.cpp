@@ -65,16 +65,17 @@ bool SAtlasMeta::read(const QString &path, SAtlasMeta &atlas_meta) {
 		QImage img{_path};
 		textures.emplace_back(std::move(img));
 	}
+    QVector<QRect> subtexture_rects {};
 	const QJsonValue rects_json_val = meta_json["rects"];
 	if (!rects_json_val.isUndefined() && rects_json_val.isArray()) {
 		const QJsonArray rects_json_array = rects_json_val.toArray();
 		for (const auto &rect_val : rects_json_array) {
 			QJsonObject rect_obj = rect_val.toObject();
 			QRect rect(rect_obj["x"].toInt(), rect_obj["y"].toInt(), rect_obj["width"].toInt(), rect_obj["height"].toInt());
-			atlas_meta.subtexture_rects.push_back(rect);
+            subtexture_rects.push_back(rect);
 		}
 	}
-	atlas_meta = {std::move(abs_path), texture_count, std::move(texture_meta_paths)};
+	atlas_meta = {std::move(abs_path), texture_count, std::move(texture_meta_paths), std::move(subtexture_rects)};
 	return true;
 }
 

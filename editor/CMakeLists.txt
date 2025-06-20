@@ -17,6 +17,7 @@ qt_wrap_cpp(MOC_SOURCES
     src/main_window.h
     src/level_view.h
     src/level_dock.h
+    src/scene_editor_dock.h
     src/editor_file_system.h
     src/asset_browser_dock.h
     src/atlas_editor_dock.h
@@ -28,6 +29,8 @@ qt_wrap_cpp(MOC_SOURCES
     src/assets/atlas_editor_manager.h
     src/assets/texture_select_dialog.h
     src/widgets/image_viewer.h
+    src/scene/scene_editor.h
+    src/scene/atlas_brush_picker.h
 )
 
 add_executable(${EDITOR_EXECUTABLE_NAME}
@@ -35,6 +38,7 @@ add_executable(${EDITOR_EXECUTABLE_NAME}
     src/main_window.cpp
     src/level_view.cpp
     src/level_dock.cpp
+    src/scene_editor_dock.cpp
     src/editor_file_system.cpp
     src/atlas_editor_dock.cpp
     src/asset_browser_dock.cpp
@@ -46,6 +50,8 @@ add_executable(${EDITOR_EXECUTABLE_NAME}
     src/assets/atlas_editor_manager.cpp
     src/assets/texture_select_dialog.cpp
     src/widgets/image_viewer.cpp
+    src/scene/scene_editor.cpp
+    src/scene/atlas_brush_picker.cpp
 
     ${MOC_SOURCES}
     ${UI_HEADERS}
