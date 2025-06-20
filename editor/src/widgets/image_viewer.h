@@ -1,0 +1,59 @@
+#pragma once
+
+#include <QPixmap>
+#include <QWidget>
+#include <QPoint>
+
+class QWheelEvent;
+class QPaintEvent;
+class QDoubleSpinBox;
+class QHBoxLayout;
+class QMouseEvent;
+
+class SQImageViewer : public QWidget {
+	Q_OBJECT
+  public:
+	explicit SQImageViewer(QWidget *parent = nullptr);
+	~SQImageViewer();
+	void set_pixmap(const QPixmap &pm);
+    inline QHBoxLayout* get_controls_layout() const { return m_ControlsLayout; }
+
+  protected:
+	void wheelEvent(QWheelEvent *event) override;
+	void paintEvent(QPaintEvent *event) override;
+    void mousePressEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
+
+  private slots:
+	inline void zoom_in() { zoom(1.25f); }
+	inline void zoom_out() { zoom(0.8f); }
+    inline void rotate_left() { rotate(-15.f); }
+    inline void rotate_right() { rotate(15.f); }
+
+	void reset_view();
+	void set_rotation(double degrees);
+	void set_zoom(double factor);
+
+  private:
+	void setup_ui();
+	void zoom(double factor);
+	void rotate(double degrees);
+	void update_display();
+    QPoint get_drawing_position() const;
+
+  signals:
+	void view_changed(double rotation, double scale);
+
+  private:
+    QDoubleSpinBox* m_ZoomSpin;
+    QDoubleSpinBox* m_RotationSpin;
+    QHBoxLayout* m_ControlsLayout;
+	QPixmap m_Original;
+	QPixmap m_Display;
+    QPoint m_PanOffset;
+    QPoint m_LastPanPos;
+	double m_Rotation;
+	double m_Scale;
+    bool m_IsPanning;
+};

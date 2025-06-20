@@ -8,6 +8,7 @@ class QAction;
 class SQAssetFilterProxyModel;
 class SAtlas;
 class QComboBox;
+class SQImageViewer;
 
 class SQAtlasEditor final : public QWidget {
 	Q_OBJECT
@@ -26,7 +27,7 @@ class SQAtlasEditor final : public QWidget {
   private:
 	SQAssetFilterProxyModel *m_Model;
     QComboBox* m_AtlasSelector;
-	QTableView *m_TableView;
+    SQImageViewer* m_ImageViewer;
 	QAction *m_NewAtlasAction;
 	QAction* m_AddTextureToCurrentAtlasAction;
 	SAtlas* m_CurrentAtlas;

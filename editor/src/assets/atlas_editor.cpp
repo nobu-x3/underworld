@@ -1,33 +1,25 @@
 #include "atlas_editor.h"
 #include "../editor_file_system.h"
+#include "../widgets/image_viewer.h"
 #include "asset_filter_proxy.h"
 #include "atlas_editor_manager.h"
 #include "file_system_model.h"
 #include "texture_select_dialog.h"
 #include <QComboBox>
+#include <QFileDialog>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QTabBar>
 #include <QTableView>
 #include <QToolBar>
 #include <QVBoxLayout>
-#include <qfiledialog.h>
 
 SQAtlasEditor::SQAtlasEditor(SQFileSystemModel *model, QWidget *parent) : QWidget(parent), m_CurrentAtlas(nullptr) {
-	m_TableView = new QTableView();
+	m_ImageViewer = new SQImageViewer(this);
 	m_Model = new SQAssetFilterProxyModel(model, this);
 	m_Model->set_asset_filter_type(EAssetFilterType::Atlas);
 	m_AtlasSelector = new QComboBox(this);
-	auto &&setup_models = [=] {
-		m_TableView->setColumnHidden(EFileModelField::PATH, true);
-		m_TableView->verticalHeader()->hide();
-		m_TableView->setColumnHidden(EFileModelField::THUMBNAIL, true);
-		m_TableView->setColumnHidden(EFileModelField::TYPE, true);
-		m_TableView->setColumnHidden(EFileModelField::META_PATH, true);
-		m_TableView->setShowGrid(false);
-		// m_TableView->setModel(texture_proxy_model);
-		m_AtlasSelector->setModel(m_Model);
-	};
+	auto &&setup_models = [=] { m_AtlasSelector->setModel(m_Model); };
 	setup_models();
 	connect(model, &SQFileSystemModel::loading_finished, [this, setup_models]() { setup_models(); });
 	connect(m_AtlasSelector, &QComboBox::currentIndexChanged, this, &SQAtlasEditor::on_current_atlas_changed);
@@ -35,11 +27,14 @@ SQAtlasEditor::SQAtlasEditor(SQFileSystemModel *model, QWidget *parent) : QWidge
 	connect(m_NewAtlasAction, &QAction::triggered, [this](bool) { on_new_atlas_requested(); });
 	m_AddTextureToCurrentAtlasAction = new QAction("Add texture");
 	connect(m_AddTextureToCurrentAtlasAction, &QAction::triggered, [this](bool) { on_add_texture_request(); });
+	QWidget *image_viewer_controls = new QWidget;
+	image_viewer_controls->setLayout(m_ImageViewer->get_controls_layout());
 	QToolBar *tool_bar = new QToolBar(this);
 	tool_bar->setMovable(false);
 	tool_bar->setFloatable(false);
 	tool_bar->addWidget(m_AtlasSelector);
 	tool_bar->addAction(m_AddTextureToCurrentAtlasAction);
+	tool_bar->addWidget(image_viewer_controls);
 	QWidget *spacer = new QWidget();
 	spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 	tool_bar->addWidget(spacer);
@@ -48,7 +43,7 @@ SQAtlasEditor::SQAtlasEditor(SQFileSystemModel *model, QWidget *parent) : QWidge
 	main_layout->setContentsMargins(0, 0, 0, 0); // Remove margins
 	main_layout->setSpacing(0);					 // Remove spacing
 	main_layout->addWidget(tool_bar);
-	main_layout->addWidget(m_TableView, 1);
+	main_layout->addWidget(m_ImageViewer, 1);
 	setLayout(main_layout);
 }
 
@@ -58,6 +53,7 @@ void SQAtlasEditor::on_current_atlas_changed(int index) {
 	QModelIndex meta_path_index = m_Model->index(index, EFileModelField::META_PATH);
 	QString meta_path = meta_path_index.data().toString();
 	m_CurrentAtlas = SEditorAtlasManager::instance().get_atlas(meta_path);
+	m_ImageViewer->set_pixmap(m_CurrentAtlas->atlas);
 }
 
 void SQAtlasEditor::on_new_atlas_requested() {
@@ -79,6 +75,8 @@ void SQAtlasEditor::on_add_texture_request() {
 	model.set_asset_filter_type(EAssetFilterType::Texture);
 	int result;
 	QStringList texture_full_paths = SQTextureSelectDialog::show(metas, &model, result, this);
-	if (result == QDialog::Accepted)
+	if (result == QDialog::Accepted) {
 		SEditorAtlasManager::instance().change_atlas_textures(m_CurrentAtlas->meta.full_path, std::move(texture_full_paths));
+		m_ImageViewer->set_pixmap(m_CurrentAtlas->atlas);
+	}
 }
