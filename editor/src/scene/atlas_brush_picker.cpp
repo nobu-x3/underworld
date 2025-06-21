@@ -48,6 +48,7 @@ void SQAtlasBrushPicker::set_atlas(SAtlas *atlas) {
 	if (!m_CurrentAtlas)
 		return;
 	draw_borders();
+	emit brush_changed(m_CurrentAtlas, m_CurrentlySelectedImageIndex);
 }
 
 void SQAtlasBrushPicker::paintEvent(QPaintEvent *event) {
@@ -70,6 +71,7 @@ void SQAtlasBrushPicker::mousePressEvent(QMouseEvent *event) {
 				// clicking on the same texture will disable it
 				m_CurrentlySelectedImageIndex = m_CurrentlySelectedImageIndex == i ? -1 : i;
 				draw_borders();
+				emit brush_changed(m_CurrentAtlas, m_CurrentlySelectedImageIndex);
 				break;
 			}
 		}

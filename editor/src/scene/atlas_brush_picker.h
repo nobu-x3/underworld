@@ -17,6 +17,9 @@ class SQAtlasBrushPicker : public SQImageViewer {
 	virtual void mousePressEvent(QMouseEvent *event) override;
 	virtual void mouseReleaseEvent(QMouseEvent *event) override;
 
+signals:
+    void brush_changed(SAtlas* atras, int index);
+
   private:
     void draw_borders();
 
