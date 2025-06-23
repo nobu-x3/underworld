@@ -11,14 +11,14 @@ SQLevelDrawer::SQLevelDrawer(QWidget *parent) : QWidget(parent), m_Scale(1.f), m
 
 SQLevelDrawer::~SQLevelDrawer() {}
 
-void SQLevelDrawer::set_pixmap(const QPixmap &pm, bool should_reset) {
-	m_Display = pm;
-	if (should_reset) {
-		m_Scale = 1.f;
-		m_PanOffset = {0, 0};
-	}
-	update_display();
-}
+// void SQLevelDrawer::set_pixmap(const QPixmap &pm, bool should_reset) {
+// 	m_Display = pm;
+// 	if (should_reset) {
+// 		m_Scale = 1.f;
+// 		m_PanOffset = {0, 0};
+// 	}
+// 	update_display();
+// }
 
 void SQLevelDrawer::wheelEvent(QWheelEvent *event) {
 	double zoomFactor = 1.1;

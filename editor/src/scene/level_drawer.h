@@ -41,6 +41,7 @@ class SQLevelDrawer : public QWidget {
 	QHBoxLayout *m_ControlsLayout;
 
   protected:
+	QPixmap m_Original;
 	QPixmap m_Display;
 	QPoint m_PanOffset;
 	QPoint m_LastPanPos;
