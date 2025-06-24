@@ -5,22 +5,22 @@
 #include <QString>
 #include <QVector>
 
-struct LevelTextureReference {
+struct SLevelTextureReference {
 	QString atlas_meta_path;
 	int texture_index; // Index in the atlas
 	QRect position;	   // Position and size in the level
 };
 
-class LevelData {
+class SLevelData {
   public:
-	void add_texture(const LevelTextureReference &ref);
+	void add_texture(const SLevelTextureReference &ref);
 	void remove_texture(const QPoint &position);
 	void clear();
 
-	const QVector<LevelTextureReference> &textures() const;
+	const QVector<SLevelTextureReference> &textures() const;
 	bool save(const QString &file_path);
 	bool load(const QString &file_path);
 
   private:
-	QVector<LevelTextureReference> m_Textures;
+	QVector<SLevelTextureReference> m_Textures;
 };

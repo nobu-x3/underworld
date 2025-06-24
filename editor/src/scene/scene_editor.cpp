@@ -3,6 +3,7 @@
 #include "../assets/atlas_editor_manager.h"
 #include "../assets/file_system_model.h"
 #include "atlas_brush_picker.h"
+#include "level_drawer.h"
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QImage>
@@ -11,7 +12,7 @@
 #include <qnamespace.h>
 #include <qtoolbar.h>
 
-SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent) : QWidget(parent), m_AtlasBrushPicker(new SQAtlasBrushPicker(this)) {
+SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent) : QWidget(parent), m_AtlasBrushPicker(new SQAtlasBrushPicker(this)), m_LevelDrawer(new SQLevelDrawer(this)) {
 	m_Model = new SQAssetFilterProxyModel(model, this);
 	m_Model->set_asset_filter_type(EAssetFilterType::Atlas);
 	m_AtlasSelector = new QComboBox(this);
@@ -46,6 +47,7 @@ SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent) : QWidge
 	brush_editor_layout->addWidget(brush_toolbar);
 	brush_editor_layout->addWidget(m_AtlasBrushPicker);
 	main_layout->addWidget(tool_bar);
+    main_layout->addWidget(m_LevelDrawer);
 	main_layout->addLayout(brush_editor_layout);
 	main_layout->setContentsMargins(0, 0, 0, 0); // Remove margins
 	main_layout->setSpacing(0);					 // Remove spacing

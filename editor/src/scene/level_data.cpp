@@ -5,26 +5,26 @@
 #include <QDebug>
 #include <QFile>
 
-void LevelData::add_texture(const LevelTextureReference &ref) {
+void SLevelData::add_texture(const SLevelTextureReference &ref) {
 	// Remove any existing texture at this position
-	auto it = std::remove_if(m_Textures.begin(), m_Textures.end(), [&](const LevelTextureReference &existing) { return existing.position.intersects(ref.position); });
+	auto it = std::remove_if(m_Textures.begin(), m_Textures.end(), [&](const SLevelTextureReference &existing) { return existing.position.intersects(ref.position); });
 
 	m_Textures.erase(it, m_Textures.end());
 	// Add new texture
 	m_Textures.append(ref);
 }
 
-void LevelData::remove_texture(const QPoint &position) {
-	auto it = std::remove_if(m_Textures.begin(), m_Textures.end(), [&](const LevelTextureReference &ref) { return ref.position.contains(position); });
+void SLevelData::remove_texture(const QPoint &position) {
+	auto it = std::remove_if(m_Textures.begin(), m_Textures.end(), [&](const SLevelTextureReference &ref) { return ref.position.contains(position); });
 
 	m_Textures.erase(it, m_Textures.end());
 }
 
-void LevelData::clear() { m_Textures.clear(); }
+void SLevelData::clear() { m_Textures.clear(); }
 
-const QVector<LevelTextureReference> &LevelData::textures() const { return m_Textures; }
+const QVector<SLevelTextureReference> &SLevelData::textures() const { return m_Textures; }
 
-bool LevelData::save(const QString &file_path) {
+bool SLevelData::save(const QString &file_path) {
 	QFile file(file_path);
 	if (!file.open(QIODevice::WriteOnly)) {
 		qWarning() << "Could not open level file for writing:" << file_path;
@@ -44,7 +44,7 @@ bool LevelData::save(const QString &file_path) {
 	return true;
 }
 
-bool LevelData::load(const QString &file_path) {
+bool SLevelData::load(const QString &file_path) {
 	QFile file(file_path);
 	if (!file.open(QIODevice::ReadOnly)) {
 		SFWARN("Could not open level file: %s", file_path.data());
@@ -68,7 +68,7 @@ bool LevelData::load(const QString &file_path) {
 	quint32 texture_count;
 	in >> texture_count;
 	for (quint32 i = 0; i < texture_count; i++) {
-		LevelTextureReference ref;
+		SLevelTextureReference ref;
 		in >> ref.atlas_meta_path;
 		in >> ref.texture_index;
 		in >> ref.position;

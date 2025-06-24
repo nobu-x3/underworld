@@ -5,6 +5,7 @@
 class SQAtlasBrushPicker;
 class SQFileSystemModel;
 class SQAssetFilterProxyModel;
+class SQLevelDrawer;
 class QComboBox;
 class SAtlas;
 class QImage;
@@ -21,6 +22,7 @@ class SQSceneEditor : public QWidget {
 
   private:
 	SQAtlasBrushPicker *m_AtlasBrushPicker;
+    SQLevelDrawer* m_LevelDrawer;
 	SQAssetFilterProxyModel *m_Model;
 	QComboBox *m_AtlasSelector;
 	QAction *m_NewAtlasAction;
