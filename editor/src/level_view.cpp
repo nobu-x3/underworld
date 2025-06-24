@@ -90,7 +90,7 @@ void SQLevelView::init_renderer() {
 	SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_X11_WINDOW_NUMBER, static_cast<Uint64>(winId()));
 #elif defined(__linux__)
 	// Wayland: external parenting not supported; use fallback logic or avoid parenting
-	SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, SDL_FALSE);
+	SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, false);
 #endif
 #endif
 	m_SdlWindow = SDL_CreateWindowWithProperties(props);

@@ -1,22 +1,18 @@
 // level_data.cpp
 #include "level_data.h"
-#include <logger.h>
 #include <QDataStream>
 #include <QDebug>
 #include <QFile>
+#include <logger.h>
 
 void SLevelData::add_texture(const SLevelTextureReference &ref) {
-	// Remove any existing texture at this position
 	auto it = std::remove_if(m_Textures.begin(), m_Textures.end(), [&](const SLevelTextureReference &existing) { return existing.position.intersects(ref.position); });
-
 	m_Textures.erase(it, m_Textures.end());
-	// Add new texture
 	m_Textures.append(ref);
 }
 
 void SLevelData::remove_texture(const QPoint &position) {
 	auto it = std::remove_if(m_Textures.begin(), m_Textures.end(), [&](const SLevelTextureReference &ref) { return ref.position.contains(position); });
-
 	m_Textures.erase(it, m_Textures.end());
 }
 

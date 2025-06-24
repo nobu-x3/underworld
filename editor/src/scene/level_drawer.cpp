@@ -118,22 +118,22 @@ void SQLevelDrawer::paintEvent(QPaintEvent *event) {
 }
 
 void SQLevelDrawer::draw_grid(QPainter &painter) {
-    painter.save();
-    static QPixmap gridPattern(GRID_SIZE, GRID_SIZE);
-    static bool initialized = false;
-    if (!initialized) {
-        gridPattern.fill(Qt::transparent);
-        QPainter p(&gridPattern);
-        p.setPen(QColor(60, 64, 72));
-        p.drawLine(0, GRID_SIZE - 1, GRID_SIZE, GRID_SIZE - 1);
-        p.drawLine(GRID_SIZE - 1, 0, GRID_SIZE - 1, GRID_SIZE);
-        initialized = true;
-    }
-    QBrush gridBrush(gridPattern);
-    painter.scale(m_Zoom, m_Zoom);
-    QRect visibleArea = screen_to_world(QRect(0, 0, width(), height()));
-    painter.fillRect(visibleArea, gridBrush);
-    painter.restore();
+	painter.save();
+	static QPixmap gridPattern(GRID_SIZE, GRID_SIZE);
+	static bool initialized = false;
+	if (!initialized) {
+		gridPattern.fill(Qt::transparent);
+		QPainter p(&gridPattern);
+		p.setPen(QColor(60, 64, 72));
+		p.drawLine(0, GRID_SIZE - 1, GRID_SIZE, GRID_SIZE - 1);
+		p.drawLine(GRID_SIZE - 1, 0, GRID_SIZE - 1, GRID_SIZE);
+		initialized = true;
+	}
+	QBrush gridBrush(gridPattern);
+	painter.scale(m_Zoom, m_Zoom);
+	QRect visibleArea = screen_to_world(QRect(0, 0, width(), height()));
+	painter.fillRect(visibleArea, gridBrush);
+	painter.restore();
 }
 
 void SQLevelDrawer::draw_textures(QPainter &painter) {
@@ -177,7 +177,8 @@ void SQLevelDrawer::mousePressEvent(QMouseEvent *event) {
 	} else if (event->button() == Qt::LeftButton) {
 		QPoint world_pos = screen_to_world(event->pos());
 		if (m_ToolMode == Draw) {
-			if (!m_CurrentTexture.isNull()) {
+			// qDebug() << m_CurrentAtlasMeta.isNull();
+            if (!m_CurrentTexture.isNull()) {
 				SLevelTextureReference ref;
 				ref.atlas_meta_path = m_CurrentAtlasMeta;
 				ref.texture_index = m_CurrentTextureIndex;

@@ -9,10 +9,9 @@
 #include <QImage>
 #include <QToolBar>
 #include <QVBoxLayout>
-#include <qnamespace.h>
-#include <qtoolbar.h>
 
-SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent) : QWidget(parent), m_AtlasBrushPicker(new SQAtlasBrushPicker(this)), m_LevelDrawer(new SQLevelDrawer(this)) {
+SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent)
+	: QWidget(parent), m_AtlasBrushPicker(new SQAtlasBrushPicker(this)), m_LevelDrawer(new SQLevelDrawer(this)) {
 	m_Model = new SQAssetFilterProxyModel(model, this);
 	m_Model->set_asset_filter_type(EAssetFilterType::Atlas);
 	m_AtlasSelector = new QComboBox(this);
@@ -22,7 +21,6 @@ SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent) : QWidge
 		connect(m_AtlasSelector, &QComboBox::currentIndexChanged, this, &SQSceneEditor::on_current_scene_changed);
 		m_AtlasSelector->setModel(m_Model);
 		connect(m_NewAtlasAction, &QAction::triggered, [this](bool) { on_new_scene_requested(); });
-		/* connect(m_AddTextureToCurrentAtlasAction, &QAction::triggered, [this](bool) { on_add_texture_request(); }); */
 	};
 	if (model->is_loaded())
 		setup_models();
@@ -47,11 +45,12 @@ SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent) : QWidge
 	brush_editor_layout->addWidget(brush_toolbar);
 	brush_editor_layout->addWidget(m_AtlasBrushPicker);
 	main_layout->addWidget(tool_bar);
-    main_layout->addWidget(m_LevelDrawer);
+	main_layout->addWidget(m_LevelDrawer);
 	main_layout->addLayout(brush_editor_layout);
 	main_layout->setContentsMargins(0, 0, 0, 0); // Remove margins
 	main_layout->setSpacing(0);					 // Remove spacing
 	setLayout(main_layout);
+	connect(m_AtlasBrushPicker, &SQAtlasBrushPicker::brush_changed, this, &SQSceneEditor::on_brush_changed);
 }
 
 SQSceneEditor::~SQSceneEditor() {}
@@ -61,6 +60,12 @@ void SQSceneEditor::on_current_scene_changed(int index) {
 	QString meta_path = meta_path_index.data().toString();
 	m_CurrentAtlas = SEditorAtlasManager::instance().get_atlas(meta_path);
 	m_AtlasBrushPicker->set_atlas(m_CurrentAtlas);
+}
+
+void SQSceneEditor::on_brush_changed(SAtlas *atlas, int index) {
+	if (!atlas)
+		return;
+	m_LevelDrawer->set_current_texture(atlas->meta.full_path, index);
 }
 
 void SQSceneEditor::on_new_scene_requested() {}
