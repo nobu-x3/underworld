@@ -177,7 +177,6 @@ void SQLevelDrawer::mousePressEvent(QMouseEvent *event) {
 	} else if (event->button() == Qt::LeftButton) {
 		QPoint world_pos = screen_to_world(event->pos());
 		if (m_ToolMode == Draw) {
-			// qDebug() << m_CurrentAtlasMeta.isNull();
             if (!m_CurrentTexture.isNull()) {
 				SLevelTextureReference ref;
 				ref.atlas_meta_path = m_CurrentAtlasMeta;

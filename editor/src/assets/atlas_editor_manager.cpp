@@ -14,30 +14,30 @@
 
 bool SAtlasMeta::read(const QString &path, SAtlasMeta &atlas_meta) {
 	if (path.isEmpty()) {
-		SFERROR("SAtlasMeta::read - meta file's path is empty for atlas at path %s.", path.data());
+		SFERROR("SAtlasMeta::read - meta file's path is empty for atlas at path %s.", path.toLocal8Bit().data());
 		return false;
 	}
 	const QString abs_path = get_abs_path_from_base(path);
 	QFile meta_file{abs_path};
 	if (!meta_file.exists()) {
-		SFERROR("SAtlasMeta::read - corrupted model - empty meta file at path %s does not exits.", abs_path.data());
+		SFERROR("SAtlasMeta::read - corrupted model - empty meta file at path %s does not exits.", abs_path.toLocal8Bit().data());
 		return false;
 	}
 	if (!meta_file.open(QFile::OpenModeFlag::ReadOnly)) {
-		SFERROR("SAtlasMeta::read - corrupted model - could not open meta file at path %s.", abs_path.data());
+		SFERROR("SAtlasMeta::read - corrupted model - could not open meta file at path %s.", abs_path.toLocal8Bit().data());
 		return false;
 	}
 	QByteArray meta_contents = meta_file.readAll();
 	meta_file.close();
 	QJsonDocument meta_json_doc = QJsonDocument::fromJson(meta_contents);
 	if (meta_json_doc.isNull()) {
-		SFERROR("SAtlasMeta::read - corrupted meta file, could not convert to JSON at path %s.", abs_path.data());
+		SFERROR("SAtlasMeta::read - corrupted meta file, could not convert to JSON at path %s.", abs_path.toLocal8Bit().data());
 		return false;
 	}
 	const QJsonObject meta_json = meta_json_doc.object();
 	const QJsonValue text_count_json = meta_json["textures_count"];
 	if (text_count_json.isUndefined() || text_count_json.isNull()) {
-		SFERROR("SAtlasMeta::read - corrupted meta file, could not find \"textures_count\" in meta file at path %s.", abs_path.data());
+		SFERROR("SAtlasMeta::read - corrupted meta file, could not find \"textures_count\" in meta file at path %s.", abs_path.toLocal8Bit().data());
 		return false;
 	}
 	int texture_count = text_count_json.toInt();
@@ -46,12 +46,12 @@ bool SAtlasMeta::read(const QString &path, SAtlasMeta &atlas_meta) {
 	texture_meta_paths.reserve(texture_count);
 	if (texture_count > 0) {
 		if (texture_metas_json_val.isNull() || texture_metas_json_val.isUndefined() || !texture_metas_json_val.isArray()) {
-			SFERROR("SAtlasMeta::read - corrupted meta file, could not find \"metas\" that's an array in meta file at path %s.", abs_path.data());
+			SFERROR("SAtlasMeta::read - corrupted meta file, could not find \"metas\" that's an array in meta file at path %s.", abs_path.toLocal8Bit().data());
 			return false;
 		}
 		const QJsonArray texture_metas_json_array = texture_metas_json_val.toArray();
 		if (texture_metas_json_array.size() != texture_count) {
-			SFERROR("SAtlasMeta::read - corrupted meta file, \"textures_count\" != \"metas\".size() at path %s.", abs_path.data());
+			SFERROR("SAtlasMeta::read - corrupted meta file, \"textures_count\" != \"metas\".size() at path %s.", abs_path.toLocal8Bit().data());
 			return false;
 		}
 		for (int i = 0; i < texture_metas_json_array.size(); ++i) {
@@ -81,7 +81,7 @@ bool SAtlasMeta::read(const QString &path, SAtlasMeta &atlas_meta) {
 
 bool SAtlasMeta::write(const QString &path) {
 	if (path.isEmpty()) {
-		SFERROR("SAtlasMeta::write - meta file's path is empty for atlas at path %s.", path.data());
+		SFERROR("SAtlasMeta::write - meta file's path is empty for atlas at path %s.", path.toLocal8Bit().data());
 		return false;
 	}
 	QFileInfo fi{path};
@@ -104,7 +104,7 @@ bool SAtlasMeta::write(const QString &path) {
 	json["rects"] = std::move(rects);
 	QFile meta_file{meta_full_path};
 	if (!meta_file.open(QFile::OpenModeFlag::WriteOnly)) {
-		SFERROR("SAtlasMeta::write - could not open meta file at path %s.", meta_full_path.data());
+		SFERROR("SAtlasMeta::write - could not open meta file at path %s.", meta_full_path.toLocal8Bit().data());
 		return false;
 	}
 	meta_file.write(QJsonDocument(json).toJson());
@@ -274,12 +274,12 @@ void SEditorAtlasManager::create_atlas_cache() {
 		}
 		QFile atlas_file{full_path};
 		if (!atlas_file.exists()) {
-			SFERROR("SEditorAtlasManager::create_atlas_cache - corrupted model - no atlas at path %s.", full_path.data());
+			SFERROR("SEditorAtlasManager::create_atlas_cache - corrupted model - no atlas at path %s.", full_path.toLocal8Bit().data());
 			continue;
 		}
 		QImage img{full_path};
 		if (img.isNull()) {
-			SFERROR("SEditorAtlasManager::create_atlas_cache - corrupted model - cannot parse image at path %s.", full_path.data());
+			SFERROR("SEditorAtlasManager::create_atlas_cache - corrupted model - cannot parse image at path %s.", full_path.toLocal8Bit().data());
 			continue;
 		}
 		QModelIndex meta_full_path_index = m_Model->index(i, EFileModelField::META_PATH);
@@ -290,16 +290,19 @@ void SEditorAtlasManager::create_atlas_cache() {
 		QString meta_full_path = meta_full_path_index.data().toString();
 		SAtlasMeta atlas_meta{};
 		if (!SAtlasMeta::read(meta_full_path, atlas_meta)) {
-			SFERROR("SEditorAtlasManager::create_atlas_cache - error while parsing atlas meta at path %s.", full_path.data());
+			SFERROR("SEditorAtlasManager::create_atlas_cache - error while parsing atlas meta at path %s.", full_path.toLocal8Bit().data());
 			continue;
 		}
-		atlas_meta.full_path = meta_full_path;
 		QVector<QImage> textures{};
 		textures.reserve(atlas_meta.textures_count);
 		for (auto &&path : atlas_meta.texture_metas) {
-			QString path_cpy = path;
-			path_cpy.replace(".meta", "");
-			QImage img{path_cpy};
+			QString full_path = get_abs_path_from_base(path);
+			full_path.replace(".meta", "");
+			QImage img{full_path};
+			if(img.isNull()) {
+				SFERROR("SEditorAtlasManager::create_atlas_cache - error while getting image at path %s.", full_path.toLocal8Bit().data());
+				break;
+			}
 			textures.emplace_back(std::move(img));
 		}
 		atlas_images.emplace_back(std::move(img));
@@ -344,18 +347,18 @@ void SEditorAtlasManager::change_atlas_textures(const QString &atlas_meta_full_p
 	for (auto &&dep : deps_to_remove) {
 		QFile tex_meta_file{dep};
 		if (!tex_meta_file.exists()) {
-			SFERROR("Given texture does not have meta file - given path %s", dep.data());
+			SFERROR("Given texture does not have meta file - given path %s", dep.toLocal8Bit().data());
 			return;
 		}
 		if (!tex_meta_file.open(QFile::OpenModeFlag::ReadOnly)) {
-			SFERROR("Could not open meta file at path %s.", dep.data());
+			SFERROR("Could not open meta file at path %s.", dep.toLocal8Bit().data());
 			return;
 		}
 		QByteArray meta_contents = tex_meta_file.readAll();
 		tex_meta_file.close();
 		QJsonDocument meta_json_doc = QJsonDocument::fromJson(meta_contents);
 		if (meta_json_doc.isNull()) {
-			SFERROR("Corrupted meta file, could not convert to JSON at path %s.", dep.data());
+			SFERROR("Corrupted meta file, could not convert to JSON at path %s.", dep.toLocal8Bit().data());
 			return;
 		}
 		QJsonObject meta_json = meta_json_doc.object();
@@ -367,7 +370,7 @@ void SEditorAtlasManager::change_atlas_textures(const QString &atlas_meta_full_p
 		QJsonArray texture_metas_json_array = tex_deps_json_val.toArray();
 		auto &&it = std::find(texture_metas_json_array.begin(), texture_metas_json_array.end(), atlas_meta_base_path);
 		if (it == texture_metas_json_array.end()) {
-			SFWARN("You most likely manually removed the dependency in texture meta at path %s to atlas at path %s.", dep.data(), atlas_meta_full_path.data());
+			SFWARN("You most likely manually removed the dependency in texture meta at path %s to atlas at path %s.", dep.toLocal8Bit().data(), atlas_meta_full_path.toLocal8Bit().data());
 			continue;
 		}
 		texture_metas_json_array.erase(it);
@@ -384,31 +387,31 @@ void SEditorAtlasManager::change_atlas_textures(const QString &atlas_meta_full_p
 	for (auto &&texture_full_path : textures_full_path) {
 		const QImage texture_image{texture_full_path};
 		if (texture_image.isNull()) {
-			SFERROR("Cannot add empty texture to atlas - given path %s", texture_full_path.data());
+			SFERROR("Cannot add empty texture to atlas - given path %s", texture_full_path.toLocal8Bit().data());
 			return;
 		}
 		// Add the basename of atlas to dependencies of this texture
 		const QString tex_meta_full_path = QString("%1.meta").arg(texture_full_path);
 		QFile tex_meta_file{tex_meta_full_path};
 		if (!tex_meta_file.exists()) {
-			SFERROR("Given texture does not have meta file - given path %s", tex_meta_full_path.data());
+			SFERROR("Given texture does not have meta file - given path %s", tex_meta_full_path.toLocal8Bit().data());
 			return;
 		}
 		if (!tex_meta_file.open(QFile::OpenModeFlag::ReadOnly)) {
-			SFERROR("Could not open meta file at path %s.", tex_meta_full_path.data());
+			SFERROR("Could not open meta file at path %s.", tex_meta_full_path.toLocal8Bit().data());
 			return;
 		}
 		QByteArray meta_contents = tex_meta_file.readAll();
 		tex_meta_file.close();
 		QJsonDocument meta_json_doc = QJsonDocument::fromJson(meta_contents);
 		if (meta_json_doc.isNull()) {
-			SFERROR("Corrupted meta file, could not convert to JSON at path %s.", tex_meta_full_path.data());
+			SFERROR("Corrupted meta file, could not convert to JSON at path %s.", tex_meta_full_path.toLocal8Bit().data());
 			return;
 		}
 		QJsonObject meta_json = meta_json_doc.object();
 		QJsonValue tex_deps_json_val = meta_json["deps"];
 		if (!tex_deps_json_val.isArray()) {
-			SFERROR("\"deps\" in meta file must be an array! %s.", tex_meta_full_path.data());
+			SFERROR("\"deps\" in meta file must be an array! %s.", tex_meta_full_path.toLocal8Bit().data());
 			return;
 		}
 		QJsonArray texture_metas_json_array = tex_deps_json_val.toArray();
@@ -422,7 +425,7 @@ void SEditorAtlasManager::change_atlas_textures(const QString &atlas_meta_full_p
 		} else {
 			SFWARN("You most likely manually edited texture meta at path %s to add dependency to atlas at path %s. We'll proceed with the change but we no longer guarantee "
 				   "correctness - it's undefined behaviour, please fix it asap.",
-				   tex_meta_full_path.data(), atlas_meta_full_path.data());
+				   tex_meta_full_path.toLocal8Bit().data(), atlas_meta_full_path.toLocal8Bit().data());
 		}
 		// Add texture to atlas meta
 		const QString tex_meta_base_path = get_base_path_from_abs(tex_meta_full_path);
