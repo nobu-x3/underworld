@@ -11,16 +11,16 @@
 #include <QVBoxLayout>
 
 SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent)
-	: QWidget(parent), m_AtlasBrushPicker(new SQAtlasBrushPicker(this)), m_LevelDrawer(new SQLevelDrawer(this)) {
+	: QWidget(parent), m_LevelDrawer(new SQLevelDrawer(this)), m_AtlasBrushPicker(new SQAtlasBrushPicker(model, this)) {
 	m_Model = new SQAssetFilterProxyModel(model, this);
 	m_Model->set_asset_filter_type(EAssetFilterType::Atlas);
-	m_AtlasSelector = new QComboBox(this);
+	m_SceneSelector = new QComboBox(this);
 	m_EditSceneAtlases = new QAction("Edit Atlases");
-	m_NewAtlasAction = new QAction("New Scene");
+	m_NewSceneAction = new QAction("New Scene");
 	auto &&setup_models = [=] {
-		connect(m_AtlasSelector, &QComboBox::currentIndexChanged, this, &SQSceneEditor::on_current_scene_changed);
-		m_AtlasSelector->setModel(m_Model);
-		connect(m_NewAtlasAction, &QAction::triggered, [this](bool) { on_new_scene_requested(); });
+		connect(m_SceneSelector, &QComboBox::currentIndexChanged, this, &SQSceneEditor::on_current_scene_changed);
+		m_SceneSelector->setModel(m_Model);
+		connect(m_NewSceneAction, &QAction::triggered, [this](bool) { on_new_scene_requested(); });
 	};
 	if (model->is_loaded())
 		setup_models();
@@ -29,9 +29,9 @@ SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent)
 	QToolBar *tool_bar = new QToolBar(this);
 	tool_bar->setMovable(false);
 	tool_bar->setFloatable(false);
-	tool_bar->addWidget(m_AtlasSelector);
+	tool_bar->addWidget(m_SceneSelector);
 	tool_bar->addAction(m_EditSceneAtlases);
-	tool_bar->addAction(m_NewAtlasAction);
+	tool_bar->addAction(m_NewSceneAction);
 	QVBoxLayout *main_layout = new QVBoxLayout;
 	QVBoxLayout *brush_editor_layout = new QVBoxLayout;
 	brush_editor_layout->setContentsMargins(0, 0, 0, 0); // Remove margins
@@ -55,12 +55,7 @@ SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent)
 
 SQSceneEditor::~SQSceneEditor() {}
 
-void SQSceneEditor::on_current_scene_changed(int index) {
-	QModelIndex meta_path_index = m_Model->index(index, EFileModelField::META_PATH);
-	QString meta_path = meta_path_index.data().toString();
-	m_CurrentAtlas = SEditorAtlasManager::instance().get_atlas(meta_path);
-	m_AtlasBrushPicker->set_atlas(m_CurrentAtlas);
-}
+void SQSceneEditor::on_current_scene_changed(int index) { }
 
 void SQSceneEditor::on_brush_changed(SAtlas *atlas, int index) {
 	if (!atlas)

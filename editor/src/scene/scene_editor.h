@@ -23,11 +23,11 @@ class SQSceneEditor : public QWidget {
 	void on_brush_changed(SAtlas *atlas, int index);
 
   private:
-	SQAtlasBrushPicker *m_AtlasBrushPicker;
 	SQLevelDrawer *m_LevelDrawer;
+	SQAtlasBrushPicker *m_AtlasBrushPicker;
 	SQAssetFilterProxyModel *m_Model;
-	QComboBox *m_AtlasSelector;
-	QAction *m_NewAtlasAction;
+	QComboBox *m_SceneSelector;
+	QAction *m_NewSceneAction;
 	QAction *m_EditSceneAtlases;
 	SAtlas *m_CurrentAtlas;
 	QImage *m_CurrentImage;

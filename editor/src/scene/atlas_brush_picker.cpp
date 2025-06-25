@@ -1,16 +1,35 @@
 #include "atlas_brush_picker.h"
+#include "../assets/asset_filter_proxy.h"
 #include "../assets/atlas_editor_manager.h"
+#include "../assets/file_system_model.h"
+#include <QComboBox>
 #include <QHBoxLayout>
 #include <QMouseEvent>
 #include <QPaintEvent>
 #include <QPainter>
+#include <qboxlayout.h>
 #include <qnamespace.h>
 
 constexpr QRgb INACTIVE_TEXTURE_BORDER_COLOR = qRgb(53, 132, 47);
 constexpr QRgb ACTIVE_TEXTURE_BORDER_COLOR = qRgb(19, 252, 2);
 constexpr int THICKNESS = 1;
 
-SQAtlasBrushPicker::SQAtlasBrushPicker(QWidget *parent) : SQImageViewer(parent), m_CurrentlySelectedImageIndex(-1) { setLayout(get_controls_layout()); }
+SQAtlasBrushPicker::SQAtlasBrushPicker(SQFileSystemModel *model, QWidget *parent) : SQImageViewer(parent), m_CurrentlySelectedImageIndex(-1) {
+	m_Model = new SQAssetFilterProxyModel(model, this);
+	m_Model->set_asset_filter_type(EAssetFilterType::Atlas);
+	m_AtlasSelector = new QComboBox(this);
+	auto &&setup_models = [=] {
+		connect(m_AtlasSelector, &QComboBox::currentIndexChanged, this, &SQAtlasBrushPicker::on_current_atlas_index_changed);
+		m_AtlasSelector->setModel(m_Model);
+	};
+	if (model->is_loaded())
+		setup_models();
+	else
+		connect(model, &SQFileSystemModel::loading_finished, [this, setup_models]() { setup_models(); });
+	QHBoxLayout *controls_layout = get_controls_layout();
+	controls_layout->insertWidget(0, m_AtlasSelector);
+	setLayout(controls_layout);
+}
 
 SQAtlasBrushPicker::~SQAtlasBrushPicker() {}
 
@@ -85,4 +104,11 @@ void SQAtlasBrushPicker::mouseReleaseEvent(QMouseEvent *event) {
 		setCursor(Qt::ArrowCursor);
 	}
 	QWidget::mouseReleaseEvent(event);
+}
+
+void SQAtlasBrushPicker::on_current_atlas_index_changed(int ind) {
+	QModelIndex meta_path_index = m_Model->index(ind, EFileModelField::META_PATH);
+	QString meta_path = meta_path_index.data().toString();
+	SAtlas *atlas = SEditorAtlasManager::instance().get_atlas(meta_path);
+	set_atlas(atlas);
 }
