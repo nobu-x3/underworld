@@ -8,13 +8,13 @@
 struct SLevelTextureReference {
 	QString atlas_meta_path;
 	int texture_index; // Index in the atlas
-	QRect position;	   // Position and size in the level
+	QRectF position;	   // Position and size in the level
 };
 
 class SLevelData {
   public:
 	void add_texture(const SLevelTextureReference &ref);
-	void remove_texture(const QPoint &position);
+	void remove_texture(const QPointF &position);
 	void clear();
 
 	const QVector<SLevelTextureReference> &textures() const;

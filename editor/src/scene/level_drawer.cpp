@@ -12,6 +12,7 @@
 #include <QStyle>
 #include <QToolBar>
 #include <QWheelEvent>
+#include <qnamespace.h>
 
 #include "../assets/atlas_editor_manager.h"
 #include "level_data.h"
@@ -41,6 +42,17 @@ void SQLevelDrawer::setup_ui() {
 	QAction *zoomin_action = new QAction("Zoom In", this);
 	QAction *zoomout_action = new QAction("Zoom Out", this);
 	QAction *reset_action = new QAction("Reset View", this);
+	QAction *snap_action = new QAction("Snap to Grid", this);
+	snap_action->setCheckable(true);
+	snap_action->setChecked(m_PlacementMode == SnapToGrid);
+	QAction *grid_toggle = new QAction("Show Grid", this);
+	grid_toggle->setCheckable(true);
+	grid_toggle->setChecked(m_IsShowGrid);
+	connect(snap_action, &QAction::toggled, this, [this](bool checked) { set_placement_mode(checked ? EPlacementMode::SnapToGrid : EPlacementMode::FreePlacement); });
+	connect(grid_toggle, &QAction::triggered, this, [this](bool checked) {
+		m_IsShowGrid = checked;
+		update();
+	});
 	connect(pan_action, &QAction::triggered, this, [this]() {
 		m_ToolMode = Pan;
 		setCursor(Qt::ArrowCursor);
@@ -70,6 +82,11 @@ void SQLevelDrawer::setup_ui() {
 	m_ToolBar->addAction(zoomin_action);
 	m_ToolBar->addAction(zoomout_action);
 	m_ToolBar->addAction(reset_action);
+	m_ToolBar->addSeparator();
+	m_ToolBar->addAction(snap_action);
+	m_ToolBar->addAction(grid_toggle);
+	snap_action->setShortcut({"G"});
+	grid_toggle->setShortcut({"Ctrl+G"});
 }
 
 void SQLevelDrawer::set_level_data(SLevelData *data) {
@@ -86,6 +103,11 @@ void SQLevelDrawer::set_current_texture(const QString &atlas_meta_path, int text
 	} else {
 		m_CurrentTexture = QImage();
 	}
+	update();
+}
+
+void SQLevelDrawer::set_placement_mode(EPlacementMode mode) {
+	m_PlacementMode = mode;
 	update();
 }
 
@@ -110,7 +132,8 @@ void SQLevelDrawer::paintEvent(QPaintEvent *event) {
 	painter.fillRect(rect(), QColor(40, 44, 52));
 	painter.translate(m_PanOffset);
 	painter.scale(m_Zoom, m_Zoom);
-	draw_grid(painter);
+	if (m_IsShowGrid)
+		draw_grid(painter);
 	draw_textures(painter);
 	if (m_ToolMode == Draw && !m_CurrentTexture.isNull()) {
 		draw_brush_preview(painter);
@@ -131,7 +154,7 @@ void SQLevelDrawer::draw_grid(QPainter &painter) {
 	}
 	QBrush gridBrush(gridPattern);
 	painter.scale(m_Zoom, m_Zoom);
-	QRect visibleArea = screen_to_world(QRect(0, 0, width(), height()));
+	QRectF visibleArea = screen_to_world(QRectF(0, 0, width(), height()));
 	painter.fillRect(visibleArea, gridBrush);
 	painter.restore();
 }
@@ -150,24 +173,30 @@ void SQLevelDrawer::draw_textures(QPainter &painter) {
 }
 
 void SQLevelDrawer::draw_brush_preview(QPainter &painter) {
-	QRect preview_rect(m_BrushPosition, m_CurrentTexture.size());
+	QRectF preview_rect(m_BrushPosition, m_CurrentTexture.size());
 	painter.drawImage(preview_rect, m_CurrentTexture);
 	// semi-transparent overlay
 	painter.setBrush(QColor(255, 255, 255, 50));
 	painter.drawRect(preview_rect);
+	QPen pen{Qt::green, 2.0 / m_Zoom};
+	if (m_PlacementMode == SnapToGrid) {
+		pen.setStyle(Qt::DashLine);
+	} else {
+		pen.setStyle(Qt::SolidLine);
+	}
 	// border
-	painter.setPen(QPen(Qt::green, 2.0 / m_Zoom));
+	painter.setPen(pen);
 	painter.setBrush(Qt::NoBrush);
 	painter.drawRect(preview_rect);
 }
 
 QPoint SQLevelDrawer::world_to_screen(const QPoint &world_pos) const { return world_pos * m_Zoom + m_PanOffset; }
 
-QPoint SQLevelDrawer::screen_to_world(const QPoint &screen_pos) const { return (screen_pos - m_PanOffset) / m_Zoom; }
+QPointF SQLevelDrawer::screen_to_world(const QPointF &screen_pos) const { return (screen_pos - m_PanOffset) / m_Zoom; }
 
 QRect SQLevelDrawer::world_to_screen(const QRect &world_rect) const { return QRect(world_to_screen(world_rect.topLeft()), world_to_screen(world_rect.bottomRight())); }
 
-QRect SQLevelDrawer::screen_to_world(const QRect &screen_rect) const { return QRect(screen_to_world(screen_rect.topLeft()), screen_to_world(screen_rect.bottomRight())); }
+QRectF SQLevelDrawer::screen_to_world(const QRectF &screen_rect) const { return QRectF(screen_to_world(screen_rect.topLeft()), screen_to_world(screen_rect.bottomRight())); }
 
 void SQLevelDrawer::mousePressEvent(QMouseEvent *event) {
 	if (event->button() == Qt::RightButton) {
@@ -175,17 +204,30 @@ void SQLevelDrawer::mousePressEvent(QMouseEvent *event) {
 		m_LastMousePos = event->pos();
 		setCursor(Qt::ClosedHandCursor);
 	} else if (event->button() == Qt::LeftButton) {
-		QPoint world_pos = screen_to_world(event->pos());
+		QPointF world_pos = screen_to_world(event->pos());
 		if (m_ToolMode == Draw) {
-            if (!m_CurrentTexture.isNull()) {
+			if (!m_CurrentTexture.isNull()) {
+				QPointF final_position = world_pos;
+				if (m_PlacementMode == SnapToGrid) {
+					final_position = QPointF(std::round(world_pos.x() / GRID_SIZE) * GRID_SIZE, std::round(world_pos.y() / GRID_SIZE) * GRID_SIZE);
+				}
 				SLevelTextureReference ref;
 				ref.atlas_meta_path = m_CurrentAtlasMeta;
 				ref.texture_index = m_CurrentTextureIndex;
-				ref.position = QRect(world_pos, m_CurrentTexture.size());
-				m_LevelData->add_texture(ref);
-				m_DrawnPoints.insert(world_pos);
-				emit level_modified();
-				update();
+				ref.position = QRectF(world_pos, m_CurrentTexture.size());
+				bool is_already_drawn = false;
+				for (const auto &point : m_DrawnPoints) {
+					if (point.matches(final_position, m_CurrentTexture.size())) {
+						is_already_drawn = true;
+						break;
+					}
+				}
+				if (!is_already_drawn) {
+					m_LevelData->add_texture(ref);
+					m_DrawnPoints.append({final_position, m_CurrentTexture.size()});
+					emit level_modified();
+					update();
+				}
 			}
 		} else if (m_ToolMode == Erase) {
 			if (m_LevelData) {
@@ -198,28 +240,40 @@ void SQLevelDrawer::mousePressEvent(QMouseEvent *event) {
 }
 
 void SQLevelDrawer::mouseMoveEvent(QMouseEvent *event) {
-	QPoint worldPos = screen_to_world(event->pos());
-	m_BrushPosition = QPoint((worldPos.x() / GRID_SIZE) * GRID_SIZE, (worldPos.y() / GRID_SIZE) * GRID_SIZE);
+	QPointF world_pos = screen_to_world(event->pos());
+	if (m_PlacementMode == SnapToGrid)
+		m_BrushPosition = QPointF((std::round(world_pos.x() / GRID_SIZE)) * GRID_SIZE, (std::round(world_pos.y() / GRID_SIZE)) * GRID_SIZE);
+	else
+		m_BrushPosition = world_pos;
 	if (m_IsPanning) {
 		QPoint delta = event->pos() - m_LastMousePos;
 		m_LastMousePos = event->pos();
 		m_PanOffset += delta;
 		update();
 	} else if (event->buttons() & Qt::LeftButton) {
-		if (m_ToolMode == Draw && !m_DrawnPoints.contains(worldPos)) {
+		if (m_ToolMode == Draw) {
 			if (!m_CurrentTexture.isNull()) {
-				SLevelTextureReference ref;
-				ref.atlas_meta_path = m_CurrentAtlasMeta;
-				ref.texture_index = m_CurrentTextureIndex;
-				ref.position = QRect(m_BrushPosition, m_CurrentTexture.size());
-				m_LevelData->add_texture(ref);
-				m_DrawnPoints.insert(worldPos);
-				emit level_modified();
-				update();
+				bool is_already_drawn = false;
+				for (const auto &point : m_DrawnPoints) {
+					if (point.matches(m_BrushPosition, m_CurrentTexture.size())) {
+						is_already_drawn = true;
+						break;
+					}
+				}
+				if (!is_already_drawn) {
+					SLevelTextureReference ref;
+					ref.atlas_meta_path = m_CurrentAtlasMeta;
+					ref.texture_index = m_CurrentTextureIndex;
+					ref.position = QRectF(m_BrushPosition, m_CurrentTexture.size());
+					m_LevelData->add_texture(ref);
+					m_DrawnPoints.append({m_BrushPosition, m_CurrentTexture.size()});
+					emit level_modified();
+					update();
+				}
 			}
 		} else if (m_ToolMode == Erase) {
 			if (m_LevelData) {
-				m_LevelData->remove_texture(worldPos);
+				m_LevelData->remove_texture(world_pos);
 				emit level_modified();
 				update();
 			}

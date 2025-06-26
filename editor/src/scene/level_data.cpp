@@ -11,7 +11,7 @@ void SLevelData::add_texture(const SLevelTextureReference &ref) {
 	m_Textures.append(ref);
 }
 
-void SLevelData::remove_texture(const QPoint &position) {
+void SLevelData::remove_texture(const QPointF &position) {
 	auto it = std::remove_if(m_Textures.begin(), m_Textures.end(), [&](const SLevelTextureReference &ref) { return ref.position.contains(position); });
 	m_Textures.erase(it, m_Textures.end());
 }
