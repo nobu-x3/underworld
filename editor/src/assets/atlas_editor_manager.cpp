@@ -239,7 +239,7 @@ void SEditorAtlasManager::init(SQFileSystemModel *model) {
 	if (model->is_loaded())
 		init_impl(model);
 	else
-		connect(model, &SQFileSystemModel::loading_finished, [=]() { init_impl(model); });
+		connect(model, &SQFileSystemModel::loading_finished, this, [=]() { init_impl(model); });
 }
 
 void SEditorAtlasManager::init_impl(SQFileSystemModel *model) {
