@@ -17,6 +17,8 @@ EAssetType get_assetpath_from_path(const QString &path) {
 		return EAssetType::Atlas;
 	if (path.endsWith(".spv"))
 		return EAssetType::Shader;
+	if (path.endsWith(".scene"))
+		return EAssetType::Scene;
 	return EAssetType::Unknown;
 }
 
@@ -43,6 +45,8 @@ QImage create_thumbnail(const QString &path, EAssetType &type, QFileInfo &fi) {
 }
 
 void create_default_meta_for_type(EAssetType type, const QString &meta_full_path) {
+	if (type == EAssetType::Scene)
+		return;
 	QFile meta_file{meta_full_path};
 	meta_file.open(QFile::OpenModeFlag::ReadWrite);
 	switch (type) {
@@ -54,6 +58,8 @@ void create_default_meta_for_type(EAssetType type, const QString &meta_full_path
 		break;
 	case EAssetType::Shader:
 		meta_file.write("{\"deps\":[]}");
+		break;
+	default:
 		break;
 	}
 	meta_file.close();
@@ -149,8 +155,8 @@ void SQFileSystemModel::init_model(QStringView project_path) {
 		QImage thumbnail = create_thumbnail(path, type, fi);
 		m_Thumbnails.append(QPixmap::fromImage(thumbnail));
 	}
-    m_IsLoadingFinished = true;
-    emit loading_finished();
+	m_IsLoadingFinished = true;
+	emit loading_finished();
 }
 
 void SQFileSystemModel::init_model_async(QStringView project_path) {
@@ -221,6 +227,10 @@ QVariant get_type_variant(EAssetType type) {
 		return "Texture";
 	case EAssetType::Atlas:
 		return "Atlas";
+	case EAssetType::Scene:
+		return "Scene";
+	case EAssetType::Shader:
+		return "Shader";
 	default:
 		return "Unknown";
 	}

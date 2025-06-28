@@ -4,7 +4,7 @@
 
 class QDoubleSpinBox;
 class QHBoxLayout;
-class SLevelData;
+class SSceneData;
 class QToolBar;
 
 class SQLevelDrawer : public QWidget {
@@ -15,7 +15,7 @@ class SQLevelDrawer : public QWidget {
 	explicit SQLevelDrawer(QWidget *parent = nullptr);
 	~SQLevelDrawer();
 
-	void set_level_data(SLevelData *data);
+	void set_level_data(SSceneData *data);
 	void set_current_texture(const QString &atlas_meta_path, int texture_index);
 	void set_placement_mode(EPlacementMode mode);
 	inline EPlacementMode placementMode() const { return m_PlacementMode; }
@@ -62,7 +62,7 @@ class SQLevelDrawer : public QWidget {
 	// UI
 	QToolBar *m_ToolBar;
 	QActionGroup *m_ToolActions;
-	SLevelData *m_LevelData = nullptr;
+	SSceneData *m_LevelData = nullptr;
 	QImage m_CurrentTexture;
 	QString m_CurrentAtlasMeta;
 	int m_CurrentTextureIndex = -1;
@@ -73,7 +73,7 @@ class SQLevelDrawer : public QWidget {
 	QPoint m_LastMousePos;
 	EToolMode m_ToolMode = Pan;
 	EPlacementMode m_PlacementMode = FreePlacement;
-	
+
 	// Drawing state
 	QPointF m_BrushPosition;
 	QVector<DrawnPoint> m_DrawnPoints;

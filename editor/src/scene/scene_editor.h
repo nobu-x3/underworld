@@ -10,6 +10,7 @@ class QComboBox;
 class SAtlas;
 class QImage;
 class QDockWidget;
+class SSceneData;
 
 class SQSceneEditor : public QWidget {
 	Q_OBJECT
@@ -20,6 +21,7 @@ class SQSceneEditor : public QWidget {
   private slots:
 	void on_current_scene_changed(int ind);
 	void on_new_scene_requested();
+	void on_scene_save_requested();
 	void on_brush_changed(SAtlas *atlas, int index);
 
   private:
@@ -29,6 +31,7 @@ class SQSceneEditor : public QWidget {
 	QComboBox *m_SceneSelector;
 	QAction *m_NewSceneAction;
 	QAction *m_EditSceneAtlases;
-	SAtlas *m_CurrentAtlas;
+	QAction *m_SaveSceneAction;
+	SSceneData *m_CurrentScene;
 	QImage *m_CurrentImage;
 };

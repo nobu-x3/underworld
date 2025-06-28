@@ -9,7 +9,8 @@ enum TYPE {
 	Texture = 1 << 0,
 	Atlas = 1 << 1,
 	Shader = 1 << 2,
-	All = Texture | Atlas | Shader,
+	Scene = 1 << 3,
+	All = Texture | Atlas | Shader | Scene,
 };
 }
 

@@ -1,7 +1,6 @@
 #include "scene_editor_manager.h"
 #include "../assets/file_system_model.h"
 #include "../editor_file_system.h"
-#include "level_data.h"
 #include <logger.h>
 
 static SSceneEditorManager mgr{};
@@ -24,12 +23,12 @@ void SSceneEditorManager::change_atlases(const QString &level_full_path, const Q
 		SFERROR("Trying to change atlases in level that is not in cache, path: %s", level_full_path.toUtf8().data());
 		return;
 	}
-	SLevelData &level_data = m_LevelCache[level_full_path];
+	SSceneData &level_data = m_LevelCache[level_full_path];
 	QSet<QString> current_atlas_metas{};
 	for (auto &&ref : level_data.textures()) {
 		current_atlas_metas.insert(ref.atlas_meta_path);
 	}
-	QVector<SLevelTextureReference> textures_to_remove{};
+	QVector<SSceneTextureReference> textures_to_remove{};
 	for (auto &&atlas_path : atlas_full_paths) {
 		QString atlas_meta_full_path = QString("%1.meta").arg(atlas_path);
 		QString atlas_meta_rel_path = get_base_path_from_abs(atlas_meta_full_path);
@@ -46,14 +45,15 @@ void SSceneEditorManager::change_atlases(const QString &level_full_path, const Q
 	}
 }
 
-SLevelData *SSceneEditorManager::create_new_empty_level(const QString &level_full_path) {
-	SLevelData level_data{};
+SSceneData *SSceneEditorManager::create_new_empty_scene(const QString &level_full_path) {
+	SSceneData level_data{};
 	level_data.save(level_full_path);
 	m_LevelCache[level_full_path] = std::move(level_data);
+	m_Model->import_asset(level_full_path);
 	return &m_LevelCache[level_full_path];
 }
 
-SLevelData *SSceneEditorManager::get_level(const QString &level_full_path) {
+SSceneData *SSceneEditorManager::get_scene(const QString &level_full_path) {
 	if (!m_LevelCache.contains(level_full_path))
 		return nullptr;
 	return &m_LevelCache[level_full_path];
@@ -72,7 +72,7 @@ void SSceneEditorManager::create_level_cache() {
 			continue;
 		}
 		EAssetType asset_type = type_index.data(SQFileSystemModel::RawDataRole).value<EAssetType>();
-		if (asset_type != EAssetType::Atlas)
+		if (asset_type != EAssetType::Scene)
 			continue;
 		QModelIndex full_path_index = m_Model->index(i, EFileModelField::PATH);
 		if (!full_path_index.isValid()) {
@@ -84,7 +84,7 @@ void SSceneEditorManager::create_level_cache() {
 			SFERROR("SSceneEditorManager::create_level_cache - corrupted model - empty atlas path.");
 			continue;
 		}
-		std::optional<SLevelData> level_data = SLevelData::load_from_path(full_path);
+		std::optional<SSceneData> level_data = SSceneData::load_from_path(full_path);
 		if (!level_data) {
 			SFERROR("SSceneEditorManager::create_level_cache - failed to load level at path %s.", full_path.toUtf8().data());
 			continue;

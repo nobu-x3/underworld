@@ -10,7 +10,7 @@ enum class EAssetType {
 	Texture,
 	Atlas,
 	Shader,
-    Level,
+    Scene,
 };
 
 namespace EFileModelField {

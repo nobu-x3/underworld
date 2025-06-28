@@ -5,29 +5,29 @@
 #include <QFile>
 #include <logger.h>
 
-void SLevelData::add_texture(const SLevelTextureReference &ref) {
-	auto it = std::remove_if(m_Textures.begin(), m_Textures.end(), [&](const SLevelTextureReference &existing) { return existing.position.intersects(ref.position); });
+void SSceneData::add_texture(const SSceneTextureReference &ref) {
+	auto it = std::remove_if(m_Textures.begin(), m_Textures.end(), [&](const SSceneTextureReference &existing) { return existing.position.intersects(ref.position); });
 	m_Textures.erase(it, m_Textures.end());
 	m_Textures.append(ref);
 }
 
-void SLevelData::remove_texture(const QPointF &position) {
-	auto it = std::remove_if(m_Textures.begin(), m_Textures.end(), [&](const SLevelTextureReference &ref) { return ref.position.contains(position); });
+void SSceneData::remove_texture(const QPointF &position) {
+	auto it = std::remove_if(m_Textures.begin(), m_Textures.end(), [&](const SSceneTextureReference &ref) { return ref.position.contains(position); });
 	m_Textures.erase(it, m_Textures.end());
 }
 
-void SLevelData::remove_texture(const SLevelTextureReference &ref_to_remove) {
-	auto it = std::remove_if(m_Textures.begin(), m_Textures.end(), [&](const SLevelTextureReference &ref) {
+void SSceneData::remove_texture(const SSceneTextureReference &ref_to_remove) {
+	auto it = std::remove_if(m_Textures.begin(), m_Textures.end(), [&](const SSceneTextureReference &ref) {
 		return ref.position == ref_to_remove.position && ref.texture_index == ref_to_remove.texture_index && ref.atlas_meta_path == ref_to_remove.atlas_meta_path;
 	});
 	m_Textures.erase(it, m_Textures.end());
 }
 
-void SLevelData::clear() { m_Textures.clear(); }
+void SSceneData::clear() { m_Textures.clear(); }
 
-const QVector<SLevelTextureReference> &SLevelData::textures() const { return m_Textures; }
+const QVector<SSceneTextureReference> &SSceneData::textures() const { return m_Textures; }
 
-bool SLevelData::save(const QString &file_path) {
+bool SSceneData::save(const QString &file_path) {
 	QFile file(file_path);
 	if (!file.open(QIODevice::WriteOnly)) {
 		qWarning() << "Could not open level file for writing:" << file_path;
@@ -47,14 +47,14 @@ bool SLevelData::save(const QString &file_path) {
 	return true;
 }
 
-std::optional<SLevelData> load_from_path(const QString &file_path) {
-	SLevelData data{};
+std::optional<SSceneData> SSceneData::load_from_path(const QString &file_path) {
+	SSceneData data{};
 	if (!data.load(file_path))
 		return std::nullopt;
 	return data;
 }
 
-bool SLevelData::load(const QString &file_path) {
+bool SSceneData::load(const QString &file_path) {
 	QFile file(file_path);
 	if (!file.open(QIODevice::ReadOnly)) {
 		SFWARN("Could not open level file: %s", file_path.data());
@@ -78,12 +78,13 @@ bool SLevelData::load(const QString &file_path) {
 	quint32 texture_count;
 	in >> texture_count;
 	for (quint32 i = 0; i < texture_count; i++) {
-		SLevelTextureReference ref;
+		SSceneTextureReference ref;
 		in >> ref.atlas_meta_path;
 		in >> ref.texture_index;
 		in >> ref.position;
 		m_Textures.append(ref);
 	}
 	file.close();
+    m_FullPath = file_path;
 	return true;
 }

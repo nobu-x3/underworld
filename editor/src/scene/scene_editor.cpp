@@ -2,9 +2,13 @@
 #include "../assets/asset_filter_proxy.h"
 #include "../assets/atlas_editor_manager.h"
 #include "../assets/file_system_model.h"
+#include "../editor_file_system.h"
 #include "atlas_brush_picker.h"
 #include "level_drawer.h"
+#include "scene_editor_manager.h"
 #include <QComboBox>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QHBoxLayout>
 #include <QImage>
 #include <QToolBar>
@@ -13,10 +17,11 @@
 SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent)
 	: QWidget(parent), m_LevelDrawer(new SQLevelDrawer(this)), m_AtlasBrushPicker(new SQAtlasBrushPicker(model, this)) {
 	m_Model = new SQAssetFilterProxyModel(model, this);
-	m_Model->set_asset_filter_type(EAssetFilterType::Atlas);
+	m_Model->set_asset_filter_type(EAssetFilterType::Scene);
 	m_SceneSelector = new QComboBox(this);
 	m_EditSceneAtlases = new QAction("Edit Atlases");
 	m_NewSceneAction = new QAction("New Scene");
+	m_SaveSceneAction = new QAction("Save Scene");
 	auto &&setup_models = [=] {
 		connect(m_SceneSelector, &QComboBox::currentIndexChanged, this, &SQSceneEditor::on_current_scene_changed);
 		m_SceneSelector->setModel(m_Model);
@@ -32,6 +37,7 @@ SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent)
 	tool_bar->addWidget(m_SceneSelector);
 	tool_bar->addAction(m_EditSceneAtlases);
 	tool_bar->addAction(m_NewSceneAction);
+	tool_bar->addAction(m_SaveSceneAction);
 	QVBoxLayout *main_layout = new QVBoxLayout;
 	QVBoxLayout *brush_editor_layout = new QVBoxLayout;
 	brush_editor_layout->setContentsMargins(0, 0, 0, 0); // Remove margins
@@ -51,11 +57,22 @@ SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent)
 	main_layout->setSpacing(0);					 // Remove spacing
 	setLayout(main_layout);
 	connect(m_AtlasBrushPicker, &SQAtlasBrushPicker::brush_changed, this, &SQSceneEditor::on_brush_changed);
+	connect(m_SaveSceneAction, &QAction::triggered, this, &SQSceneEditor::on_scene_save_requested);
 }
 
 SQSceneEditor::~SQSceneEditor() {}
 
-void SQSceneEditor::on_current_scene_changed(int index) { }
+void SQSceneEditor::on_current_scene_changed(int index) {
+	QModelIndex full_path_index = m_Model->index(index, EFileModelField::PATH);
+	QString full_path = full_path_index.data().toString();
+	m_CurrentScene = SSceneEditorManager::instance().get_scene(full_path);
+	m_LevelDrawer->set_level_data(m_CurrentScene);
+}
+
+void SQSceneEditor::on_scene_save_requested() {
+	if (m_CurrentScene)
+		m_CurrentScene->save(m_CurrentScene->get_full_path());
+}
 
 void SQSceneEditor::on_brush_changed(SAtlas *atlas, int index) {
 	if (!atlas)
@@ -63,4 +80,10 @@ void SQSceneEditor::on_brush_changed(SAtlas *atlas, int index) {
 	m_LevelDrawer->set_current_texture(atlas->meta.full_path, index);
 }
 
-void SQSceneEditor::on_new_scene_requested() {}
+void SQSceneEditor::on_new_scene_requested() {
+	QString path = QFileDialog::getSaveFileName(this, "Create scene", get_project_full_path());
+	if (path.isEmpty())
+		return;
+	QFileInfo fi{path};
+	m_CurrentScene = SSceneEditorManager::instance().create_new_empty_scene(fi.absoluteFilePath());
+}

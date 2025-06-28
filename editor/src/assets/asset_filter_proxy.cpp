@@ -26,6 +26,8 @@ bool SQAssetFilterProxyModel::filterAcceptsRow(int source_row, const QModelIndex
 		return (m_CurrentAssetTypeFilter & EAssetFilterType::Atlas);
 	case EAssetType::Shader:
 		return (m_CurrentAssetTypeFilter & EAssetFilterType::Shader);
+	case EAssetType::Scene:
+		return (m_CurrentAssetTypeFilter & EAssetFilterType::Scene);
 	default:
 		return false;
 	}

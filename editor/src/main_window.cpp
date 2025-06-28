@@ -5,6 +5,7 @@
 #include "atlas_editor_dock.h"
 #include "editor_file_system.h"
 #include "level_dock.h"
+#include "scene/scene_editor_manager.h"
 #include "scene_editor_dock.h"
 #include <QMenu>
 #include <QMenuBar>
@@ -27,6 +28,7 @@ SQMainWindow::SQMainWindow(QWidget *parent, Qt::WindowFlags flags) : QMainWindow
 	m_FSModel = new SQFileSystemModel(this);
 	m_FSModel->init_model(get_project_full_path());
 	SEditorAtlasManager::instance().init(m_FSModel);
+	SSceneEditorManager::instance().init(m_FSModel);
 	init_docks();
 	create_menus();
 	read_settings();

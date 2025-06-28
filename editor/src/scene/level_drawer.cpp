@@ -89,7 +89,7 @@ void SQLevelDrawer::setup_ui() {
 	grid_toggle->setShortcut({"Ctrl+G"});
 }
 
-void SQLevelDrawer::set_level_data(SLevelData *data) {
+void SQLevelDrawer::set_level_data(SSceneData *data) {
 	m_LevelData = data;
 	update();
 }
@@ -162,7 +162,7 @@ void SQLevelDrawer::draw_grid(QPainter &painter) {
 void SQLevelDrawer::draw_textures(QPainter &painter) {
 	if (!m_LevelData)
 		return;
-	for (const SLevelTextureReference &ref : m_LevelData->textures()) {
+	for (const SSceneTextureReference &ref : m_LevelData->textures()) {
 		SAtlas *atlas = SEditorAtlasManager::instance().get_atlas(ref.atlas_meta_path);
 		if (!atlas || ref.texture_index < 0 || ref.texture_index >= atlas->images.size()) {
 			continue;
@@ -211,7 +211,7 @@ void SQLevelDrawer::mousePressEvent(QMouseEvent *event) {
 				if (m_PlacementMode == SnapToGrid) {
 					final_position = QPointF(std::round(world_pos.x() / GRID_SIZE) * GRID_SIZE, std::round(world_pos.y() / GRID_SIZE) * GRID_SIZE);
 				}
-				SLevelTextureReference ref;
+				SSceneTextureReference ref;
 				ref.atlas_meta_path = m_CurrentAtlasMeta;
 				ref.texture_index = m_CurrentTextureIndex;
 				ref.position = QRectF(world_pos, m_CurrentTexture.size());
@@ -261,7 +261,7 @@ void SQLevelDrawer::mouseMoveEvent(QMouseEvent *event) {
 					}
 				}
 				if (!is_already_drawn) {
-					SLevelTextureReference ref;
+					SSceneTextureReference ref;
 					ref.atlas_meta_path = m_CurrentAtlasMeta;
 					ref.texture_index = m_CurrentTextureIndex;
 					ref.position = QRectF(m_BrushPosition, m_CurrentTexture.size());

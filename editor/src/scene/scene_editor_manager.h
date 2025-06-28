@@ -12,8 +12,8 @@ class SSceneEditorManager : public QObject {
 	static SSceneEditorManager &instance();
 	void init(SQFileSystemModel *model);
 	void change_atlases(const QString &level_full_path, const QStringList &atlas_full_paths);
-	SLevelData *create_new_empty_level(const QString &level_full_path);
-	SLevelData *get_level(const QString &level_full_path);
+	SSceneData *create_new_empty_scene(const QString &level_full_path);
+	SSceneData *get_scene(const QString &level_full_path);
 
   private:
 	void init_impl(SQFileSystemModel *model);
@@ -21,5 +21,5 @@ class SSceneEditorManager : public QObject {
 
   private:
 	SQFileSystemModel *m_Model;
-	QMap<QString, SLevelData> m_LevelCache;
+	QMap<QString, SSceneData> m_LevelCache;
 };
