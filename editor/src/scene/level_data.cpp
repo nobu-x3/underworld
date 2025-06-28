@@ -16,6 +16,13 @@ void SLevelData::remove_texture(const QPointF &position) {
 	m_Textures.erase(it, m_Textures.end());
 }
 
+void SLevelData::remove_texture(const SLevelTextureReference &ref_to_remove) {
+	auto it = std::remove_if(m_Textures.begin(), m_Textures.end(), [&](const SLevelTextureReference &ref) {
+		return ref.position == ref_to_remove.position && ref.texture_index == ref_to_remove.texture_index && ref.atlas_meta_path == ref_to_remove.atlas_meta_path;
+	});
+	m_Textures.erase(it, m_Textures.end());
+}
+
 void SLevelData::clear() { m_Textures.clear(); }
 
 const QVector<SLevelTextureReference> &SLevelData::textures() const { return m_Textures; }
@@ -38,6 +45,13 @@ bool SLevelData::save(const QString &file_path) {
 	}
 	file.close();
 	return true;
+}
+
+std::optional<SLevelData> load_from_path(const QString &file_path) {
+	SLevelData data{};
+	if (!data.load(file_path))
+		return std::nullopt;
+	return data;
 }
 
 bool SLevelData::load(const QString &file_path) {

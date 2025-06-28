@@ -1,0 +1,94 @@
+#include "scene_editor_manager.h"
+#include "../assets/file_system_model.h"
+#include "../editor_file_system.h"
+#include "level_data.h"
+#include <logger.h>
+
+static SSceneEditorManager mgr{};
+
+SSceneEditorManager &SSceneEditorManager::instance() { return mgr; }
+
+SSceneEditorManager::SSceneEditorManager() {}
+
+SSceneEditorManager::~SSceneEditorManager() {}
+
+void SSceneEditorManager::init(SQFileSystemModel *model) {
+	if (model->is_loaded())
+		init_impl(model);
+	else
+		connect(model, &SQFileSystemModel::loading_finished, this, [=]() { init_impl(model); });
+}
+
+void SSceneEditorManager::change_atlases(const QString &level_full_path, const QStringList &atlas_full_paths) {
+	if (!m_LevelCache.contains(level_full_path)) {
+		SFERROR("Trying to change atlases in level that is not in cache, path: %s", level_full_path.toUtf8().data());
+		return;
+	}
+	SLevelData &level_data = m_LevelCache[level_full_path];
+	QSet<QString> current_atlas_metas{};
+	for (auto &&ref : level_data.textures()) {
+		current_atlas_metas.insert(ref.atlas_meta_path);
+	}
+	QVector<SLevelTextureReference> textures_to_remove{};
+	for (auto &&atlas_path : atlas_full_paths) {
+		QString atlas_meta_full_path = QString("%1.meta").arg(atlas_path);
+		QString atlas_meta_rel_path = get_base_path_from_abs(atlas_meta_full_path);
+		if (!current_atlas_metas.contains(atlas_meta_rel_path)) {
+			for (auto &&texture_ref : level_data.textures()) {
+				if (texture_ref.atlas_meta_path == atlas_meta_full_path) {
+					textures_to_remove.push_back(texture_ref);
+				}
+			}
+		}
+	}
+	for (auto &&text_ref : textures_to_remove) {
+		level_data.remove_texture(text_ref);
+	}
+}
+
+SLevelData *SSceneEditorManager::create_new_empty_level(const QString &level_full_path) {
+	SLevelData level_data{};
+	level_data.save(level_full_path);
+	m_LevelCache[level_full_path] = std::move(level_data);
+	return &m_LevelCache[level_full_path];
+}
+
+SLevelData *SSceneEditorManager::get_level(const QString &level_full_path) {
+	if (!m_LevelCache.contains(level_full_path))
+		return nullptr;
+	return &m_LevelCache[level_full_path];
+}
+
+void SSceneEditorManager::init_impl(SQFileSystemModel *model) {
+	m_Model = model;
+	create_level_cache();
+}
+
+void SSceneEditorManager::create_level_cache() {
+	for (int i = 0; i < m_Model->rowCount(); ++i) {
+		QModelIndex type_index = m_Model->index(i, EFileModelField::TYPE);
+		if (!type_index.isValid()) {
+			SFERROR("SSceneEditorManager::create_level_cache - there was an error with the model while getting asset type.");
+			continue;
+		}
+		EAssetType asset_type = type_index.data(SQFileSystemModel::RawDataRole).value<EAssetType>();
+		if (asset_type != EAssetType::Atlas)
+			continue;
+		QModelIndex full_path_index = m_Model->index(i, EFileModelField::PATH);
+		if (!full_path_index.isValid()) {
+			SFERROR("SSceneEditorManager::create_level_cache - there was an error with the model while getting atlas' full path.");
+			continue;
+		}
+		QString full_path = full_path_index.data().toString();
+		if (full_path.isEmpty()) {
+			SFERROR("SSceneEditorManager::create_level_cache - corrupted model - empty atlas path.");
+			continue;
+		}
+		std::optional<SLevelData> level_data = SLevelData::load_from_path(full_path);
+		if (!level_data) {
+			SFERROR("SSceneEditorManager::create_level_cache - failed to load level at path %s.", full_path.toUtf8().data());
+			continue;
+		}
+		m_LevelCache[full_path] = std::move(*level_data);
+	}
+}
