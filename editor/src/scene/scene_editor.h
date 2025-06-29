@@ -11,6 +11,7 @@ class SAtlas;
 class QImage;
 class QDockWidget;
 class SSceneData;
+class SQSceneLayerWidget;
 
 class SQSceneEditor : public QWidget {
 	Q_OBJECT
@@ -28,6 +29,7 @@ class SQSceneEditor : public QWidget {
   private:
 	SQSceneDrawer *m_SceneDrawer;
 	SQAtlasBrushPicker *m_AtlasBrushPicker;
+    SQSceneLayerWidget* m_SceneLayerWidget;
 	SQAssetFilterProxyModel *m_Model;
 	QComboBox *m_SceneSelector;
 	QAction *m_NewSceneAction;

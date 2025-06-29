@@ -14,6 +14,9 @@ class SEditorSceneManager : public QObject {
 	void change_atlases(const QString &scene_full_path, const QStringList &atlas_full_paths);
 	SSceneData *create_new_empty_scene(const QString &scene_full_path);
 	SSceneData *get_scene(const QString &scene_full_path);
+	int add_layer(const QString &scene_full_path, const QString &atlas_full_path);
+	bool remove_layer(const QString &scene_full_path, int index);
+	bool move_layer(const QString &scene_full_path, int from_index, int to_index);
 
   private:
 	void init_impl(SQFileSystemModel *model);

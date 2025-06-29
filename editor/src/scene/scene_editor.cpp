@@ -7,6 +7,7 @@
 #include "atlas_brush_picker.h"
 #include "scene_drawer.h"
 #include "scene_editor_manager.h"
+#include "scene_layer_editor.h"
 #include <QComboBox>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -16,7 +17,7 @@
 #include <QVBoxLayout>
 
 SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent)
-	: QWidget(parent), m_SceneDrawer(new SQSceneDrawer(this)), m_AtlasBrushPicker(new SQAtlasBrushPicker(model, this)) {
+	: QWidget(parent), m_SceneDrawer(new SQSceneDrawer(this)), m_AtlasBrushPicker(new SQAtlasBrushPicker(model, this)), m_SceneLayerWidget(new SQSceneLayerWidget(this)) {
 	m_Model = new SQAssetFilterProxyModel(model, this);
 	m_Model->set_asset_filter_type(EAssetFilterType::Scene);
 	m_SceneSelector = new QComboBox(this);
@@ -54,6 +55,7 @@ SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent)
 	main_layout->addWidget(tool_bar);
 	main_layout->addWidget(m_SceneDrawer);
 	main_layout->addLayout(brush_editor_layout);
+    main_layout->addWidget(m_SceneLayerWidget);
 	main_layout->setContentsMargins(0, 0, 0, 0); // Remove margins
 	main_layout->setSpacing(0);					 // Remove spacing
 	setLayout(main_layout);

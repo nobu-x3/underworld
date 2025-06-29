@@ -12,29 +12,33 @@ struct SSceneTextureReference {
 	QRectF position;   // Position and size in the level
 };
 
+struct SLayerData {
+	QString atlas_meta_full_path;
+	QVector<SSceneTextureReference> texture_references;
+};
+
 class SSceneData {
   public:
-	void add_texture(const SSceneTextureReference &ref);
-	void remove_texture(const QPointF &position);
-	void remove_texture(const SSceneTextureReference &ref);
-	void add_atlas(const QString &atlas_meta_full_path);
-    // This DOES NOT remove the dependant texture references!!!
-	void remove_atlas(const QString &atlas_meta_full_path);
-	void clear_atlases();
-
+	void add_texture(int layer_index, const SSceneTextureReference &ref);
+	void remove_texture(int layer_index, const QPointF &position);
+	void remove_texture(int layer_index, const SSceneTextureReference &ref);
+	void add_layer(const QString &atlas_meta_full_path);
+	// This DOES NOT remove the dependant texture references!!!
+	void remove_layer(const QString &atlas_meta_full_path);
+	bool remove_layer(int layer_index);
+	bool move_layer(int from_index, int to_index);
+	void clear_layers();
 	void clear();
-
-	const QVector<SSceneTextureReference> &textures() const;
+	const QVector<SSceneTextureReference> &textures(int layer_index) const;
+	inline const QVector<SLayerData> &layers() const { return m_Layers; }
 	bool save(const QString &file_path);
 	bool load(const QString &file_path);
 	static std::optional<SSceneData> load_from_path(const QString &file_path);
 
 	inline const QString &full_path() const { return m_FullPath; }
-	inline const QVector<QString> &atlas_meta_paths() const { return m_AtlasMetaFullPaths; }
-
+	QStringList atlas_meta_paths() const;
 
   private:
-	QVector<SSceneTextureReference> m_Textures{};
-	QVector<QString> m_AtlasMetaFullPaths{};
+	QVector<SLayerData> m_Layers{};
 	QString m_FullPath;
 };

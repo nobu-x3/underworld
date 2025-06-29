@@ -162,7 +162,9 @@ void SQSceneDrawer::draw_grid(QPainter &painter) {
 void SQSceneDrawer::draw_textures(QPainter &painter) {
 	if (!m_SceneData)
 		return;
-	for (const SSceneTextureReference &ref : m_SceneData->textures()) {
+    if(!m_SceneData->layers().size())
+        return;
+	for (const SSceneTextureReference &ref : m_SceneData->textures(m_CurrentLayerIndex)) {
 		SAtlas *atlas = SEditorAtlasManager::instance().get_atlas(ref.atlas_meta_path);
 		if (!atlas || ref.texture_index < 0 || ref.texture_index >= atlas->images.size()) {
 			continue;
@@ -223,7 +225,7 @@ void SQSceneDrawer::mousePressEvent(QMouseEvent *event) {
 					}
 				}
 				if (!is_already_drawn) {
-					m_SceneData->add_texture(ref);
+					m_SceneData->add_texture(m_CurrentLayerIndex, ref);
 					m_DrawnPoints.append({final_position, m_CurrentTexture.size()});
 					emit scene_modified();
 					update();
@@ -231,7 +233,7 @@ void SQSceneDrawer::mousePressEvent(QMouseEvent *event) {
 			}
 		} else if (m_ToolMode == Erase) {
 			if (m_SceneData) {
-				m_SceneData->remove_texture(world_pos);
+				m_SceneData->remove_texture(m_CurrentLayerIndex, world_pos);
 				emit scene_modified();
 				update();
 			}
@@ -265,7 +267,7 @@ void SQSceneDrawer::mouseMoveEvent(QMouseEvent *event) {
 					ref.atlas_meta_path = m_CurrentAtlasMeta;
 					ref.texture_index = m_CurrentTextureIndex;
 					ref.position = QRectF(m_BrushPosition, m_CurrentTexture.size());
-					m_SceneData->add_texture(ref);
+					m_SceneData->add_texture(m_CurrentLayerIndex, ref);
 					m_DrawnPoints.append({m_BrushPosition, m_CurrentTexture.size()});
 					emit scene_modified();
 					update();
@@ -273,7 +275,7 @@ void SQSceneDrawer::mouseMoveEvent(QMouseEvent *event) {
 			}
 		} else if (m_ToolMode == Erase) {
 			if (m_SceneData) {
-				m_SceneData->remove_texture(world_pos);
+				m_SceneData->remove_texture(m_CurrentLayerIndex, world_pos);
 				emit scene_modified();
 				update();
 			}

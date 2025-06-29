@@ -66,6 +66,7 @@ class SQSceneDrawer : public QWidget {
 	QImage m_CurrentTexture;
 	QString m_CurrentAtlasMeta;
 	int m_CurrentTextureIndex = -1;
+    int m_CurrentLayerIndex = 0;
 
 	// View state
 	QPoint m_PanOffset;
