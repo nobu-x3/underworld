@@ -37,6 +37,7 @@ qt_wrap_cpp(MOC_SOURCES
     src/scene/scene_drawer.h
     src/scene/scene_data.h
     src/scene/scene_editor_manager.h
+    src/scene/scene_layer_editor.h
 )
 
 add_executable(${EDITOR_EXECUTABLE_NAME}
@@ -61,6 +62,7 @@ add_executable(${EDITOR_EXECUTABLE_NAME}
     src/scene/scene_drawer.cpp
     src/scene/scene_data.cpp
     src/scene/scene_editor_manager.cpp
+    src/scene/scene_layer_editor.cpp
 
     ${MOC_SOURCES}
     ${UI_HEADERS}
