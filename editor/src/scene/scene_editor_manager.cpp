@@ -20,7 +20,7 @@ void SEditorSceneManager::init(SQFileSystemModel *model) {
 
 void SEditorSceneManager::change_atlases(const QString &scene_full_path, const QStringList &atlas_full_paths) {
 	if (!m_SceneCache.contains(scene_full_path)) {
-		SFERROR("Trying to change atlases in scene that is not in cache, path: %s", scene_full_path.toUtf8().data());
+		SFERROR("Trying to change atlases in scene that is not in cache, path: %s", scene_full_path.toLocal8Bit().data());
 		return;
 	}
 	SSceneData &scene_data = m_SceneCache[scene_full_path];
@@ -97,7 +97,7 @@ void SEditorSceneManager::create_scene_cache() {
 		}
 		std::optional<SSceneData> scene_data = SSceneData::load_from_path(full_path);
 		if (!scene_data) {
-			SFERROR("SSceneEditorManager::create_scene_cache - failed to load scene at path %s.", full_path.toUtf8().data());
+			SFERROR("SSceneEditorManager::create_scene_cache - failed to load scene at path %s.", full_path.toLocal8Bit().data());
 			continue;
 		}
 		m_SceneCache[full_path] = std::move(*scene_data);

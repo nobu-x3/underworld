@@ -49,10 +49,14 @@ bool SSceneData::save(const QString &file_path) {
 	out << static_cast<quint32>(m_AtlasMetaFullPaths.size());
 	for (const auto &full_path : m_AtlasMetaFullPaths) {
 		QString meta_base_path = get_base_path_from_abs(full_path);
-		out << meta_base_path;
+		quint16 len = static_cast<quint16>(meta_base_path.size());
+		out << len;
+		QByteArray buffer{len, Qt::Uninitialized};
+		buffer.setRawData(meta_base_path.toLocal8Bit().data(), len);
+        out.writeRawData(buffer.data(), len);
 	}
 	file.close();
-    m_FullPath = file_path;
+	m_FullPath = file_path;
 	return true;
 }
 
@@ -96,8 +100,13 @@ bool SSceneData::load(const QString &file_path) {
 	quint32 atlas_count;
 	in >> atlas_count;
 	for (quint32 i = 0; i < atlas_count; ++i) {
-		QString meta_base_path;
-		in >> meta_base_path;
+		quint16 len;
+		in >> len;
+        qDebug() << len;
+		QByteArray buffer{len, Qt::Uninitialized};
+		in.readRawData(buffer.data(), len);
+		QString meta_base_path{buffer};
+        qDebug() << meta_base_path;
 		QString meta_full_path = get_abs_path_from_base(meta_base_path);
 		m_AtlasMetaFullPaths.push_back(meta_full_path);
 	}
