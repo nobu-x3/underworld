@@ -34,8 +34,8 @@ qt_wrap_cpp(MOC_SOURCES
     src/widgets/image_viewer.h
     src/scene/scene_editor.h
     src/scene/atlas_brush_picker.h
-    src/scene/level_drawer.h
-    src/scene/level_data.h
+    src/scene/scene_drawer.h
+    src/scene/scene_data.h
     src/scene/scene_editor_manager.h
 )
 
@@ -58,8 +58,8 @@ add_executable(${EDITOR_EXECUTABLE_NAME}
     src/widgets/image_viewer.cpp
     src/scene/scene_editor.cpp
     src/scene/atlas_brush_picker.cpp
-    src/scene/level_drawer.cpp
-    src/scene/level_data.cpp
+    src/scene/scene_drawer.cpp
+    src/scene/scene_data.cpp
     src/scene/scene_editor_manager.cpp
 
     ${MOC_SOURCES}

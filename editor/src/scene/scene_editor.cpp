@@ -5,7 +5,7 @@
 #include "../assets/file_system_model.h"
 #include "../editor_file_system.h"
 #include "atlas_brush_picker.h"
-#include "level_drawer.h"
+#include "scene_drawer.h"
 #include "scene_editor_manager.h"
 #include <QComboBox>
 #include <QFileDialog>
@@ -16,7 +16,7 @@
 #include <QVBoxLayout>
 
 SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent)
-	: QWidget(parent), m_LevelDrawer(new SQLevelDrawer(this)), m_AtlasBrushPicker(new SQAtlasBrushPicker(model, this)) {
+	: QWidget(parent), m_SceneDrawer(new SQSceneDrawer(this)), m_AtlasBrushPicker(new SQAtlasBrushPicker(model, this)) {
 	m_Model = new SQAssetFilterProxyModel(model, this);
 	m_Model->set_asset_filter_type(EAssetFilterType::Scene);
 	m_SceneSelector = new QComboBox(this);
@@ -52,7 +52,7 @@ SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent)
 	brush_editor_layout->addWidget(brush_toolbar);
 	brush_editor_layout->addWidget(m_AtlasBrushPicker);
 	main_layout->addWidget(tool_bar);
-	main_layout->addWidget(m_LevelDrawer);
+	main_layout->addWidget(m_SceneDrawer);
 	main_layout->addLayout(brush_editor_layout);
 	main_layout->setContentsMargins(0, 0, 0, 0); // Remove margins
 	main_layout->setSpacing(0);					 // Remove spacing
@@ -68,7 +68,7 @@ void SQSceneEditor::on_current_scene_changed(int index) {
 	QModelIndex full_path_index = m_Model->index(index, EFileModelField::PATH);
 	QString full_path = full_path_index.data().toString();
 	m_CurrentScene = SEditorSceneManager::instance().get_scene(full_path);
-	m_LevelDrawer->set_scene_data(m_CurrentScene);
+	m_SceneDrawer->set_scene_data(m_CurrentScene);
 }
 
 void SQSceneEditor::on_scene_save_requested() {
@@ -79,7 +79,7 @@ void SQSceneEditor::on_scene_save_requested() {
 void SQSceneEditor::on_brush_changed(SAtlas *atlas, int index) {
 	if (!atlas)
 		return;
-	m_LevelDrawer->set_current_texture(atlas->meta.full_path, index);
+	m_SceneDrawer->set_current_texture(atlas->meta.full_path, index);
 }
 
 void SQSceneEditor::on_new_scene_requested() {
@@ -104,6 +104,6 @@ void SQSceneEditor::on_edit_current_scenes_atlases_requested() {
 	QStringList atlas_full_paths = SQAssetSelectDialog::show(metas, &model, result, this);
 	if (result == QDialog::Accepted) {
 		SEditorSceneManager::instance().change_atlases(m_CurrentScene->full_path(), std::move(atlas_full_paths));
-		m_LevelDrawer->set_scene_data(m_CurrentScene);
+		m_SceneDrawer->set_scene_data(m_CurrentScene);
 	}
 }

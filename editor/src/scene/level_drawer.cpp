@@ -1,4 +1,4 @@
-#include "level_drawer.h"
+#include "scene_drawer.h"
 
 #include <QActionGroup>
 #include <QApplication>
@@ -15,22 +15,22 @@
 #include <qnamespace.h>
 
 #include "../assets/atlas_editor_manager.h"
-#include "level_data.h"
+#include "scene_data.h"
 
 constexpr int GRID_SIZE = 32;
 constexpr double MIN_ZOOM = 0.1;
 constexpr double MAX_ZOOM = 10.0;
 constexpr double ZOOM_FACTOR = 1.1;
 
-SQLevelDrawer::SQLevelDrawer(QWidget *parent) : QWidget(parent) {
+SQSceneDrawer::SQSceneDrawer(QWidget *parent) : QWidget(parent) {
 	setMouseTracking(true);
 	setFocusPolicy(Qt::StrongFocus);
 	setup_ui();
 }
 
-SQLevelDrawer::~SQLevelDrawer() {}
+SQSceneDrawer::~SQSceneDrawer() {}
 
-void SQLevelDrawer::setup_ui() {
+void SQSceneDrawer::setup_ui() {
 	m_ToolBar = new QToolBar("Tools", this);
 	QAction *pan_action = new QAction(QApplication::style()->standardIcon(QStyle::SP_ArrowForward), "Pan", this);
 	pan_action->setCheckable(true);
@@ -68,9 +68,9 @@ void SQLevelDrawer::setup_ui() {
 		setCursor(Qt::ForbiddenCursor);
 		emit tool_changed(Erase);
 	});
-	connect(zoomin_action, &QAction::triggered, this, &SQLevelDrawer::zoom_in);
-	connect(zoomout_action, &QAction::triggered, this, &SQLevelDrawer::zoom_out);
-	connect(reset_action, &QAction::triggered, this, &SQLevelDrawer::reset_view);
+	connect(zoomin_action, &QAction::triggered, this, &SQSceneDrawer::zoom_in);
+	connect(zoomout_action, &QAction::triggered, this, &SQSceneDrawer::zoom_out);
+	connect(reset_action, &QAction::triggered, this, &SQSceneDrawer::reset_view);
 	m_ToolActions = new QActionGroup(this);
 	m_ToolActions->addAction(pan_action);
 	m_ToolActions->addAction(draw_action);
@@ -89,12 +89,12 @@ void SQLevelDrawer::setup_ui() {
 	grid_toggle->setShortcut({"Ctrl+G"});
 }
 
-void SQLevelDrawer::set_scene_data(SSceneData *data) {
-	m_LevelData = data;
+void SQSceneDrawer::set_scene_data(SSceneData *data) {
+	m_SceneData = data;
 	update();
 }
 
-void SQLevelDrawer::set_current_texture(const QString &atlas_meta_path, int texture_index) {
+void SQSceneDrawer::set_current_texture(const QString &atlas_meta_path, int texture_index) {
 	m_CurrentAtlasMeta = atlas_meta_path;
 	m_CurrentTextureIndex = texture_index;
 	SAtlas *atlas = SEditorAtlasManager::instance().get_atlas(atlas_meta_path);
@@ -106,28 +106,28 @@ void SQLevelDrawer::set_current_texture(const QString &atlas_meta_path, int text
 	update();
 }
 
-void SQLevelDrawer::set_placement_mode(EPlacementMode mode) {
+void SQSceneDrawer::set_placement_mode(EPlacementMode mode) {
 	m_PlacementMode = mode;
 	update();
 }
 
-void SQLevelDrawer::zoom_in() {
+void SQSceneDrawer::zoom_in() {
 	m_Zoom = qMin(MAX_ZOOM, m_Zoom * ZOOM_FACTOR);
 	update();
 }
 
-void SQLevelDrawer::zoom_out() {
+void SQSceneDrawer::zoom_out() {
 	m_Zoom = qMax(MIN_ZOOM, m_Zoom / ZOOM_FACTOR);
 	update();
 }
 
-void SQLevelDrawer::reset_view() {
+void SQSceneDrawer::reset_view() {
 	m_Zoom = 1.0;
 	m_PanOffset = QPoint(0, 0);
 	update();
 }
 
-void SQLevelDrawer::paintEvent(QPaintEvent *event) {
+void SQSceneDrawer::paintEvent(QPaintEvent *event) {
 	QPainter painter(this);
 	painter.fillRect(rect(), QColor(40, 44, 52));
 	painter.translate(m_PanOffset);
@@ -140,7 +140,7 @@ void SQLevelDrawer::paintEvent(QPaintEvent *event) {
 	}
 }
 
-void SQLevelDrawer::draw_grid(QPainter &painter) {
+void SQSceneDrawer::draw_grid(QPainter &painter) {
 	painter.save();
 	static QPixmap gridPattern(GRID_SIZE, GRID_SIZE);
 	static bool initialized = false;
@@ -159,10 +159,10 @@ void SQLevelDrawer::draw_grid(QPainter &painter) {
 	painter.restore();
 }
 
-void SQLevelDrawer::draw_textures(QPainter &painter) {
-	if (!m_LevelData)
+void SQSceneDrawer::draw_textures(QPainter &painter) {
+	if (!m_SceneData)
 		return;
-	for (const SSceneTextureReference &ref : m_LevelData->textures()) {
+	for (const SSceneTextureReference &ref : m_SceneData->textures()) {
 		SAtlas *atlas = SEditorAtlasManager::instance().get_atlas(ref.atlas_meta_path);
 		if (!atlas || ref.texture_index < 0 || ref.texture_index >= atlas->images.size()) {
 			continue;
@@ -172,7 +172,7 @@ void SQLevelDrawer::draw_textures(QPainter &painter) {
 	}
 }
 
-void SQLevelDrawer::draw_brush_preview(QPainter &painter) {
+void SQSceneDrawer::draw_brush_preview(QPainter &painter) {
 	QRectF preview_rect(m_BrushPosition, m_CurrentTexture.size());
 	painter.drawImage(preview_rect, m_CurrentTexture);
 	// semi-transparent overlay
@@ -190,15 +190,15 @@ void SQLevelDrawer::draw_brush_preview(QPainter &painter) {
 	painter.drawRect(preview_rect);
 }
 
-QPoint SQLevelDrawer::world_to_screen(const QPoint &world_pos) const { return world_pos * m_Zoom + m_PanOffset; }
+QPoint SQSceneDrawer::world_to_screen(const QPoint &world_pos) const { return world_pos * m_Zoom + m_PanOffset; }
 
-QPointF SQLevelDrawer::screen_to_world(const QPointF &screen_pos) const { return (screen_pos - m_PanOffset) / m_Zoom; }
+QPointF SQSceneDrawer::screen_to_world(const QPointF &screen_pos) const { return (screen_pos - m_PanOffset) / m_Zoom; }
 
-QRect SQLevelDrawer::world_to_screen(const QRect &world_rect) const { return QRect(world_to_screen(world_rect.topLeft()), world_to_screen(world_rect.bottomRight())); }
+QRect SQSceneDrawer::world_to_screen(const QRect &world_rect) const { return QRect(world_to_screen(world_rect.topLeft()), world_to_screen(world_rect.bottomRight())); }
 
-QRectF SQLevelDrawer::screen_to_world(const QRectF &screen_rect) const { return QRectF(screen_to_world(screen_rect.topLeft()), screen_to_world(screen_rect.bottomRight())); }
+QRectF SQSceneDrawer::screen_to_world(const QRectF &screen_rect) const { return QRectF(screen_to_world(screen_rect.topLeft()), screen_to_world(screen_rect.bottomRight())); }
 
-void SQLevelDrawer::mousePressEvent(QMouseEvent *event) {
+void SQSceneDrawer::mousePressEvent(QMouseEvent *event) {
 	if (event->button() == Qt::RightButton) {
 		m_IsPanning = true;
 		m_LastMousePos = event->pos();
@@ -223,23 +223,23 @@ void SQLevelDrawer::mousePressEvent(QMouseEvent *event) {
 					}
 				}
 				if (!is_already_drawn) {
-					m_LevelData->add_texture(ref);
+					m_SceneData->add_texture(ref);
 					m_DrawnPoints.append({final_position, m_CurrentTexture.size()});
-					emit level_modified();
+					emit scene_modified();
 					update();
 				}
 			}
 		} else if (m_ToolMode == Erase) {
-			if (m_LevelData) {
-				m_LevelData->remove_texture(world_pos);
-				emit level_modified();
+			if (m_SceneData) {
+				m_SceneData->remove_texture(world_pos);
+				emit scene_modified();
 				update();
 			}
 		}
 	}
 }
 
-void SQLevelDrawer::mouseMoveEvent(QMouseEvent *event) {
+void SQSceneDrawer::mouseMoveEvent(QMouseEvent *event) {
 	QPointF world_pos = screen_to_world(event->pos());
 	if (m_PlacementMode == SnapToGrid)
 		m_BrushPosition = QPointF((std::round(world_pos.x() / GRID_SIZE)) * GRID_SIZE, (std::round(world_pos.y() / GRID_SIZE)) * GRID_SIZE);
@@ -265,16 +265,16 @@ void SQLevelDrawer::mouseMoveEvent(QMouseEvent *event) {
 					ref.atlas_meta_path = m_CurrentAtlasMeta;
 					ref.texture_index = m_CurrentTextureIndex;
 					ref.position = QRectF(m_BrushPosition, m_CurrentTexture.size());
-					m_LevelData->add_texture(ref);
+					m_SceneData->add_texture(ref);
 					m_DrawnPoints.append({m_BrushPosition, m_CurrentTexture.size()});
-					emit level_modified();
+					emit scene_modified();
 					update();
 				}
 			}
 		} else if (m_ToolMode == Erase) {
-			if (m_LevelData) {
-				m_LevelData->remove_texture(world_pos);
-				emit level_modified();
+			if (m_SceneData) {
+				m_SceneData->remove_texture(world_pos);
+				emit scene_modified();
 				update();
 			}
 		}
@@ -284,7 +284,7 @@ void SQLevelDrawer::mouseMoveEvent(QMouseEvent *event) {
 	}
 }
 
-void SQLevelDrawer::mouseReleaseEvent(QMouseEvent *event) {
+void SQSceneDrawer::mouseReleaseEvent(QMouseEvent *event) {
 	if (event->button() == Qt::RightButton && m_IsPanning) {
 		m_IsPanning = false;
 		setCursor(m_ToolMode == Pan ? Qt::ArrowCursor : (m_ToolMode == Draw ? Qt::CrossCursor : Qt::ForbiddenCursor));
@@ -293,7 +293,7 @@ void SQLevelDrawer::mouseReleaseEvent(QMouseEvent *event) {
 	}
 }
 
-void SQLevelDrawer::wheelEvent(QWheelEvent *event) {
+void SQSceneDrawer::wheelEvent(QWheelEvent *event) {
 	double zoomFactor = 1.1;
 	if (event->angleDelta().y() < 0) {
 		zoomFactor = 1.0 / zoomFactor;

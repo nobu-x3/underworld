@@ -7,13 +7,13 @@ class QHBoxLayout;
 class SSceneData;
 class QToolBar;
 
-class SQLevelDrawer : public QWidget {
+class SQSceneDrawer : public QWidget {
 	Q_OBJECT
   public:
 	enum EToolMode { None, Pan, Draw, Erase };
 	enum EPlacementMode { SnapToGrid, FreePlacement };
-	explicit SQLevelDrawer(QWidget *parent = nullptr);
-	~SQLevelDrawer();
+	explicit SQSceneDrawer(QWidget *parent = nullptr);
+	~SQSceneDrawer();
 
 	void set_scene_data(SSceneData *data);
 	void set_current_texture(const QString &atlas_meta_path, int texture_index);
@@ -43,8 +43,8 @@ class SQLevelDrawer : public QWidget {
 	QRectF screen_to_world(const QRectF &screen_rect) const;
 
   signals:
-	void level_modified();
-	void tool_changed(SQLevelDrawer::EToolMode mode);
+	void scene_modified();
+	void tool_changed(SQSceneDrawer::EToolMode mode);
 	void view_changed(double scale);
 
   private:
@@ -62,7 +62,7 @@ class SQLevelDrawer : public QWidget {
 	// UI
 	QToolBar *m_ToolBar;
 	QActionGroup *m_ToolActions;
-	SSceneData *m_LevelData = nullptr;
+	SSceneData *m_SceneData = nullptr;
 	QImage m_CurrentTexture;
 	QString m_CurrentAtlasMeta;
 	int m_CurrentTextureIndex = -1;
