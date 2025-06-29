@@ -17,7 +17,7 @@
 #include <QVBoxLayout>
 
 SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent)
-	: QWidget(parent), m_SceneDrawer(new SQSceneDrawer(this)), m_AtlasBrushPicker(new SQAtlasBrushPicker(model, this)), m_SceneLayerWidget(new SQSceneLayerWidget(this)) {
+	: QWidget(parent), m_SceneDrawer(new SQSceneDrawer(this)), m_AtlasBrushPicker(new SQAtlasBrushPicker(model, this)), m_SceneLayerWidget(new SQSceneLayerEditor(this)) {
 	m_Model = new SQAssetFilterProxyModel(model, this);
 	m_Model->set_asset_filter_type(EAssetFilterType::Scene);
 	m_SceneSelector = new QComboBox(this);

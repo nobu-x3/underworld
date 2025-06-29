@@ -15,11 +15,11 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
-SQSceneLayerWidget::SQSceneLayerWidget(QWidget *parent) : QWidget(parent) { setup_ui(); }
+SQSceneLayerEditor::SQSceneLayerEditor(QWidget *parent) : QWidget(parent) { setup_ui(); }
 
-SQSceneLayerWidget::~SQSceneLayerWidget() {}
+SQSceneLayerEditor::~SQSceneLayerEditor() {}
 
-void SQSceneLayerWidget::setup_ui() {
+void SQSceneLayerEditor::setup_ui() {
 	QVBoxLayout *main_layout = new QVBoxLayout(this);
 	main_layout->setContentsMargins(0, 0, 0, 0);
 	main_layout->setSpacing(5);
@@ -32,8 +32,8 @@ void SQSceneLayerWidget::setup_ui() {
 	m_LayerView->setContextMenuPolicy(Qt::CustomContextMenu);
 	m_LayerModel = new QStandardItemModel(this);
 	m_LayerView->setModel(m_LayerModel);
-	connect(m_LayerView->selectionModel(), &QItemSelectionModel::selectionChanged, this, &SQSceneLayerWidget::on_selection_changed);
-	connect(m_LayerView, &QListView::customContextMenuRequested, this, &SQSceneLayerWidget::on_context_menu_requested);
+	connect(m_LayerView->selectionModel(), &QItemSelectionModel::selectionChanged, this, &SQSceneLayerEditor::on_selection_changed);
+	connect(m_LayerView, &QListView::customContextMenuRequested, this, &SQSceneLayerEditor::on_context_menu_requested);
 	QHBoxLayout *button_layout = new QHBoxLayout();
 	button_layout->setContentsMargins(0, 0, 0, 0);
 	button_layout->setSpacing(2);
@@ -42,25 +42,25 @@ void SQSceneLayerWidget::setup_ui() {
 	/* m_AddButton->setIcon(QIcon(":/icons/add.png")); */
 	m_AddButton->setToolTip("Add new layer");
 	m_AddButton->setFixedSize(24, 24);
-	connect(m_AddButton, &QToolButton::clicked, this, &SQSceneLayerWidget::on_add_layer_clicked);
+	connect(m_AddButton, &QToolButton::clicked, this, &SQSceneLayerEditor::on_add_layer_clicked);
 	m_RemoveButton = new QToolButton(this);
     m_RemoveButton->setText("-");
 	/* m_RemoveButton->setIcon(QIcon(":/icons/remove.png")); */
 	m_RemoveButton->setToolTip("Remove selected layer");
 	m_RemoveButton->setFixedSize(24, 24);
-	connect(m_RemoveButton, &QToolButton::clicked, this, &SQSceneLayerWidget::on_remove_layer_clicked);
+	connect(m_RemoveButton, &QToolButton::clicked, this, &SQSceneLayerEditor::on_remove_layer_clicked);
 	m_UpButton = new QToolButton(this);
     m_UpButton->setText("↑");
 	/* m_UpButton->setIcon(QIcon(":/icons/up.png")); */
 	m_UpButton->setToolTip("Move layer up");
 	m_UpButton->setFixedSize(24, 24);
-	connect(m_UpButton, &QToolButton::clicked, this, &SQSceneLayerWidget::on_move_layer_up_clicked);
+	connect(m_UpButton, &QToolButton::clicked, this, &SQSceneLayerEditor::on_move_layer_up_clicked);
 	m_DownButton = new QToolButton(this);
     m_DownButton->setText("↓");
 	/* m_DownButton->setIcon(QIcon(":/icons/down.png")); */
 	m_DownButton->setToolTip("Move layer down");
 	m_DownButton->setFixedSize(24, 24);
-	connect(m_DownButton, &QToolButton::clicked, this, &SQSceneLayerWidget::on_move_layer_down_clicked);
+	connect(m_DownButton, &QToolButton::clicked, this, &SQSceneLayerEditor::on_move_layer_down_clicked);
 	button_layout->addWidget(m_AddButton);
 	button_layout->addWidget(m_RemoveButton);
 	button_layout->addStretch();
@@ -71,11 +71,11 @@ void SQSceneLayerWidget::setup_ui() {
 	update_button_states();
 }
 
-void SQSceneLayerWidget::set_scene_data(SSceneData *scene_data) {
+void SQSceneLayerEditor::set_scene_data(SSceneData *scene_data) {
 	m_SceneData = scene_data;
 	refresh_layers();
 }
-void SQSceneLayerWidget::refresh_layers() {
+void SQSceneLayerEditor::refresh_layers() {
 	if (!m_SceneData)
 		return;
 	m_LayerModel->clear();
@@ -96,8 +96,8 @@ void SQSceneLayerWidget::refresh_layers() {
 	update_button_states();
 }
 
-void SQSceneLayerWidget::on_add_layer_clicked() { emit add_layer_requested(); }
-void SQSceneLayerWidget::on_remove_layer_clicked() {
+void SQSceneLayerEditor::on_add_layer_clicked() { emit add_layer_requested(); }
+void SQSceneLayerEditor::on_remove_layer_clicked() {
 	if (!m_SceneData || !m_LayerView->selectionModel()->hasSelection())
 		return;
 	QModelIndex index = m_LayerView->selectionModel()->currentIndex();
@@ -108,7 +108,7 @@ void SQSceneLayerWidget::on_remove_layer_clicked() {
 	refresh_layers();
 }
 
-void SQSceneLayerWidget::on_move_layer_up_clicked() {
+void SQSceneLayerEditor::on_move_layer_up_clicked() {
 	if (!m_SceneData || !m_LayerView->selectionModel()->hasSelection())
 		return;
 	QModelIndex index = m_LayerView->selectionModel()->currentIndex();
@@ -122,7 +122,7 @@ void SQSceneLayerWidget::on_move_layer_up_clicked() {
 	}
 }
 
-void SQSceneLayerWidget::on_move_layer_down_clicked() {
+void SQSceneLayerEditor::on_move_layer_down_clicked() {
 	if (!m_SceneData || !m_LayerView->selectionModel()->hasSelection())
 		return;
 	QModelIndex index = m_LayerView->selectionModel()->currentIndex();
@@ -136,7 +136,7 @@ void SQSceneLayerWidget::on_move_layer_down_clicked() {
 	}
 }
 
-void SQSceneLayerWidget::on_selection_changed(const QItemSelection &selected, const QItemSelection &deselected) {
+void SQSceneLayerEditor::on_selection_changed(const QItemSelection &selected, const QItemSelection &deselected) {
 	if (selected.indexes().isEmpty())
 		return;
 	QModelIndex index = selected.indexes().first();
@@ -147,7 +147,7 @@ void SQSceneLayerWidget::on_selection_changed(const QItemSelection &selected, co
 	update_button_states();
 }
 
-void SQSceneLayerWidget::on_context_menu_requested(const QPoint &pos) {
+void SQSceneLayerEditor::on_context_menu_requested(const QPoint &pos) {
 	QModelIndex index = m_LayerView->indexAt(pos);
 	if (!index.isValid())
 		return;
@@ -156,13 +156,13 @@ void SQSceneLayerWidget::on_context_menu_requested(const QPoint &pos) {
 	QAction *move_down_action = menu.addAction("Move Down");
 	menu.addSeparator();
 	QAction *remove_action = menu.addAction("Remove Layer");
-	connect(move_up_action, &QAction::triggered, this, &SQSceneLayerWidget::on_move_layer_up_clicked);
-	connect(move_down_action, &QAction::triggered, this, &SQSceneLayerWidget::on_move_layer_down_clicked);
-	connect(remove_action, &QAction::triggered, this, &SQSceneLayerWidget::on_remove_layer_clicked);
+	connect(move_up_action, &QAction::triggered, this, &SQSceneLayerEditor::on_move_layer_up_clicked);
+	connect(move_down_action, &QAction::triggered, this, &SQSceneLayerEditor::on_move_layer_down_clicked);
+	connect(remove_action, &QAction::triggered, this, &SQSceneLayerEditor::on_remove_layer_clicked);
 	menu.exec(m_LayerView->viewport()->mapToGlobal(pos));
 }
 
-void SQSceneLayerWidget::update_button_states() {
+void SQSceneLayerEditor::update_button_states() {
 	bool has_selection = m_LayerView->selectionModel()->hasSelection();
 	QModelIndex index = m_LayerView->selectionModel()->currentIndex();
 	m_RemoveButton->setEnabled(has_selection);

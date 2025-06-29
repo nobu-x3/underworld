@@ -6,6 +6,8 @@ class SQAssetBrowserDock;
 class SQAtlasEditorDock;
 class SQSceneEditorDock;
 class SQFileSystemModel;
+class SQSceneLayerEditorDock;
+class SQAtlasBrushPickerDock;
 
 class SQMainWindow : public QMainWindow {
 	Q_OBJECT
@@ -27,5 +29,7 @@ class SQMainWindow : public QMainWindow {
 	SQLevelDock *m_LevelDock;
 	SQAssetBrowserDock *m_AssetBrowser;
 	SQAtlasEditorDock *m_AtlasEditor;
-    SQSceneEditorDock* m_SceneEditor;
+	SQSceneEditorDock *m_SceneEditor;
+	SQSceneLayerEditorDock *m_SceneLayerEditor;
+    SQAtlasBrushPickerDock* m_AtlasBrushPicker;
 };

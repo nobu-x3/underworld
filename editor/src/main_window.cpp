@@ -2,11 +2,13 @@
 #include "asset_browser_dock.h"
 #include "assets/atlas_editor_manager.h"
 #include "assets/file_system_model.h"
+#include "atlas_brush_picker_dock.h"
 #include "atlas_editor_dock.h"
 #include "editor_file_system.h"
 #include "level_dock.h"
 #include "scene/scene_editor_manager.h"
 #include "scene_editor_dock.h"
+#include "scene_layer_editor_dock.h"
 #include <QMenu>
 #include <QMenuBar>
 #include <QResizeEvent>
@@ -48,6 +50,10 @@ void SQMainWindow::init_docks() {
 	addDockWidget(Qt::RightDockWidgetArea, m_AtlasEditor);
 	m_SceneEditor = new SQSceneEditorDock(m_FSModel, this);
 	addDockWidget(Qt::RightDockWidgetArea, m_SceneEditor);
+	m_SceneLayerEditor = new SQSceneLayerEditorDock(this);
+	addDockWidget(Qt::RightDockWidgetArea, m_SceneLayerEditor);
+	m_AtlasBrushPicker = new SQAtlasBrushPickerDock(m_FSModel, this);
+	addDockWidget(Qt::RightDockWidgetArea, m_AtlasBrushPicker);
 }
 
 void SQMainWindow::create_menus() {
@@ -57,10 +63,23 @@ void SQMainWindow::create_menus() {
 	asset_browser_action->setText(tr("Asset Browser"));
 	QAction *atlas_dock_action = m_AtlasEditor->toggleViewAction();
 	atlas_dock_action->setText(tr("Atlas Editor"));
+	QAction *scene_editor_action = new QAction("Scene Editor", this);
+	scene_editor_action->setCheckable(true);
+	scene_editor_action->setChecked(m_SceneEditor->toggleViewAction()->isChecked());
+	connect(scene_editor_action, &QAction::triggered, this, [this, scene_editor_action](bool is_checked) {
+		if (m_SceneEditor->toggleViewAction()->isChecked() != is_checked)
+			m_SceneEditor->toggleViewAction()->trigger();
+		if (m_SceneLayerEditor->toggleViewAction()->isChecked() != is_checked)
+			m_SceneLayerEditor->toggleViewAction()->trigger();
+		if (m_AtlasBrushPicker->toggleViewAction()->isChecked() != is_checked)
+			m_AtlasBrushPicker->toggleViewAction()->trigger();
+		scene_editor_action->setChecked(is_checked);
+	});
 	QMenu *view_menu = menuBar()->addMenu(tr("&View"));
 	view_menu->addAction(level_dock_action);
 	view_menu->addAction(asset_browser_action);
 	view_menu->addAction(atlas_dock_action);
+	view_menu->addAction(scene_editor_action);
 }
 
 void SQMainWindow::write_settings() {

@@ -21,6 +21,8 @@ qt_wrap_cpp(MOC_SOURCES
     src/level_view.h
     src/level_dock.h
     src/scene_editor_dock.h
+    src/scene_layer_editor_dock.h
+    src/atlas_brush_picker_dock.h
     src/editor_file_system.h
     src/asset_browser_dock.h
     src/atlas_editor_dock.h
@@ -46,6 +48,8 @@ add_executable(${EDITOR_EXECUTABLE_NAME}
     src/level_view.cpp
     src/level_dock.cpp
     src/scene_editor_dock.cpp
+    src/scene_layer_editor_dock.cpp
+    src/atlas_brush_picker_dock.cpp
     src/editor_file_system.cpp
     src/atlas_editor_dock.cpp
     src/asset_browser_dock.cpp

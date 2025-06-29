@@ -8,11 +8,11 @@ class QListView;
 class QToolButton;
 class QItemSelection;
 
-class SQSceneLayerWidget : public QWidget {
+class SQSceneLayerEditor : public QWidget {
     Q_OBJECT
 public:
-    explicit SQSceneLayerWidget(QWidget* parent = nullptr);
-    ~SQSceneLayerWidget();
+    explicit SQSceneLayerEditor(QWidget* parent = nullptr);
+    ~SQSceneLayerEditor();
 
     void set_scene_data(SSceneData* scene_data);
     void refresh_layers();
