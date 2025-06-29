@@ -30,7 +30,7 @@ qt_wrap_cpp(MOC_SOURCES
     src/assets/asset_filter_proxy.h
     src/assets/atlas_editor.h
     src/assets/atlas_editor_manager.h
-    src/assets/texture_select_dialog.h
+    src/assets/asset_select_dialog.h
     src/widgets/image_viewer.h
     src/scene/scene_editor.h
     src/scene/atlas_brush_picker.h
@@ -54,7 +54,7 @@ add_executable(${EDITOR_EXECUTABLE_NAME}
     src/assets/asset_filter_proxy.cpp
     src/assets/atlas_editor.cpp
     src/assets/atlas_editor_manager.cpp
-    src/assets/texture_select_dialog.cpp
+    src/assets/asset_select_dialog.cpp
     src/widgets/image_viewer.cpp
     src/scene/scene_editor.cpp
     src/scene/atlas_brush_picker.cpp

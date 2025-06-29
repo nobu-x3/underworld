@@ -1,4 +1,4 @@
-#include "texture_select_dialog.h"
+#include "asset_select_dialog.h"
 #include "asset_delegate.h"
 #include "asset_filter_proxy.h"
 #include "file_system_model.h"
@@ -7,7 +7,7 @@
 #include <QVBoxLayout>
 #include <qitemselectionmodel.h>
 
-SQTextureSelectDialog::SQTextureSelectDialog(const QStringList &selected_metas, SQAssetFilterProxyModel *model, QWidget *parent)
+SQAssetSelectDialog::SQAssetSelectDialog(const QStringList &selected_metas, SQAssetFilterProxyModel *model, QWidget *parent)
 	: QDialog(parent), m_ListView(this), m_AcceptButton("Accept"), m_CancelButton("Cancel") {
 	m_ListView.setModel(model);
 	m_ListView.setViewMode(QListView::ViewMode::IconMode);
@@ -47,10 +47,10 @@ SQTextureSelectDialog::SQTextureSelectDialog(const QStringList &selected_metas, 
 	setLayout(main_layout);
 }
 
-SQTextureSelectDialog::~SQTextureSelectDialog() {}
+SQAssetSelectDialog::~SQAssetSelectDialog() {}
 
-QStringList SQTextureSelectDialog::show(const QStringList &selected_metas, SQAssetFilterProxyModel *model, int &result, QWidget *parent) {
-	SQTextureSelectDialog dlg{selected_metas, model, parent};
+QStringList SQAssetSelectDialog::show(const QStringList &selected_metas, SQAssetFilterProxyModel *model, int &result, QWidget *parent) {
+	SQAssetSelectDialog dlg{selected_metas, model, parent};
 	result = dlg.exec();
 	QItemSelection selection = model->mapSelectionToSource(dlg.m_ListView.selectionModel()->selection());
 	QModelIndexList selected_indices = selection.indexes();

@@ -89,7 +89,7 @@ void SQLevelDrawer::setup_ui() {
 	grid_toggle->setShortcut({"Ctrl+G"});
 }
 
-void SQLevelDrawer::set_level_data(SSceneData *data) {
+void SQLevelDrawer::set_scene_data(SSceneData *data) {
 	m_LevelData = data;
 	update();
 }

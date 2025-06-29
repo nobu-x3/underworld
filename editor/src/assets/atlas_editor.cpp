@@ -4,7 +4,7 @@
 #include "asset_filter_proxy.h"
 #include "atlas_editor_manager.h"
 #include "file_system_model.h"
-#include "texture_select_dialog.h"
+#include "asset_select_dialog.h"
 #include <QComboBox>
 #include <QFileDialog>
 #include <QHBoxLayout>
@@ -78,7 +78,7 @@ void SQAtlasEditor::on_add_texture_request() {
 	SQAssetFilterProxyModel model{static_cast<SQFileSystemModel *>(m_Model->sourceModel()), this};
 	model.set_asset_filter_type(EAssetFilterType::Texture);
 	int result;
-	QStringList texture_full_paths = SQTextureSelectDialog::show(metas, &model, result, this);
+	QStringList texture_full_paths = SQAssetSelectDialog::show(metas, &model, result, this);
 	if (result == QDialog::Accepted) {
 		SEditorAtlasManager::instance().change_atlas_textures(m_CurrentAtlas->meta.full_path, std::move(texture_full_paths));
 		m_ImageViewer->set_pixmap(m_CurrentAtlas->atlas);

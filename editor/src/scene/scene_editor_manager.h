@@ -4,12 +4,12 @@
 
 class SQFileSystemModel;
 
-class SSceneEditorManager : public QObject {
+class SEditorSceneManager : public QObject {
 	Q_OBJECT
   public:
-	SSceneEditorManager();
-	~SSceneEditorManager();
-	static SSceneEditorManager &instance();
+	SEditorSceneManager();
+	~SEditorSceneManager();
+	static SEditorSceneManager &instance();
 	void init(SQFileSystemModel *model);
 	void change_atlases(const QString &level_full_path, const QStringList &atlas_full_paths);
 	SSceneData *create_new_empty_scene(const QString &level_full_path);

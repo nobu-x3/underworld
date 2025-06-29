@@ -23,6 +23,7 @@ class SQSceneEditor : public QWidget {
 	void on_new_scene_requested();
 	void on_scene_save_requested();
 	void on_brush_changed(SAtlas *atlas, int index);
+    void on_edit_current_scenes_atlases_requested();
 
   private:
 	SQLevelDrawer *m_LevelDrawer;

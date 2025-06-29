@@ -1,5 +1,6 @@
 #include "scene_editor.h"
 #include "../assets/asset_filter_proxy.h"
+#include "../assets/asset_select_dialog.h"
 #include "../assets/atlas_editor_manager.h"
 #include "../assets/file_system_model.h"
 #include "../editor_file_system.h"
@@ -58,6 +59,7 @@ SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent)
 	setLayout(main_layout);
 	connect(m_AtlasBrushPicker, &SQAtlasBrushPicker::brush_changed, this, &SQSceneEditor::on_brush_changed);
 	connect(m_SaveSceneAction, &QAction::triggered, this, &SQSceneEditor::on_scene_save_requested);
+	connect(m_EditSceneAtlases, &QAction::triggered, this, &SQSceneEditor::on_edit_current_scenes_atlases_requested);
 }
 
 SQSceneEditor::~SQSceneEditor() {}
@@ -65,13 +67,13 @@ SQSceneEditor::~SQSceneEditor() {}
 void SQSceneEditor::on_current_scene_changed(int index) {
 	QModelIndex full_path_index = m_Model->index(index, EFileModelField::PATH);
 	QString full_path = full_path_index.data().toString();
-	m_CurrentScene = SSceneEditorManager::instance().get_scene(full_path);
-	m_LevelDrawer->set_level_data(m_CurrentScene);
+	m_CurrentScene = SEditorSceneManager::instance().get_scene(full_path);
+	m_LevelDrawer->set_scene_data(m_CurrentScene);
 }
 
 void SQSceneEditor::on_scene_save_requested() {
 	if (m_CurrentScene)
-		m_CurrentScene->save(m_CurrentScene->get_full_path());
+		m_CurrentScene->save(m_CurrentScene->full_path());
 }
 
 void SQSceneEditor::on_brush_changed(SAtlas *atlas, int index) {
@@ -85,5 +87,23 @@ void SQSceneEditor::on_new_scene_requested() {
 	if (path.isEmpty())
 		return;
 	QFileInfo fi{path};
-	m_CurrentScene = SSceneEditorManager::instance().create_new_empty_scene(fi.absoluteFilePath());
+	SEditorSceneManager::instance().create_new_empty_scene(fi.absoluteFilePath());
+}
+
+void SQSceneEditor::on_edit_current_scenes_atlases_requested() {
+	if (!m_CurrentScene)
+		return;
+	QStringList metas{};
+	metas.reserve(m_CurrentScene->atlas_meta_paths().size());
+	for (auto &&meta_path : m_CurrentScene->atlas_meta_paths()) {
+		metas.push_back(meta_path);
+	}
+	SQAssetFilterProxyModel model{static_cast<SQFileSystemModel *>(m_Model->sourceModel()), this};
+	model.set_asset_filter_type(EAssetFilterType::Atlas);
+	int result;
+	QStringList atlas_full_paths = SQAssetSelectDialog::show(metas, &model, result, this);
+	if (result == QDialog::Accepted) {
+		SEditorSceneManager::instance().change_atlases(m_CurrentScene->full_path(), std::move(atlas_full_paths));
+		m_LevelDrawer->set_scene_data(m_CurrentScene);
+	}
 }

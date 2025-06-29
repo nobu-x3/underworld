@@ -15,7 +15,7 @@ class SQLevelDrawer : public QWidget {
 	explicit SQLevelDrawer(QWidget *parent = nullptr);
 	~SQLevelDrawer();
 
-	void set_level_data(SSceneData *data);
+	void set_scene_data(SSceneData *data);
 	void set_current_texture(const QString &atlas_meta_path, int texture_index);
 	void set_placement_mode(EPlacementMode mode);
 	inline EPlacementMode placementMode() const { return m_PlacementMode; }

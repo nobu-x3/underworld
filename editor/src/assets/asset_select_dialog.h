@@ -6,12 +6,12 @@
 
 class SQAssetFilterProxyModel;
 
-class SQTextureSelectDialog : public QDialog {
+class SQAssetSelectDialog : public QDialog {
 	Q_OBJECT
   public:
 	static QStringList show(const QStringList &selected_metas, SQAssetFilterProxyModel *model, int& result, QWidget *parent = nullptr);
-	explicit SQTextureSelectDialog(const QStringList &selected_metas, SQAssetFilterProxyModel *model, QWidget *parent = nullptr);
-	~SQTextureSelectDialog();
+	explicit SQAssetSelectDialog(const QStringList &selected_metas, SQAssetFilterProxyModel *model, QWidget *parent = nullptr);
+	~SQAssetSelectDialog();
 
   private:
 	QListView m_ListView;
