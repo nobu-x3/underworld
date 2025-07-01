@@ -64,6 +64,7 @@ void SQSceneEditor::on_current_scene_changed(int index) {
 	QString full_path = full_path_index.data().toString();
 	m_CurrentScene = SEditorSceneManager::instance().get_scene(full_path);
 	m_SceneDrawer->set_scene_data(m_CurrentScene);
+	emit scene_selected(full_path);
 }
 
 void SQSceneEditor::on_scene_save_requested() {
@@ -96,7 +97,7 @@ void SQSceneEditor::on_edit_current_scene_atlases_requested() {
 	SQAssetFilterProxyModel model{static_cast<SQFileSystemModel *>(m_Model->sourceModel()), this};
 	model.set_asset_filter_type(EAssetFilterType::Atlas);
 	int result;
-	QStringList atlas_full_paths = SQAssetSelectDialog::show(metas, &model, result, this);
+	QStringList atlas_full_paths = SQAssetSelectDialog::show(metas, &model, result, QAbstractItemView::MultiSelection, this);
 	if (result == QDialog::Accepted) {
 		SEditorSceneManager::instance().change_atlases(m_CurrentScene->full_path(), std::move(atlas_full_paths));
 		m_SceneDrawer->set_scene_data(m_CurrentScene);

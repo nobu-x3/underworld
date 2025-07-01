@@ -78,7 +78,7 @@ void SQAtlasEditor::on_add_texture_request() {
 	SQAssetFilterProxyModel model{static_cast<SQFileSystemModel *>(m_Model->sourceModel()), this};
 	model.set_asset_filter_type(EAssetFilterType::Texture);
 	int result;
-	QStringList texture_full_paths = SQAssetSelectDialog::show(metas, &model, result, this);
+	QStringList texture_full_paths = SQAssetSelectDialog::show(metas, &model, result, QAbstractItemView::MultiSelection, this);
 	if (result == QDialog::Accepted) {
 		SEditorAtlasManager::instance().change_atlas_textures(m_CurrentAtlas->meta.full_path, std::move(texture_full_paths));
 		m_ImageViewer->set_pixmap(m_CurrentAtlas->atlas);

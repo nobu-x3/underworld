@@ -15,6 +15,9 @@ class SQAtlasBrushPicker : public SQImageViewer {
 
 	void set_atlas(SAtlas *atlas);
 
+  public slots:
+	void on_current_atlas_changed(QString full_path_meta);
+
   protected:
 	virtual void paintEvent(QPaintEvent *event) override;
 	virtual void mousePressEvent(QMouseEvent *event) override;
@@ -33,5 +36,4 @@ class SQAtlasBrushPicker : public SQImageViewer {
 	int m_CurrentlySelectedImageIndex;
 	SAtlas *m_CurrentAtlas;
 	SQAssetFilterProxyModel *m_Model;
-	QComboBox *m_AtlasSelector;
 };

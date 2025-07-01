@@ -7,38 +7,44 @@ class QStandardItemModel;
 class QListView;
 class QToolButton;
 class QItemSelection;
+class SQFileSystemModel;
 
 class SQSceneLayerEditor : public QWidget {
-    Q_OBJECT
-public:
-    explicit SQSceneLayerEditor(QWidget* parent = nullptr);
-    ~SQSceneLayerEditor();
+	Q_OBJECT
+  public:
+	explicit SQSceneLayerEditor(SQFileSystemModel *model, QWidget *parent = nullptr);
+	~SQSceneLayerEditor();
 
-    void set_scene_data(SSceneData* scene_data);
-    void refresh_layers();
+	void set_scene_data(SSceneData *scene_data);
+	void refresh_layers();
 
-signals:
-    void layer_selection_changed(int layer_index);
-    void layers_reordered();
-    void add_layer_requested();
+  public slots:
+	void on_new_scene_selected(QString full_path);
 
-private slots:
-    void on_add_layer_clicked();
-    void on_remove_layer_clicked();
-    void on_move_layer_up_clicked();
-    void on_move_layer_down_clicked();
-    void on_selection_changed(const QItemSelection& selected, const QItemSelection& deselected);
-    void on_context_menu_requested(const QPoint& pos);
+  signals:
+	void layer_selection_changed(QString atlas_meta_full_path);
+	void layers_reordered();
+	void add_layer_requested();
 
-private:
-    void setup_ui();
-    void update_button_states();
+  private slots:
+	void on_add_layer_clicked();
+	void on_remove_layer_clicked();
+	void on_move_layer_up_clicked();
+	void on_move_layer_down_clicked();
+	void on_selection_changed(const QItemSelection &selected, const QItemSelection &deselected);
+	void on_context_menu_requested(const QPoint &pos);
 
-    SSceneData* m_SceneData = nullptr;
-    QStandardItemModel* m_LayerModel;
-    QListView* m_LayerView;
-    QToolButton* m_AddButton;
-    QToolButton* m_RemoveButton;
-    QToolButton* m_UpButton;
-    QToolButton* m_DownButton;
+  private:
+	void setup_ui();
+	void update_button_states();
+
+  private:
+	SQFileSystemModel *m_Model = nullptr;
+	SSceneData *m_SceneData = nullptr;
+	QStandardItemModel *m_LayerModel = nullptr;
+	QListView *m_LayerView = nullptr;
+	QToolButton *m_AddButton = nullptr;
+	QToolButton *m_RemoveButton = nullptr;
+	QToolButton *m_UpButton = nullptr;
+	QToolButton *m_DownButton = nullptr;
 };

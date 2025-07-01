@@ -1,6 +1,9 @@
 #include "scene_layer_editor.h"
-#include "../assets/atlas_editor_manager.h"
+#include "../assets/asset_filter_proxy.h"
+#include "../assets/asset_select_dialog.h"
+#include "../assets/file_system_model.h"
 #include "scene_data.h"
+#include "scene_editor_manager.h"
 #include <QAction>
 #include <QDrag>
 #include <QFileInfo>
@@ -15,7 +18,7 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
-SQSceneLayerEditor::SQSceneLayerEditor(QWidget *parent) : QWidget(parent) { setup_ui(); }
+SQSceneLayerEditor::SQSceneLayerEditor(SQFileSystemModel *model, QWidget *parent) : QWidget(parent), m_Model(model), m_SceneData(nullptr) { setup_ui(); }
 
 SQSceneLayerEditor::~SQSceneLayerEditor() {}
 
@@ -38,25 +41,25 @@ void SQSceneLayerEditor::setup_ui() {
 	button_layout->setContentsMargins(0, 0, 0, 0);
 	button_layout->setSpacing(2);
 	m_AddButton = new QToolButton(this);
-    m_AddButton->setText("+");
+	m_AddButton->setText("+");
 	/* m_AddButton->setIcon(QIcon(":/icons/add.png")); */
 	m_AddButton->setToolTip("Add new layer");
 	m_AddButton->setFixedSize(24, 24);
 	connect(m_AddButton, &QToolButton::clicked, this, &SQSceneLayerEditor::on_add_layer_clicked);
 	m_RemoveButton = new QToolButton(this);
-    m_RemoveButton->setText("-");
+	m_RemoveButton->setText("-");
 	/* m_RemoveButton->setIcon(QIcon(":/icons/remove.png")); */
 	m_RemoveButton->setToolTip("Remove selected layer");
 	m_RemoveButton->setFixedSize(24, 24);
 	connect(m_RemoveButton, &QToolButton::clicked, this, &SQSceneLayerEditor::on_remove_layer_clicked);
 	m_UpButton = new QToolButton(this);
-    m_UpButton->setText("↑");
+	m_UpButton->setText("↑");
 	/* m_UpButton->setIcon(QIcon(":/icons/up.png")); */
 	m_UpButton->setToolTip("Move layer up");
 	m_UpButton->setFixedSize(24, 24);
 	connect(m_UpButton, &QToolButton::clicked, this, &SQSceneLayerEditor::on_move_layer_up_clicked);
 	m_DownButton = new QToolButton(this);
-    m_DownButton->setText("↓");
+	m_DownButton->setText("↓");
 	/* m_DownButton->setIcon(QIcon(":/icons/down.png")); */
 	m_DownButton->setToolTip("Move layer down");
 	m_DownButton->setFixedSize(24, 24);
@@ -75,6 +78,7 @@ void SQSceneLayerEditor::set_scene_data(SSceneData *scene_data) {
 	m_SceneData = scene_data;
 	refresh_layers();
 }
+
 void SQSceneLayerEditor::refresh_layers() {
 	if (!m_SceneData)
 		return;
@@ -96,7 +100,20 @@ void SQSceneLayerEditor::refresh_layers() {
 	update_button_states();
 }
 
-void SQSceneLayerEditor::on_add_layer_clicked() { emit add_layer_requested(); }
+void SQSceneLayerEditor::on_add_layer_clicked() {
+	if (!m_SceneData)
+		return;
+	int result;
+	SQAssetFilterProxyModel model{m_Model};
+	model.set_asset_filter_type(EAssetFilterType::Atlas);
+	QStringList selected_atlases = SQAssetSelectDialog::show({}, &model, result, QAbstractItemView::SingleSelection);
+	if (result == SQAssetSelectDialog::Accepted && selected_atlases.size() == 1) {
+		QString meta_fp = QString("%1.meta").arg(selected_atlases[0]);
+		m_SceneData->add_layer(meta_fp);
+		refresh_layers();
+	}
+}
+
 void SQSceneLayerEditor::on_remove_layer_clicked() {
 	if (!m_SceneData || !m_LayerView->selectionModel()->hasSelection())
 		return;
@@ -137,12 +154,15 @@ void SQSceneLayerEditor::on_move_layer_down_clicked() {
 }
 
 void SQSceneLayerEditor::on_selection_changed(const QItemSelection &selected, const QItemSelection &deselected) {
-	if (selected.indexes().isEmpty())
+	if (selected.indexes().isEmpty()) {
+		emit layer_selection_changed("");
 		return;
+	}
 	QModelIndex index = selected.indexes().first();
 	if (index.isValid()) {
 		int layer_index = m_LayerModel->itemFromIndex(index)->data(Qt::UserRole + 1).toInt();
-		emit layer_selection_changed(layer_index);
+		const SLayerData &layer = m_SceneData->layers()[layer_index];
+		emit layer_selection_changed(layer.atlas_meta_full_path);
 	}
 	update_button_states();
 }
@@ -163,9 +183,18 @@ void SQSceneLayerEditor::on_context_menu_requested(const QPoint &pos) {
 }
 
 void SQSceneLayerEditor::update_button_states() {
+	bool is_null = m_SceneData == nullptr;
+	m_AddButton->setEnabled(!is_null);
+	m_RemoveButton->setEnabled(!is_null);
+	m_DownButton->setEnabled(!is_null);
+	m_UpButton->setEnabled(!is_null);
+	if (is_null)
+		return;
 	bool has_selection = m_LayerView->selectionModel()->hasSelection();
 	QModelIndex index = m_LayerView->selectionModel()->currentIndex();
 	m_RemoveButton->setEnabled(has_selection);
 	m_UpButton->setEnabled(has_selection && index.row() > 0);
 	m_DownButton->setEnabled(has_selection && index.row() < m_LayerModel->rowCount() - 1);
 }
+
+void SQSceneLayerEditor::on_new_scene_selected(QString full_path) { set_scene_data(SEditorSceneManager::instance().get_scene(full_path)); }

@@ -3,11 +3,12 @@
 #include <QDockWidget>
 
 class SQSceneLayerEditor;
+class SQFileSystemModel;
 
 class SQSceneLayerEditorDock : public QDockWidget {
 	Q_OBJECT
   public:
-	explicit SQSceneLayerEditorDock(QWidget *parent = nullptr);
+	explicit SQSceneLayerEditorDock(SQFileSystemModel *model, QWidget *parent = nullptr);
 	~SQSceneLayerEditorDock();
 	inline SQSceneLayerEditor *editor() { return m_Editor; }
 

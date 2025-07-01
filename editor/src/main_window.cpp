@@ -9,6 +9,7 @@
 #include "scene/atlas_brush_picker.h"
 #include "scene/scene_editor.h"
 #include "scene/scene_editor_manager.h"
+#include "scene/scene_layer_editor.h"
 #include "scene_editor_dock.h"
 #include "scene_layer_editor_dock.h"
 #include <QMenu>
@@ -52,11 +53,15 @@ void SQMainWindow::init_docks() {
 	addDockWidget(Qt::RightDockWidgetArea, m_AtlasEditor);
 	m_SceneEditor = new SQSceneEditorDock(m_FSModel, this);
 	addDockWidget(Qt::RightDockWidgetArea, m_SceneEditor);
-	m_SceneLayerEditor = new SQSceneLayerEditorDock(this);
+	m_SceneLayerEditor = new SQSceneLayerEditorDock(m_FSModel, this);
 	addDockWidget(Qt::RightDockWidgetArea, m_SceneLayerEditor);
 	m_AtlasBrushPicker = new SQAtlasBrushPickerDock(m_FSModel, this);
 	addDockWidget(Qt::RightDockWidgetArea, m_AtlasBrushPicker);
-    connect(m_AtlasBrushPicker->editor(), &SQAtlasBrushPicker::brush_changed, m_SceneEditor->editor(), &SQSceneEditor::on_brush_changed);
+	connect(m_AtlasBrushPicker->editor(), &SQAtlasBrushPicker::brush_changed, m_SceneEditor->editor(), &SQSceneEditor::on_brush_changed);
+	connect(m_SceneEditor->editor(), &SQSceneEditor::scene_selected, m_SceneLayerEditor->editor(), &SQSceneLayerEditor::on_new_scene_selected);
+	connect(m_SceneLayerEditor->editor(), &SQSceneLayerEditor::layer_selection_changed, m_AtlasBrushPicker->editor(), &SQAtlasBrushPicker::on_current_atlas_changed);
+	m_AtlasBrushPicker->editor()->set_atlas(nullptr);
+	m_SceneLayerEditor->editor()->set_scene_data(m_SceneEditor->editor()->current_scene_data());
 }
 
 void SQMainWindow::create_menus() {

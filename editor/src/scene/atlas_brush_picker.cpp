@@ -16,17 +16,7 @@ constexpr int THICKNESS = 1;
 SQAtlasBrushPicker::SQAtlasBrushPicker(SQFileSystemModel *model, QWidget *parent) : SQImageViewer(parent), m_CurrentlySelectedImageIndex(-1) {
 	m_Model = new SQAssetFilterProxyModel(model, this);
 	m_Model->set_asset_filter_type(EAssetFilterType::Atlas);
-	m_AtlasSelector = new QComboBox(this);
-	auto &&setup_models = [=] {
-		connect(m_AtlasSelector, &QComboBox::currentIndexChanged, this, &SQAtlasBrushPicker::on_current_atlas_index_changed);
-		m_AtlasSelector->setModel(m_Model);
-	};
-	if (model->is_loaded())
-		setup_models();
-	else
-		connect(model, &SQFileSystemModel::loading_finished, [this, setup_models]() { setup_models(); });
 	QHBoxLayout *controls_layout = get_controls_layout();
-	controls_layout->insertWidget(0, m_AtlasSelector);
 	QWidget *controls_widget = new QWidget();
 	controls_widget->setLayout(controls_layout);
 	QToolBar *tool_bar = new QToolBar(this);
@@ -38,6 +28,11 @@ SQAtlasBrushPicker::SQAtlasBrushPicker(SQFileSystemModel *model, QWidget *parent
 SQAtlasBrushPicker::~SQAtlasBrushPicker() {}
 
 void SQAtlasBrushPicker::draw_borders() {
+	if (!m_CurrentAtlas) {
+		QPixmap pm{0, 0};
+		set_pixmap(pm);
+		return;
+	}
 	QImage display_image = m_CurrentAtlas->atlas.toImage();
 	for (int i = 0; i < m_CurrentAtlas->images.size(); ++i) {
 		const QImage &img = m_CurrentAtlas->images[i];
@@ -68,11 +63,11 @@ void SQAtlasBrushPicker::draw_borders() {
 void SQAtlasBrushPicker::set_atlas(SAtlas *atlas) {
 	m_CurrentlySelectedImageIndex = -1;
 	m_CurrentAtlas = atlas;
-	if (!m_CurrentAtlas)
-		return;
-	draw_borders();
 	emit brush_changed(m_CurrentAtlas, m_CurrentlySelectedImageIndex);
+	draw_borders();
 }
+
+void SQAtlasBrushPicker::on_current_atlas_changed(QString full_path_meta) { set_atlas(SEditorAtlasManager::instance().get_atlas(full_path_meta)); }
 
 void SQAtlasBrushPicker::paintEvent(QPaintEvent *event) {
 	QPainter painter{this};

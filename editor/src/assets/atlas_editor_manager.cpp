@@ -65,14 +65,14 @@ bool SAtlasMeta::read(const QString &path, SAtlasMeta &atlas_meta) {
 		QImage img{_path};
 		textures.emplace_back(std::move(img));
 	}
-    QVector<QRect> subtexture_rects {};
+	QVector<QRect> subtexture_rects{};
 	const QJsonValue rects_json_val = meta_json["rects"];
 	if (!rects_json_val.isUndefined() && rects_json_val.isArray()) {
 		const QJsonArray rects_json_array = rects_json_val.toArray();
 		for (const auto &rect_val : rects_json_array) {
 			QJsonObject rect_obj = rect_val.toObject();
 			QRect rect(rect_obj["x"].toInt(), rect_obj["y"].toInt(), rect_obj["width"].toInt(), rect_obj["height"].toInt());
-            subtexture_rects.push_back(rect);
+			subtexture_rects.push_back(rect);
 		}
 	}
 	atlas_meta = {std::move(abs_path), texture_count, std::move(texture_meta_paths), std::move(subtexture_rects)};
@@ -144,7 +144,7 @@ bool SAtlas::generate_atlas() {
 		sorted_metas.append(meta.texture_metas[ind]);
 	}
 	meta.texture_metas = std::move(sorted_metas);
-    images.clear();
+	images.clear();
 	images.reserve(indexed_images.size());
 	for (const auto &[ind, img] : indexed_images) {
 		images.append(std::move(img));
@@ -227,9 +227,7 @@ bool SAtlas::generate_atlas() {
 
 static SEditorAtlasManager mgr{};
 
-SEditorAtlasManager &SEditorAtlasManager::instance() {
-	return mgr;
-}
+SEditorAtlasManager &SEditorAtlasManager::instance() { return mgr; }
 
 SEditorAtlasManager::SEditorAtlasManager() {}
 
@@ -299,7 +297,7 @@ void SEditorAtlasManager::create_atlas_cache() {
 			QString full_path = get_abs_path_from_base(path);
 			full_path.replace(".meta", "");
 			QImage img{full_path};
-			if(img.isNull()) {
+			if (img.isNull()) {
 				SFERROR("SEditorAtlasManager::create_atlas_cache - error while getting image at path %s.", full_path.toLocal8Bit().data());
 				break;
 			}
@@ -370,7 +368,8 @@ void SEditorAtlasManager::change_atlas_textures(const QString &atlas_meta_full_p
 		QJsonArray texture_metas_json_array = tex_deps_json_val.toArray();
 		auto &&it = std::find(texture_metas_json_array.begin(), texture_metas_json_array.end(), atlas_meta_base_path);
 		if (it == texture_metas_json_array.end()) {
-			SFWARN("You most likely manually removed the dependency in texture meta at path %s to atlas at path %s.", dep.toLocal8Bit().data(), atlas_meta_full_path.toLocal8Bit().data());
+			SFWARN("You most likely manually removed the dependency in texture meta at path %s to atlas at path %s.", dep.toLocal8Bit().data(),
+				   atlas_meta_full_path.toLocal8Bit().data());
 			continue;
 		}
 		texture_metas_json_array.erase(it);
@@ -437,9 +436,9 @@ void SEditorAtlasManager::change_atlas_textures(const QString &atlas_meta_full_p
 	atlas.images.append(std::move(texture_images));
 	atlas.generate_atlas();
 	atlas.meta.write(atlas.meta.full_path);
-    const QString atlas_texture_path = QString(atlas_meta_full_path).remove(".meta");
-    const QImage atlas_texture_image = atlas.atlas.toImage();
-    atlas_texture_image.save(atlas_texture_path, "PNG");
+	const QString atlas_texture_path = QString(atlas_meta_full_path).remove(".meta");
+	const QImage atlas_texture_image = atlas.atlas.toImage();
+	atlas_texture_image.save(atlas_texture_path, "PNG");
 }
 
 SAtlas *SEditorAtlasManager::get_atlas_from_model_row(int row) {
@@ -473,4 +472,8 @@ SAtlas *SEditorAtlasManager::create_new_empty_atlas(const QString &atlas_full_pa
 	return &m_AtlasCache[atlas_meta_path];
 }
 
-SAtlas *SEditorAtlasManager::get_atlas(const QString &atlas_meta_full_path) { return &m_AtlasCache[atlas_meta_full_path]; }
+SAtlas *SEditorAtlasManager::get_atlas(const QString &atlas_meta_full_path) {
+	if (!m_AtlasCache.contains(atlas_meta_full_path))
+		return nullptr;
+	return &m_AtlasCache[atlas_meta_full_path];
+}

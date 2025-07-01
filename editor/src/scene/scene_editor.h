@@ -17,6 +17,8 @@ class SQSceneEditor : public QWidget {
 	SQSceneEditor(SQFileSystemModel *model, QWidget *parent = nullptr);
 	~SQSceneEditor();
 
+	inline SSceneData *current_scene_data() const { return m_CurrentScene; }
+
   public slots:
 	void on_brush_changed(SAtlas *atlas, int index);
 
@@ -25,6 +27,9 @@ class SQSceneEditor : public QWidget {
 	void on_new_scene_requested();
 	void on_scene_save_requested();
 	void on_edit_current_scene_atlases_requested();
+
+  signals:
+	void scene_selected(QString full_path);
 
   private:
 	SQSceneDrawer *m_SceneDrawer;

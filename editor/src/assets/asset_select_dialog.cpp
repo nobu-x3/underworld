@@ -5,9 +5,8 @@
 #include <QAbstractItemModel>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
-#include <qitemselectionmodel.h>
 
-SQAssetSelectDialog::SQAssetSelectDialog(const QStringList &selected_metas, SQAssetFilterProxyModel *model, QWidget *parent)
+SQAssetSelectDialog::SQAssetSelectDialog(const QStringList &selected_metas, SQAssetFilterProxyModel *model, QAbstractItemView::SelectionMode selection_mode, QWidget *parent)
 	: QDialog(parent), m_ListView(this), m_AcceptButton("Accept"), m_CancelButton("Cancel") {
 	m_ListView.setModel(model);
 	m_ListView.setViewMode(QListView::ViewMode::IconMode);
@@ -20,7 +19,7 @@ SQAssetSelectDialog::SQAssetSelectDialog(const QStringList &selected_metas, SQAs
 	m_ListView.setUniformItemSizes(true);
 	m_ListView.setItemDelegate(new SQAssetDelegate(&m_ListView));
 	m_ListView.setModelColumn(EFileModelField::NAME);
-	m_ListView.setSelectionMode(QAbstractItemView::MultiSelection);
+	m_ListView.setSelectionMode(selection_mode);
 	QItemSelectionRange selection_range{};
 	for (int i = 0; i < model->rowCount(); ++i) {
 		QModelIndex meta_index = model->index(i, EFileModelField::META_PATH);
@@ -49,8 +48,9 @@ SQAssetSelectDialog::SQAssetSelectDialog(const QStringList &selected_metas, SQAs
 
 SQAssetSelectDialog::~SQAssetSelectDialog() {}
 
-QStringList SQAssetSelectDialog::show(const QStringList &selected_metas, SQAssetFilterProxyModel *model, int &result, QWidget *parent) {
-	SQAssetSelectDialog dlg{selected_metas, model, parent};
+QStringList SQAssetSelectDialog::show(const QStringList &selected_metas, SQAssetFilterProxyModel *model, int &result, QAbstractItemView::SelectionMode selection_mode,
+									  QWidget *parent) {
+	SQAssetSelectDialog dlg{selected_metas, model, selection_mode, parent};
 	result = dlg.exec();
 	QItemSelection selection = model->mapSelectionToSource(dlg.m_ListView.selectionModel()->selection());
 	QModelIndexList selected_indices = selection.indexes();
@@ -60,6 +60,6 @@ QStringList SQAssetSelectDialog::show(const QStringList &selected_metas, SQAsset
 		QModelIndex full_path_index = src_model->index(index.row(), EFileModelField::PATH);
 		full_paths.push_back(full_path_index.data().toString());
 	}
-    full_paths.removeDuplicates();
+	full_paths.removeDuplicates();
 	return full_paths;
 }

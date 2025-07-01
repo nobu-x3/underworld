@@ -136,10 +136,7 @@ bool SSceneData::load(const QString &file_path) {
 }
 
 void SSceneData::add_layer(const QString &atlas_meta_full_path) {
-	if (auto &&it = std::find_if(m_Layers.begin(), m_Layers.end(), [atlas_meta_full_path](auto &&a) { return a.atlas_meta_full_path == atlas_meta_full_path; });
-		it == m_Layers.end()) {
-		m_Layers.push_back({atlas_meta_full_path});
-	}
+    m_Layers.push_back({atlas_meta_full_path});
 }
 
 void SSceneData::remove_layer(const QString &atlas_meta_full_path) {
