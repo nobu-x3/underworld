@@ -16,8 +16,7 @@
 #include <QToolBar>
 #include <QVBoxLayout>
 
-SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent)
-	: QWidget(parent), m_SceneDrawer(new SQSceneDrawer(this)), m_AtlasBrushPicker(new SQAtlasBrushPicker(model, this)), m_SceneLayerWidget(new SQSceneLayerEditor(this)) {
+SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent) : QWidget(parent), m_SceneDrawer(new SQSceneDrawer(this)) {
 	m_Model = new SQAssetFilterProxyModel(model, this);
 	m_Model->set_asset_filter_type(EAssetFilterType::Scene);
 	m_SceneSelector = new QComboBox(this);
@@ -44,24 +43,18 @@ SQSceneEditor::SQSceneEditor(SQFileSystemModel *model, QWidget *parent)
 	QVBoxLayout *brush_editor_layout = new QVBoxLayout;
 	brush_editor_layout->setContentsMargins(0, 0, 0, 0); // Remove margins
 	brush_editor_layout->setSpacing(0);					 // Remove spacing
-	QWidget *atlas_controls_widget = new QWidget;
-	atlas_controls_widget->setLayout(m_AtlasBrushPicker->get_controls_layout());
 	QToolBar *brush_toolbar = new QToolBar(this);
 	brush_toolbar->setMovable(false);
 	brush_toolbar->setFloatable(false);
-	brush_toolbar->addWidget(atlas_controls_widget);
 	brush_editor_layout->addWidget(brush_toolbar);
-	brush_editor_layout->addWidget(m_AtlasBrushPicker);
 	main_layout->addWidget(tool_bar);
 	main_layout->addWidget(m_SceneDrawer);
 	main_layout->addLayout(brush_editor_layout);
-    main_layout->addWidget(m_SceneLayerWidget);
 	main_layout->setContentsMargins(0, 0, 0, 0); // Remove margins
 	main_layout->setSpacing(0);					 // Remove spacing
 	setLayout(main_layout);
-	connect(m_AtlasBrushPicker, &SQAtlasBrushPicker::brush_changed, this, &SQSceneEditor::on_brush_changed);
 	connect(m_SaveSceneAction, &QAction::triggered, this, &SQSceneEditor::on_scene_save_requested);
-	connect(m_EditSceneAtlases, &QAction::triggered, this, &SQSceneEditor::on_edit_current_scenes_atlases_requested);
+	connect(m_EditSceneAtlases, &QAction::triggered, this, &SQSceneEditor::on_edit_current_scene_atlases_requested);
 }
 
 SQSceneEditor::~SQSceneEditor() {}
@@ -92,7 +85,7 @@ void SQSceneEditor::on_new_scene_requested() {
 	SEditorSceneManager::instance().create_new_empty_scene(fi.absoluteFilePath());
 }
 
-void SQSceneEditor::on_edit_current_scenes_atlases_requested() {
+void SQSceneEditor::on_edit_current_scene_atlases_requested() {
 	if (!m_CurrentScene)
 		return;
 	QStringList metas{};

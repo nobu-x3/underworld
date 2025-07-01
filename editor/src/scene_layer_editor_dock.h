@@ -9,6 +9,7 @@ class SQSceneLayerEditorDock : public QDockWidget {
   public:
 	explicit SQSceneLayerEditorDock(QWidget *parent = nullptr);
 	~SQSceneLayerEditorDock();
+	inline SQSceneLayerEditor *editor() { return m_Editor; }
 
   private:
 	SQSceneLayerEditor *m_Editor;

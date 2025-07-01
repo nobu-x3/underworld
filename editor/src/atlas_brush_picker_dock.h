@@ -10,6 +10,7 @@ class SQAtlasBrushPickerDock : public QDockWidget {
   public:
 	explicit SQAtlasBrushPickerDock(SQFileSystemModel* model, QWidget *parent = nullptr);
 	~SQAtlasBrushPickerDock();
+    inline SQAtlasBrushPicker* editor() { return m_Editor; }
 
   private:
 	SQAtlasBrushPicker *m_Editor;

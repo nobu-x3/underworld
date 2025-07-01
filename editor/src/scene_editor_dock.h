@@ -10,6 +10,7 @@ class SQSceneEditorDock : public QDockWidget {
   public:
 	explicit SQSceneEditorDock(SQFileSystemModel *model, QWidget *parent = nullptr);
 	~SQSceneEditorDock();
+	inline SQSceneEditor *editor() { return m_Editor; }
 
   private:
 	SQSceneEditor *m_Editor;

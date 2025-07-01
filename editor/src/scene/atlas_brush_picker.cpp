@@ -7,8 +7,7 @@
 #include <QMouseEvent>
 #include <QPaintEvent>
 #include <QPainter>
-#include <qboxlayout.h>
-#include <qnamespace.h>
+#include <QToolBar>
 
 constexpr QRgb INACTIVE_TEXTURE_BORDER_COLOR = qRgb(53, 132, 47);
 constexpr QRgb ACTIVE_TEXTURE_BORDER_COLOR = qRgb(19, 252, 2);
@@ -28,7 +27,12 @@ SQAtlasBrushPicker::SQAtlasBrushPicker(SQFileSystemModel *model, QWidget *parent
 		connect(model, &SQFileSystemModel::loading_finished, [this, setup_models]() { setup_models(); });
 	QHBoxLayout *controls_layout = get_controls_layout();
 	controls_layout->insertWidget(0, m_AtlasSelector);
-	setLayout(controls_layout);
+	QWidget *controls_widget = new QWidget();
+	controls_widget->setLayout(controls_layout);
+	QToolBar *tool_bar = new QToolBar(this);
+	tool_bar->setMovable(false);
+	tool_bar->setFloatable(false);
+	tool_bar->addWidget(controls_widget);
 }
 
 SQAtlasBrushPicker::~SQAtlasBrushPicker() {}
