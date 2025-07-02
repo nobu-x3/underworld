@@ -32,12 +32,12 @@ class SQSceneEditor : public QWidget {
 	void scene_selected(QString full_path);
 
   private:
-	SQSceneDrawer *m_SceneDrawer;
-	SQAssetFilterProxyModel *m_Model;
-	QComboBox *m_SceneSelector;
-	QAction *m_NewSceneAction;
-	QAction *m_EditSceneAtlases;
-	QAction *m_SaveSceneAction;
-	SSceneData *m_CurrentScene;
-	QImage *m_CurrentImage;
+	SQSceneDrawer *m_SceneDrawer{nullptr};
+	SQAssetFilterProxyModel *m_Model{nullptr};
+	QComboBox *m_SceneSelector{nullptr};
+	QAction *m_NewSceneAction{nullptr};
+	QAction *m_EditSceneAtlases{nullptr};
+	QAction *m_SaveSceneAction{nullptr};
+	SSceneData *m_CurrentScene{nullptr};
+	QImage *m_CurrentImage{nullptr};
 };

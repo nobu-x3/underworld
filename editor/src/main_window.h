@@ -25,11 +25,11 @@ class SQMainWindow : public QMainWindow {
 	void write_settings();
 
   private:
-	SQFileSystemModel *m_FSModel;
-	SQLevelDock *m_LevelDock;
-	SQAssetBrowserDock *m_AssetBrowser;
-	SQAtlasEditorDock *m_AtlasEditor;
-	SQSceneEditorDock *m_SceneEditor;
-	SQSceneLayerEditorDock *m_SceneLayerEditor;
-    SQAtlasBrushPickerDock* m_AtlasBrushPicker;
+	SQFileSystemModel *m_FSModel{nullptr};
+	SQLevelDock *m_LevelDock{nullptr};
+	SQAssetBrowserDock *m_AssetBrowser{nullptr};
+	SQAtlasEditorDock *m_AtlasEditor{nullptr};
+	SQSceneEditorDock *m_SceneEditor{nullptr};
+	SQSceneLayerEditorDock *m_SceneLayerEditor{nullptr};
+	SQAtlasBrushPickerDock *m_AtlasBrushPicker{nullptr};
 };
