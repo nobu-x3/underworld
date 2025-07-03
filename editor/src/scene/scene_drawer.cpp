@@ -178,8 +178,7 @@ void SQSceneDrawer::draw_textures(QPainter &painter) {
 }
 
 void SQSceneDrawer::draw_brush_preview(QPainter &painter) {
-	QPointF preview_position = {m_BrushPosition.x() - (m_CurrentTexture.width() / 2.f), m_BrushPosition.y() - (m_CurrentTexture.height() / 2.f)};
-	QRectF preview_rect(preview_position, m_CurrentTexture.size());
+	QRectF preview_rect(m_BrushPosition, m_CurrentTexture.size());
 	painter.drawImage(preview_rect, m_CurrentTexture);
 	// semi-transparent overlay
 	painter.setBrush(QColor(255, 255, 255, 50));
@@ -210,7 +209,7 @@ void SQSceneDrawer::mousePressEvent(QMouseEvent *event) {
 		m_LastMousePos = event->pos();
 		setCursor(Qt::ClosedHandCursor);
 	} else if (event->button() == Qt::LeftButton) {
-		QPointF world_pos = screen_to_world(event->pos());
+		QPointF world_pos = m_BrushPosition;
 		if (m_ToolMode == Draw) {
 			if (!m_CurrentTexture.isNull()) {
 				QPointF final_position = world_pos;
@@ -251,6 +250,10 @@ void SQSceneDrawer::mouseMoveEvent(QMouseEvent *event) {
 		m_BrushPosition = QPointF((std::round(world_pos.x() / GRID_SIZE)) * GRID_SIZE, (std::round(world_pos.y() / GRID_SIZE)) * GRID_SIZE);
 	else
 		m_BrushPosition = world_pos;
+	if (!m_CurrentTexture.isNull()) {
+		m_BrushPosition.setX(m_BrushPosition.x() - (m_CurrentTexture.width() / 2.f));
+		m_BrushPosition.setY(m_BrushPosition.y() - (m_CurrentTexture.height() / 2.f));
+	}
 	if (m_IsPanning) {
 		QPoint delta = event->pos() - m_LastMousePos;
 		m_LastMousePos = event->pos();
