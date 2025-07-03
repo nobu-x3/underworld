@@ -162,15 +162,18 @@ void SQSceneDrawer::draw_grid(QPainter &painter) {
 void SQSceneDrawer::draw_textures(QPainter &painter) {
 	if (!m_SceneData)
 		return;
-    if(!m_SceneData->layers().size())
-        return;
-	for (const SSceneTextureReference &ref : m_SceneData->textures(m_CurrentLayerIndex)) {
-		SAtlas *atlas = SEditorAtlasManager::instance().get_atlas(ref.atlas_meta_path);
-		if (!atlas || ref.texture_index < 0 || ref.texture_index >= atlas->images.size()) {
-			continue;
+	auto &&layers = m_SceneData->layers();
+	if (!layers.size())
+		return;
+	for (int i = 0; i < layers.size(); ++i) {
+		for (const SSceneTextureReference &ref : m_SceneData->textures(i)) {
+			SAtlas *atlas = SEditorAtlasManager::instance().get_atlas(ref.atlas_meta_path);
+			if (!atlas || ref.texture_index < 0 || ref.texture_index >= atlas->images.size()) {
+				continue;
+			}
+			const QImage &texture = atlas->images[ref.texture_index];
+			painter.drawImage(ref.position, texture);
 		}
-		const QImage &texture = atlas->images[ref.texture_index];
-		painter.drawImage(ref.position, texture);
 	}
 }
 

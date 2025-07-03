@@ -60,6 +60,7 @@ void SQMainWindow::init_docks() {
 	connect(m_AtlasBrushPicker->editor(), &SQAtlasBrushPicker::brush_changed, m_SceneEditor->editor(), &SQSceneEditor::on_brush_changed);
 	connect(m_SceneEditor->editor(), &SQSceneEditor::scene_selected, m_SceneLayerEditor->editor(), &SQSceneLayerEditor::on_new_scene_selected);
 	connect(m_SceneLayerEditor->editor(), &SQSceneLayerEditor::layer_selection_changed, m_AtlasBrushPicker->editor(), &SQAtlasBrushPicker::on_current_atlas_changed);
+	connect(m_SceneLayerEditor->editor(), &SQSceneLayerEditor::layer_selection_changed, m_SceneEditor->editor(), &SQSceneEditor::on_layer_index_changed);
 	m_AtlasBrushPicker->editor()->set_atlas(nullptr);
 	m_SceneLayerEditor->editor()->set_scene_data(m_SceneEditor->editor()->current_scene_data());
 }

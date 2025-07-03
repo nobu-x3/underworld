@@ -155,14 +155,14 @@ void SQSceneLayerEditor::on_move_layer_down_clicked() {
 
 void SQSceneLayerEditor::on_selection_changed(const QItemSelection &selected, const QItemSelection &deselected) {
 	if (selected.indexes().isEmpty()) {
-		emit layer_selection_changed("");
+		emit layer_selection_changed("", -1);
 		return;
 	}
 	QModelIndex index = selected.indexes().first();
 	if (index.isValid()) {
 		int layer_index = m_LayerModel->itemFromIndex(index)->data(Qt::UserRole + 1).toInt();
 		const SLayerData &layer = m_SceneData->layers()[layer_index];
-		emit layer_selection_changed(layer.atlas_meta_full_path);
+		emit layer_selection_changed(layer.atlas_meta_full_path, layer_index);
 	}
 	update_button_states();
 }

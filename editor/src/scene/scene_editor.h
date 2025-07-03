@@ -20,7 +20,8 @@ class SQSceneEditor : public QWidget {
 	inline SSceneData *current_scene_data() const { return m_CurrentScene; }
 
   public slots:
-	void on_brush_changed(SAtlas *atlas, int index);
+	void on_brush_changed(SAtlas *atlas, int texture_index);
+	void on_layer_index_changed(QString, int index);
 
   private slots:
 	void on_current_scene_changed(int ind);

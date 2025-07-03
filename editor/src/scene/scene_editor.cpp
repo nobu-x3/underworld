@@ -78,6 +78,12 @@ void SQSceneEditor::on_brush_changed(SAtlas *atlas, int index) {
 	m_SceneDrawer->set_current_texture(atlas->meta.full_path, index);
 }
 
+void SQSceneEditor::on_layer_index_changed(QString, int index) {
+	if (!m_SceneDrawer)
+		return;
+	m_SceneDrawer->set_current_layer_index(index);
+}
+
 void SQSceneEditor::on_new_scene_requested() {
 	QString path = QFileDialog::getSaveFileName(this, "Create scene", get_project_full_path());
 	if (path.isEmpty())

@@ -22,7 +22,7 @@ class SQSceneLayerEditor : public QWidget {
 	void on_new_scene_selected(QString full_path);
 
   signals:
-	void layer_selection_changed(QString atlas_meta_full_path);
+	void layer_selection_changed(QString atlas_meta_full_path, int layer_index);
 	void layers_reordered();
 	void add_layer_requested();
 

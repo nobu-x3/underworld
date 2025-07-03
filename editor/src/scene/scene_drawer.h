@@ -19,6 +19,7 @@ class SQSceneDrawer : public QWidget {
 	void set_current_texture(const QString &atlas_meta_path, int texture_index);
 	void set_placement_mode(EPlacementMode mode);
 	inline EPlacementMode placementMode() const { return m_PlacementMode; }
+	inline void set_current_layer_index(int index) { m_CurrentLayerIndex = index; }
 
 	void zoom_in();
 	void zoom_out();
@@ -66,7 +67,7 @@ class SQSceneDrawer : public QWidget {
 	QImage m_CurrentTexture;
 	QString m_CurrentAtlasMeta;
 	int m_CurrentTextureIndex = -1;
-    int m_CurrentLayerIndex = 0;
+	int m_CurrentLayerIndex = 0;
 
 	// View state
 	QPoint m_PanOffset;
