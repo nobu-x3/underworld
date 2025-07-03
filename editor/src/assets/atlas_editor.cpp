@@ -2,9 +2,9 @@
 #include "../editor_file_system.h"
 #include "../widgets/image_viewer.h"
 #include "asset_filter_proxy.h"
+#include "asset_select_dialog.h"
 #include "atlas_editor_manager.h"
 #include "file_system_model.h"
-#include "asset_select_dialog.h"
 #include <QComboBox>
 #include <QFileDialog>
 #include <QHBoxLayout>
@@ -22,7 +22,7 @@ SQAtlasEditor::SQAtlasEditor(SQFileSystemModel *model, QWidget *parent) : QWidge
 	m_EditCurrentAtlasTextures = new QAction("Edit");
 	m_NewAtlasAction = new QAction("New");
 	auto &&setup_models = [=] {
-        connect(m_AtlasSelector, &QComboBox::currentIndexChanged, this, &SQAtlasEditor::on_current_atlas_changed);
+		connect(m_AtlasSelector, &QComboBox::currentIndexChanged, this, &SQAtlasEditor::on_current_atlas_changed);
 		m_AtlasSelector->setModel(m_Model);
 		connect(m_NewAtlasAction, &QAction::triggered, [this](bool) { on_new_atlas_requested(); });
 		connect(m_EditCurrentAtlasTextures, &QAction::triggered, [this](bool) { on_add_texture_request(); });
@@ -55,7 +55,11 @@ SQAtlasEditor::~SQAtlasEditor() {}
 
 void SQAtlasEditor::on_current_atlas_changed(int index) {
 	QModelIndex meta_path_index = m_Model->index(index, EFileModelField::META_PATH);
+	if (!meta_path_index.isValid())
+		return;
 	QString meta_path = meta_path_index.data().toString();
+	if (meta_path.isEmpty())
+		return;
 	m_CurrentAtlas = SEditorAtlasManager::instance().get_atlas(meta_path);
 	m_ImageViewer->set_pixmap(m_CurrentAtlas->atlas);
 }
