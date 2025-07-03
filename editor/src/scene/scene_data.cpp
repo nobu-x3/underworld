@@ -129,6 +129,7 @@ bool SSceneData::load(const QString &file_path) {
 			in >> ref.position;
 			layer_data.texture_references.push_back(ref);
 		}
+		m_Layers.push_back(std::move(layer_data));
 	}
 	file.close();
 	m_FullPath = file_path;
