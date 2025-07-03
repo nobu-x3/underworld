@@ -178,7 +178,8 @@ void SQSceneDrawer::draw_textures(QPainter &painter) {
 }
 
 void SQSceneDrawer::draw_brush_preview(QPainter &painter) {
-	QRectF preview_rect(m_BrushPosition, m_CurrentTexture.size());
+	QPointF preview_position = {m_BrushPosition.x() - (m_CurrentTexture.width() / 2.f), m_BrushPosition.y() - (m_CurrentTexture.height() / 2.f)};
+	QRectF preview_rect(preview_position, m_CurrentTexture.size());
 	painter.drawImage(preview_rect, m_CurrentTexture);
 	// semi-transparent overlay
 	painter.setBrush(QColor(255, 255, 255, 50));
