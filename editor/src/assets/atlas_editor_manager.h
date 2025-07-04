@@ -11,9 +11,7 @@ struct SAtlasMeta {
 	QString full_path = "";
 	int textures_count = 0;
 	QVector<QString> texture_metas = {};
-    QVector<QRect> subtexture_rects {};
-	static bool read(const QString &path, SAtlasMeta &atlas_meta);
-	bool write(const QString &path);
+	QVector<QRect> subtexture_rects{};
 };
 
 struct SAtlas {
@@ -21,7 +19,9 @@ struct SAtlas {
 	QVector<QImage> images = {};
 	SAtlasMeta meta = {};
 
-    bool generate_atlas();
+	bool generate_atlas();
+	bool save(const QString &path) const;
+	static std::optional<SAtlas> load(const QString &path);
 };
 
 class SEditorAtlasManager : public QObject {
