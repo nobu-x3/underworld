@@ -108,8 +108,7 @@ void SQSceneLayerEditor::on_add_layer_clicked() {
 	model.set_asset_filter_type(EAssetFilterType::Atlas);
 	QStringList selected_atlases = SQAssetSelectDialog::show({}, &model, result, QAbstractItemView::SingleSelection);
 	if (result == SQAssetSelectDialog::Accepted && selected_atlases.size() == 1) {
-		QString meta_fp = QString("%1.meta").arg(selected_atlases[0]);
-		m_SceneData->add_layer(meta_fp);
+		m_SceneData->add_layer(selected_atlases[0]);
 		refresh_layers();
 	}
 }

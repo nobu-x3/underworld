@@ -148,7 +148,7 @@ void SEditorAtlasManager::init_impl(SQFileSystemModel *model) {
 struct AtlasFileHeader {
 	quint32 magic;
 	quint16 version;
-	quint32 texture_count;
+	quint16 texture_count;
 	quint32 rect_count;
 	quint32 png_size;
 };
@@ -246,8 +246,8 @@ void SEditorAtlasManager::change_atlas_textures(const QString &atlas_full_path, 
 	}
 	atlas.images.clear();
 	atlas.meta.texture_metas.clear();
-	atlas.meta.textures_count = 0;
 	atlas.meta.subtexture_rects.clear();
+    atlas.meta.textures_count = textures_full_path.size();
 	QVector<QImage> texture_images{};
 	for (auto &&texture_full_path : textures_full_path) {
 		const QImage texture_image{texture_full_path};
@@ -295,7 +295,6 @@ void SEditorAtlasManager::change_atlas_textures(const QString &atlas_full_path, 
 		// Add texture to atlas meta
 		const QString tex_meta_base_path = get_base_path_from_abs(tex_meta_full_path);
 		atlas.meta.texture_metas.append(std::move(tex_meta_base_path));
-		++atlas.meta.textures_count;
 		texture_images.push_back(texture_image);
 	}
 	// Write back
@@ -311,14 +310,15 @@ SAtlas *SEditorAtlasManager::get_atlas_from_model_row(int row) {
 }
 
 SAtlas *SEditorAtlasManager::create_new_empty_atlas(const QString &atlas_full_path) {
-	SAtlas atlas = {QPixmap(), {}, {atlas_full_path, 0, {}}};
+	SAtlas atlas = {};
 	atlas.save(atlas_full_path);
 	m_AtlasCache.insert(atlas_full_path, std::move(atlas));
 	m_Model->import_asset(std::move(atlas_full_path));
 	return &m_AtlasCache[atlas_full_path];
 }
 
-SAtlas *SEditorAtlasManager::get_atlas(const QString &atlas_full_path) {
+SAtlas *SEditorAtlasManager::get_atlas(const QString &atlas_base_path) {
+	QString atlas_full_path = get_abs_path_from_base(atlas_base_path);
 	if (!m_AtlasCache.contains(atlas_full_path))
 		return nullptr;
 	return &m_AtlasCache[atlas_full_path];
@@ -338,7 +338,7 @@ bool SAtlas::save(const QString &path) const {
 	buffer.open(QIODevice::WriteOnly);
 	atlas.save(&buffer, "PNG");
 	buffer.close();
-	AtlasFileHeader header{ATLAS_MAGIC, ATLAS_VERSION, static_cast<quint32>(meta.texture_metas.size()), static_cast<quint32>(meta.subtexture_rects.size()),
+	AtlasFileHeader header{ATLAS_MAGIC, ATLAS_VERSION, static_cast<quint16>(meta.textures_count), static_cast<quint32>(meta.subtexture_rects.size()),
 						   static_cast<quint32>(png_data.size())};
 	out.writeRawData(reinterpret_cast<const char *>(&header), sizeof(header));
 	for (const QString &path : meta.texture_metas) {
@@ -383,8 +383,9 @@ std::optional<SAtlas> SAtlas::load(const QString &path) {
 		return std::nullopt;
 	}
 	SAtlas atlas{};
+    atlas.meta.textures_count = header.texture_count;
 	atlas.meta.base_path = get_base_path_from_abs(path);
-	for (quint32 i = 0; i < header.texture_count; i++) {
+	for (quint16 i = 0; i < header.texture_count; i++) {
 		quint16 len;
 		in >> len;
 		QByteArray buffer(len, Qt::Uninitialized);
@@ -393,8 +394,18 @@ std::optional<SAtlas> SAtlas::load(const QString &path) {
 			file.close();
 			return std::nullopt;
 		}
-		atlas.meta.texture_metas.append(QString::fromUtf8(buffer));
+        const QString texture_meta_path = QString::fromUtf8(buffer);
+        QString texture_full_path = get_abs_path_from_base(texture_meta_path);
+        texture_full_path.remove(".meta");
+        QImage img {texture_full_path};
+        if(img.isNull()) {
+            SFERROR("Image at path %s is null.", texture_full_path.toLocal8Bit().data());
+            continue;
+        }
+		atlas.meta.texture_metas.append(std::move(texture_meta_path));
+        atlas.images.append(std::move(img));
 	}
+    atlas.meta.subtexture_rects.reserve(header.texture_count);
 	for (quint32 i = 0; i < header.rect_count; i++) {
 		qint32 x, y, w, h;
 		in >> x >> y >> w >> h;

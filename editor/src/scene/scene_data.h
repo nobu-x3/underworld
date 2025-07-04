@@ -36,7 +36,7 @@ class SSceneData {
 	static std::optional<SSceneData> load_from_path(const QString &file_path);
 
 	inline const QString &full_path() const { return m_FullPath; }
-	QStringList atlas_meta_paths() const;
+	QStringList atlas_base_paths() const;
 
   private:
 	QVector<SLayerData> m_Layers{};

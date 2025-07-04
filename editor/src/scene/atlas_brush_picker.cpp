@@ -8,6 +8,7 @@
 #include <QPaintEvent>
 #include <QPainter>
 #include <QToolBar>
+#include <qglobal.h>
 
 constexpr QRgb INACTIVE_TEXTURE_BORDER_COLOR = qRgb(53, 132, 47);
 constexpr QRgb ACTIVE_TEXTURE_BORDER_COLOR = qRgb(19, 252, 2);
@@ -83,7 +84,7 @@ void SQAtlasBrushPicker::mousePressEvent(QMouseEvent *event) {
 		setCursor(Qt::ClosedHandCursor);
 	} else if (event->button() == Qt::LeftButton && m_CurrentAtlas) {
 		QPointF image_pos = widget_to_image(event->pos());
-		for (int i = 0; i < m_CurrentAtlas->meta.subtexture_rects.size(); ++i) {
+		for (int i = 0; i < m_CurrentAtlas->meta.textures_count; ++i) {
 			const QRect &rect = m_CurrentAtlas->meta.subtexture_rects[i];
 			if (rect.contains(image_pos.toPoint())) {
 				// clicking on the same texture will disable it
@@ -106,8 +107,8 @@ void SQAtlasBrushPicker::mouseReleaseEvent(QMouseEvent *event) {
 }
 
 void SQAtlasBrushPicker::on_current_atlas_index_changed(int ind) {
-	QModelIndex meta_path_index = m_Model->index(ind, EFileModelField::META_PATH);
-	QString meta_path = meta_path_index.data().toString();
-	SAtlas *atlas = SEditorAtlasManager::instance().get_atlas(meta_path);
+	QModelIndex atlas_path_index = m_Model->index(ind, EFileModelField::PATH);
+	QString atlas_path = atlas_path_index.data().toString();
+	SAtlas *atlas = SEditorAtlasManager::instance().get_atlas(atlas_path);
 	set_atlas(atlas);
 }

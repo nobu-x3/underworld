@@ -94,10 +94,10 @@ void SQSceneDrawer::set_scene_data(SSceneData *data) {
 	update();
 }
 
-void SQSceneDrawer::set_current_texture(const QString &atlas_full_path, int texture_index) {
-	m_CurrentAtlasPath = atlas_full_path;
+void SQSceneDrawer::set_current_texture(const QString &atlas_base_path, int texture_index) {
+	m_CurrentAtlasPath = atlas_base_path;
 	m_CurrentTextureIndex = texture_index;
-	SAtlas *atlas = SEditorAtlasManager::instance().get_atlas(atlas_full_path);
+	SAtlas *atlas = SEditorAtlasManager::instance().get_atlas(atlas_base_path);
 	if (atlas && texture_index >= 0 && texture_index < atlas->images.size()) {
 		m_CurrentTexture = atlas->images[texture_index];
 	} else {

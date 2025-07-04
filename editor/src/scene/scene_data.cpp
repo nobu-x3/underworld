@@ -62,11 +62,11 @@ bool SSceneData::save(const QString &file_path) {
 	out << static_cast<quint16>(1);			 // Version
 	out << static_cast<quint32>(m_Layers.size());
 	for (const auto &layer : m_Layers) {
-		QString atlas_full_path = get_base_path_from_abs(layer.atlas_full_path);
-		quint16 len = static_cast<quint16>(atlas_full_path.size());
+		QString atlas_base_path = get_base_path_from_abs(layer.atlas_full_path);
+		quint16 len = static_cast<quint16>(atlas_base_path.size());
 		out << len;
 		QByteArray buffer{len, Qt::Uninitialized};
-		buffer.setRawData(atlas_full_path.toLocal8Bit().data(), len);
+		buffer.setRawData(atlas_base_path.toLocal8Bit().data(), len);
 		out.writeRawData(buffer.data(), len);
 		out << static_cast<quint32>(layer.texture_references.size());
 		for (const auto &ref : layer.texture_references) {
@@ -117,8 +117,8 @@ bool SSceneData::load(const QString &file_path) {
 		in >> len;
 		QByteArray buffer{len, Qt::Uninitialized};
 		in.readRawData(buffer.data(), len);
-		QString meta_base_path{buffer};
-		layer_data.atlas_full_path = get_abs_path_from_base(meta_base_path);
+		QString atlas_base_path{buffer};
+		layer_data.atlas_full_path = get_abs_path_from_base(atlas_base_path);
 		quint32 texture_count;
 		in >> texture_count;
 		layer_data.texture_references.reserve(texture_count);
@@ -136,8 +136,8 @@ bool SSceneData::load(const QString &file_path) {
 	return true;
 }
 
-void SSceneData::add_layer(const QString &atlas_meta_full_path) {
-    m_Layers.push_back({atlas_meta_full_path});
+void SSceneData::add_layer(const QString &atlas_full_path) {
+    m_Layers.push_back({atlas_full_path});
 }
 
 void SSceneData::remove_layer(const QString &atlas_full_path) {
@@ -165,7 +165,7 @@ bool SSceneData::move_layer(int from_index, int to_index) {
 
 void SSceneData::clear_layers() { m_Layers.clear(); }
 
-QStringList SSceneData::atlas_meta_paths() const {
+QStringList SSceneData::atlas_base_paths() const {
 	QStringList out_list{};
 	out_list.reserve(m_Layers.size());
 	for (auto &&layer : m_Layers) {

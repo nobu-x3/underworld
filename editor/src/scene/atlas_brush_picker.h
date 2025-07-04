@@ -33,7 +33,7 @@ class SQAtlasBrushPicker : public SQImageViewer {
 	void draw_borders();
 
   private:
-	int m_CurrentlySelectedImageIndex;
-	SAtlas *m_CurrentAtlas;
-	SQAssetFilterProxyModel *m_Model;
+	int m_CurrentlySelectedImageIndex = -1;
+	SAtlas *m_CurrentAtlas = nullptr;
+	SQAssetFilterProxyModel *m_Model = nullptr;
 };

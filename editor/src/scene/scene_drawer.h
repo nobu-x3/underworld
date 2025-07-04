@@ -16,7 +16,7 @@ class SQSceneDrawer : public QWidget {
 	~SQSceneDrawer();
 
 	void set_scene_data(SSceneData *data);
-	void set_current_texture(const QString &atlas_meta_path, int texture_index);
+	void set_current_texture(const QString &atlas_base_path, int texture_index);
 	void set_placement_mode(EPlacementMode mode);
 	inline EPlacementMode placementMode() const { return m_PlacementMode; }
 	inline void set_current_layer_index(int index) { m_CurrentLayerIndex = index; }

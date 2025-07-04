@@ -96,8 +96,8 @@ void SQSceneEditor::on_edit_current_scene_atlases_requested() {
 	if (!m_CurrentScene)
 		return;
 	QStringList metas{};
-	metas.reserve(m_CurrentScene->atlas_meta_paths().size());
-	for (auto &&meta_path : m_CurrentScene->atlas_meta_paths()) {
+	metas.reserve(m_CurrentScene->atlas_base_paths().size());
+	for (auto &&meta_path : m_CurrentScene->atlas_base_paths()) {
 		metas.push_back(meta_path);
 	}
 	SQAssetFilterProxyModel model{static_cast<SQFileSystemModel *>(m_Model->sourceModel()), this};
