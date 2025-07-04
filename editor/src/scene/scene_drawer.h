@@ -65,7 +65,7 @@ class SQSceneDrawer : public QWidget {
 	QActionGroup *m_ToolActions;
 	SSceneData *m_SceneData = nullptr;
 	QImage m_CurrentTexture;
-	QString m_CurrentAtlasMeta;
+	QString m_CurrentAtlasPath;
 	int m_CurrentTextureIndex = -1;
 	int m_CurrentLayerIndex = 0;
 

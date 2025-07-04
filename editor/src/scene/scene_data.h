@@ -7,13 +7,13 @@
 #include <optional>
 
 struct SSceneTextureReference {
-	QString atlas_meta_path;
+    QRectF position;   // Position and size in the level
+	QString atlas_path;
 	int texture_index; // Index in the atlas
-	QRectF position;   // Position and size in the level
 };
 
 struct SLayerData {
-	QString atlas_meta_full_path;
+	QString atlas_full_path;
 	QVector<SSceneTextureReference> texture_references;
 };
 
@@ -22,9 +22,9 @@ class SSceneData {
 	void add_texture(int layer_index, const SSceneTextureReference &ref);
 	void remove_texture(int layer_index, const QPointF &position);
 	void remove_texture(int layer_index, const SSceneTextureReference &ref);
-	void add_layer(const QString &atlas_meta_full_path);
+	void add_layer(const QString &atlas_full_path);
 	// This DOES NOT remove the dependant texture references!!!
-	void remove_layer(const QString &atlas_meta_full_path);
+	void remove_layer(const QString &atlas_full_path);
 	bool remove_layer(int layer_index);
 	bool move_layer(int from_index, int to_index);
 	void clear_layers();

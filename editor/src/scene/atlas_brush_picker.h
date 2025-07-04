@@ -16,7 +16,7 @@ class SQAtlasBrushPicker : public SQImageViewer {
 	void set_atlas(SAtlas *atlas);
 
   public slots:
-	void on_current_atlas_changed(QString full_path_meta, int);
+	void on_current_atlas_changed(QString full_path, int);
 
   protected:
 	virtual void paintEvent(QPaintEvent *event) override;

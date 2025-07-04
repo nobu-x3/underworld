@@ -94,10 +94,10 @@ void SQSceneDrawer::set_scene_data(SSceneData *data) {
 	update();
 }
 
-void SQSceneDrawer::set_current_texture(const QString &atlas_meta_path, int texture_index) {
-	m_CurrentAtlasMeta = atlas_meta_path;
+void SQSceneDrawer::set_current_texture(const QString &atlas_full_path, int texture_index) {
+	m_CurrentAtlasPath = atlas_full_path;
 	m_CurrentTextureIndex = texture_index;
-	SAtlas *atlas = SEditorAtlasManager::instance().get_atlas(atlas_meta_path);
+	SAtlas *atlas = SEditorAtlasManager::instance().get_atlas(atlas_full_path);
 	if (atlas && texture_index >= 0 && texture_index < atlas->images.size()) {
 		m_CurrentTexture = atlas->images[texture_index];
 	} else {
@@ -167,7 +167,7 @@ void SQSceneDrawer::draw_textures(QPainter &painter) {
 		return;
 	for (int i = 0; i < layers.size(); ++i) {
 		for (const SSceneTextureReference &ref : m_SceneData->textures(i)) {
-			SAtlas *atlas = SEditorAtlasManager::instance().get_atlas(ref.atlas_meta_path);
+			SAtlas *atlas = SEditorAtlasManager::instance().get_atlas(ref.atlas_path);
 			if (!atlas || ref.texture_index < 0 || ref.texture_index >= atlas->images.size()) {
 				continue;
 			}
@@ -217,7 +217,7 @@ void SQSceneDrawer::mousePressEvent(QMouseEvent *event) {
 					final_position = QPointF(std::round(world_pos.x() / GRID_SIZE) * GRID_SIZE, std::round(world_pos.y() / GRID_SIZE) * GRID_SIZE);
 				}
 				SSceneTextureReference ref;
-				ref.atlas_meta_path = m_CurrentAtlasMeta;
+				ref.atlas_path = m_CurrentAtlasPath;
 				ref.texture_index = m_CurrentTextureIndex;
 				ref.position = QRectF(world_pos, m_CurrentTexture.size());
 				bool is_already_drawn = false;
@@ -271,7 +271,7 @@ void SQSceneDrawer::mouseMoveEvent(QMouseEvent *event) {
 				}
 				if (!is_already_drawn) {
 					SSceneTextureReference ref;
-					ref.atlas_meta_path = m_CurrentAtlasMeta;
+					ref.atlas_path = m_CurrentAtlasPath;
 					ref.texture_index = m_CurrentTextureIndex;
 					ref.position = QRectF(m_BrushPosition, m_CurrentTexture.size());
 					m_SceneData->add_texture(m_CurrentLayerIndex, ref);

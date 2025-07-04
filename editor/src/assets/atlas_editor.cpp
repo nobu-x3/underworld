@@ -54,13 +54,13 @@ SQAtlasEditor::SQAtlasEditor(SQFileSystemModel *model, QWidget *parent) : QWidge
 SQAtlasEditor::~SQAtlasEditor() {}
 
 void SQAtlasEditor::on_current_atlas_changed(int index) {
-	QModelIndex meta_path_index = m_Model->index(index, EFileModelField::META_PATH);
-	if (!meta_path_index.isValid())
+	QModelIndex path_index = m_Model->index(index, EFileModelField::PATH);
+	if (!path_index.isValid())
 		return;
-	QString meta_path = meta_path_index.data().toString();
-	if (meta_path.isEmpty())
+	QString path = path_index.data().toString();
+	if (path.isEmpty())
 		return;
-	m_CurrentAtlas = SEditorAtlasManager::instance().get_atlas(meta_path);
+	m_CurrentAtlas = SEditorAtlasManager::instance().get_atlas(path);
 	m_ImageViewer->set_pixmap(m_CurrentAtlas->atlas);
 }
 
@@ -84,7 +84,8 @@ void SQAtlasEditor::on_add_texture_request() {
 	int result;
 	QStringList texture_full_paths = SQAssetSelectDialog::show(metas, &model, result, QAbstractItemView::MultiSelection, this);
 	if (result == QDialog::Accepted) {
-		SEditorAtlasManager::instance().change_atlas_textures(m_CurrentAtlas->meta.full_path, std::move(texture_full_paths));
+        QString atlas_full_path = get_abs_path_from_base(m_CurrentAtlas->meta.base_path);
+		SEditorAtlasManager::instance().change_atlas_textures(atlas_full_path, std::move(texture_full_paths));
 		m_ImageViewer->set_pixmap(m_CurrentAtlas->atlas);
 	}
 }

@@ -8,7 +8,7 @@
 class SQFileSystemModel;
 
 struct SAtlasMeta {
-	QString full_path = "";
+	QString base_path = "";
 	int textures_count = 0;
 	QVector<QString> texture_metas = {};
 	QVector<QRect> subtexture_rects{};
@@ -32,9 +32,9 @@ class SEditorAtlasManager : public QObject {
 	static SEditorAtlasManager &instance();
 	void init(SQFileSystemModel *model);
 	SAtlas *get_atlas_from_model_row(int row);
-	void change_atlas_textures(const QString &atlas_meta_full_path, const QStringList &textures_full_path);
+	void change_atlas_textures(const QString &atlas_full_path, const QStringList &textures_full_path);
 	SAtlas *create_new_empty_atlas(const QString &atlas_full_path);
-	SAtlas *get_atlas(const QString &atlas_meta_full_path);
+	SAtlas *get_atlas(const QString &atlas_full_path);
 
   private:
 	void init_impl(SQFileSystemModel *model);

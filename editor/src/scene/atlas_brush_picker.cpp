@@ -67,7 +67,7 @@ void SQAtlasBrushPicker::set_atlas(SAtlas *atlas) {
 	draw_borders();
 }
 
-void SQAtlasBrushPicker::on_current_atlas_changed(QString full_path_meta, int) { set_atlas(SEditorAtlasManager::instance().get_atlas(full_path_meta)); }
+void SQAtlasBrushPicker::on_current_atlas_changed(QString full_path, int) { set_atlas(SEditorAtlasManager::instance().get_atlas(full_path)); }
 
 void SQAtlasBrushPicker::paintEvent(QPaintEvent *event) {
 	QPainter painter{this};

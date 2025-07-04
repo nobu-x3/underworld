@@ -87,9 +87,9 @@ void SQSceneLayerEditor::refresh_layers() {
 	for (int i = 0; i < layers.size(); i++) {
 		const SLayerData &layer = layers[i];
 		QStandardItem *item = new QStandardItem();
-		QString atlas_name = QFileInfo(layer.atlas_meta_full_path).baseName();
+		QString atlas_name = QFileInfo(layer.atlas_full_path).baseName();
 		item->setText(QString("Layer %1: %2").arg(i + 1).arg(atlas_name));
-		item->setData(layer.atlas_meta_full_path, Qt::UserRole);
+		item->setData(layer.atlas_full_path, Qt::UserRole);
 		item->setData(i, Qt::UserRole + 1); // Store original index
 		item->setEditable(false);
 		m_LayerModel->appendRow(item);
@@ -162,7 +162,7 @@ void SQSceneLayerEditor::on_selection_changed(const QItemSelection &selected, co
 	if (index.isValid()) {
 		int layer_index = m_LayerModel->itemFromIndex(index)->data(Qt::UserRole + 1).toInt();
 		const SLayerData &layer = m_SceneData->layers()[layer_index];
-		emit layer_selection_changed(layer.atlas_meta_full_path, layer_index);
+		emit layer_selection_changed(layer.atlas_full_path, layer_index);
 	}
 	update_button_states();
 }

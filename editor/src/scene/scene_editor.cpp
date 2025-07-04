@@ -75,7 +75,7 @@ void SQSceneEditor::on_scene_save_requested() {
 void SQSceneEditor::on_brush_changed(SAtlas *atlas, int index) {
 	if (!atlas)
 		return;
-	m_SceneDrawer->set_current_texture(atlas->meta.full_path, index);
+	m_SceneDrawer->set_current_texture(atlas->meta.base_path, index);
 }
 
 void SQSceneEditor::on_layer_index_changed(QString, int index) {
