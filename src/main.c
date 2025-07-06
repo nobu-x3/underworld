@@ -1,7 +1,9 @@
 #include "app.h"
 #include <core.h>
 #include <memory/sfmemory.h>
+#include <logger.h>
 #define WINDOWFLAG_RESIZEABLE 0x0000000000000020
+
 int main(int argc, char **argv) {
 	memory_system_config mem_cfg = {MEGABYTES(256)};
 	if(!sfmem_initialize_system(mem_cfg)) {
