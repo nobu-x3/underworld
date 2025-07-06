@@ -59,6 +59,28 @@ RENDERAPI Shader *renderapi_load_shader(RenderDevice *device, const char *shader
  * */
 RENDERAPI void renderapi_release_shader(RenderDevice *dvc, Shader *shader);
 
+/*
+ * @brief Loads an Image from give path and converts it to the given format if needed.
+ * @param path Path to the image.
+ * @param channels Number of channels (should be 4 in most cases)
+ * */
+RENDERAPI Image *renderapi_load_image_from_path(const char *path, u32 channels);
+
+/*
+ * @brief Loads an Image given buffer and converts it to the given format if needed.
+ * @param buffer Buffer containing an image.
+ * @param size Size of the buffer.
+ * @param channels Number of channels (should be 4 in most cases)
+ * */
+RENDERAPI Image *renderapi_load_image_from_buffer(char *buffer, u32 size, u32 channels);
+
+/*
+ * @brief Free an image. It is safe to pass NULL to this function.
+ * @param img the Image to free.
+ * @threadsafety No other thread should be using the image when it is freed.
+ * */
+RENDERAPI void renderapi_free_image(Image *img);
+
 #ifdef __cplusplus
 }
 #endif

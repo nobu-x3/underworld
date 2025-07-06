@@ -1,5 +1,8 @@
 #include "resources.h"
+#include "SDL3/SDL_oldnames.h"
 #include "render_platform.h"
+#include <SDL3/SDL_surface.h>
+#include <SDL3_image/SDL_image.h>
 #include <logger.h>
 #include <stdio.h>
 
@@ -46,3 +49,50 @@ SDL_GPUShader *renderapi_load_shader(RenderDevice *device, const char *shader_fu
 }
 
 void renderapi_release_shader(RenderDevice *dvc, Shader *shader) { SDL_ReleaseGPUShader(dvc, shader); }
+
+Image *renderapi_load_image_from_path(const char *path, u32 channels) {
+	SDL_Surface *result = IMG_Load(path);
+	if (!result) {
+		SFERROR("Failed to load image at path %s", path);
+		return NULL;
+	}
+	SDL_PixelFormat format;
+	if (channels == 4) {
+		format = SDL_PIXELFORMAT_RGBA32;
+	} else {
+		SFERROR("renderapi_load_image_from_path - Unexpected channel count - %d.", channels);
+		SDL_DestroySurface(result);
+		return NULL;
+	}
+	if (result->format != format) {
+		SDL_Surface *converted = SDL_ConvertSurface(result, format);
+		SDL_DestroySurface(result);
+		result = converted;
+	}
+	return result;
+}
+
+Image *renderapi_load_image_from_buffer(char *buffer, u32 size, u32 channels) {
+	SDL_IOStream *io = SDL_IOFromMem(buffer, size);
+	SDL_Surface *result = IMG_Load_IO(io, 1);
+	if (!result) {
+		SFERROR("Failed to load image from given buffer");
+		return NULL;
+	}
+	SDL_PixelFormat format;
+	if (channels == 4) {
+		format = SDL_PIXELFORMAT_RGBA32;
+	} else {
+		SFERROR("renderapi_load_image_from_buffer - Unexpected channel count - %d.", channels);
+		SDL_DestroySurface(result);
+		return NULL;
+	}
+	if (result->format != format) {
+		SDL_Surface *converted = SDL_ConvertSurface(result, format);
+		SDL_DestroySurface(result);
+		result = converted;
+	}
+	return result;
+}
+
+void renderapi_free_image(Image *img) { SDL_DestroySurface(img); }

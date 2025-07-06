@@ -31,6 +31,7 @@ typedef SDL_GPUTransferBuffer GPUTransferBuffer;
 typedef SDL_GPUCopyPass GPUCopyPass;
 typedef SDL_GPUTransferBufferLocation GPUTransferBufferLocation;
 typedef SDL_GPUBufferRegion GPUBufferRegion;
+typedef SDL_Surface Image;
 
 #define BUFFERUSAGE_VERTEX (1u << 0)				/**< Buffer is a vertex buffer. */
 #define BUFFERUSAGE_INDEX (1u << 1)					/**< Buffer is an index buffer. */
@@ -83,6 +84,11 @@ typedef enum EGPUSwapchainComposition {
 	SWAPCHAINCOMPOSITION_HDR_EXTENDED_LINEAR,
 	SWAPCHAINCOMPOSITION_HDR10_ST2084
 } EGPUSwapchainComposition;
+
+typedef enum EImageFormat {
+	BMP,
+	PNG,
+} EImageFormat;
 
 #ifdef __cplusplus
 }
