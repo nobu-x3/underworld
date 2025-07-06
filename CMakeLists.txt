@@ -78,17 +78,21 @@ set(SDLMIXER_VENDORED ON)
 # image
 set(SDLIMAGE_VENDORED ON)
 set(SDLIMAGE_AVIF OFF) # disable formats we don't use to make the build faster and smaller.
-set(SDLIMAGE_BMP OFF)
+set(SDLIMAGE_BMP On)
 set(SDLIMAGE_JPEG ON)
 set(SDLIMAGE_WEBP OFF)
 
 add_subdirectory(vendor/SDL EXCLUDE_FROM_ALL)
+add_subdirectory(vendor/SDL_image EXCLUDE_FROM_ALL)
+
 get_filename_component(SDL_INCL_PATH "vendor/SDL/include" ABSOLUTE)
 get_filename_component(SDL_LIB_PATH "vendor/SDL" ABSOLUTE)
+get_filename_component(SDL_IMAGE_LIB_PATH "vendor/SDL_image" ABSOLUTE)
 get_filename_component(CORE_PATH "core" ABSOLUTE)
 get_filename_component(RENDERLIB_PATH "renderlib" ABSOLUTE)
 
 target_include_directories(${EXECUTABLE_NAME} PUBLIC "include" "${CORE_PATH}/include" "${RENDERLIB_PATH}/include")
+
 add_subdirectory(${CORE_PATH} EXCLUDE_FROM_ALL)
 
 add_subdirectory(renderlib EXCLUDE_FROM_ALL)
@@ -97,12 +101,13 @@ add_subdirectory(renderlib EXCLUDE_FROM_ALL)
 set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT "${EXECUTABLE_NAME}")
 
 set(SDL_LIB_NAME SDL3::SDL3)
+set(SDL_IMAGE_LIB_NAME SDL3_image::SDL3_image)
 
 target_link_libraries(${EXECUTABLE_NAME} PUBLIC
 
     # SDL3_ttf::SDL3_ttf      # remove if you are not using SDL_ttf
     # SDL3_mixer::SDL3_mixer  # remove if you are not using SDL_mixer
-    # SDL3_image::SDL3_image	# remove if you are not using SDL_image
+    ${SDL_IMAGE_LIB_NAME}	# remove if you are not using SDL_image
     SDL3::SDL3 # If using satelite libraries, SDL must be the last item in the list.
     sapfire_core
     renderlib

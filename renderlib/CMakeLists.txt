@@ -41,8 +41,8 @@ add_library(${LIB_NAME}
 # set(SDLSHADERCROSS_INSTALL Off)
 # FetchContent_MakeAvailable(SDL_shadercross)
 
-target_include_directories(${LIB_NAME} PUBLIC "include" PRIVATE ${SDL_INCL_PATH})
+target_include_directories(${LIB_NAME} PUBLIC "include" PRIVATE ${SDL_INCL_PATH} "${SDL_IMAGE_LIB_PATH}/include")
 target_compile_options(${LIB_NAME} PRIVATE -Wno-pointer-arith)
-target_link_libraries(${LIB_NAME} PUBLIC ${SDL_LIB_NAME} sapfire_core)
+target_link_libraries(${LIB_NAME} PUBLIC ${SDL_LIB_NAME} ${SDL_IMAGE_LIB_NAME} sapfire_core)
 
 set_target_properties(${LIB_NAME} PROPERTIES LINKER_LANGUAGE C)
