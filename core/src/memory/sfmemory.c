@@ -1,11 +1,11 @@
 #include "memory/sfmemory.h"
+#include "debug/sfassert.h"
 #include "logger.h"
 #include "memory/dynamic_allocator.h"
 #include "platform/platform.h"
 #include "threads/mutex.h"
-#include "debug/sfassert.h"
-#include <stdio.h>
 #include <sfstrings.h>
+#include <stdio.h>
 
 #define USE_CUSTOM_MEMORY_ALLOCATOR 1
 
@@ -106,7 +106,7 @@ void sfmem_shutdown_system() {
 void *sfalloc_aligned(u64 size, u16 alignment, memory_tag tag) {
 	SFASSERT_MSG(size, "kallocate_aligned requires a nonzero size.");
 	if (tag == MEMORY_TAG_UNKNOWN) {
-		SFWARN("kallocate_aligned called using MEMORY_TAG_UNKNOWN. Re-class this allocation.");
+		SFWARN("sfallocate_aligned called using MEMORY_TAG_UNKNOWN. Re-class this allocation.");
 	}
 	// Either allocate from the system's allocator or the OS. The latter shouldn't ever
 	// really happen.
@@ -138,13 +138,13 @@ void *sfalloc_aligned(u64 size, u16 alignment, memory_tag tag) {
 		platform_zero_memory(block, size);
 		return block;
 	}
-	SFFATAL("kallocate_aligned failed to allocate successfully.");
+	SFFATAL("sfallocate_aligned failed to allocate successfully.");
 	return 0;
 }
 
 void sffree_aligned(void *block, u64 size, u16 alignment, memory_tag tag) {
 	if (tag == MEMORY_TAG_UNKNOWN) {
-		SFWARN("kfree_aligned called using MEMORY_TAG_UNKNOWN. Re-class this allocation.");
+		SFWARN("sffree_aligned called using MEMORY_TAG_UNKNOWN. Re-class this allocation.");
 	}
 	if (state_ptr) {
 		// Make sure multithreaded requests don't trample each other.
@@ -185,6 +185,17 @@ void sffree_aligned(void *block, u64 size, u16 alignment, memory_tag tag) {
 		// TODO: Memory alignment
 		platform_free(block, false);
 	}
+}
+
+void *sfrealloc(void *block, u64 old_size, u64 new_size, memory_tag tag) { return sfrealloc_aligned(block, old_size, new_size, 1, tag); }
+
+void *sfrealloc_aligned(void *block, u64 old_size, u64 new_size, u16 alignment, memory_tag tag) {
+	void *new_block = sfalloc_aligned(new_size, alignment, tag);
+	if (block && new_block) {
+		sfmemcpy(new_block, block, old_size);
+		sffree_aligned(block, old_size, alignment, tag);
+	}
+	return new_block;
 }
 
 const char *get_unit_for_size(u64 size_bytes, f32 *out_amount) {
@@ -254,14 +265,10 @@ u64 get_memory_alloc_count(void) {
 
 void sfmemzero(void *block, u64 size) { platform_zero_memory(block, size); }
 
-void *sfmemcpy(void* dest, const void *source, u64 size) { return platform_copy_memory(dest, source, size); }
+void *sfmemcpy(void *dest, const void *source, u64 size) { return platform_copy_memory(dest, source, size); }
 
 void *sfmemset(void *dest, i32 value, u64 size) { return platform_set_memory(dest, value, size); }
 
-void *sfalloc(memory_tag tag, u64 size) {
-    return sfalloc_aligned(size, 1, tag);
-}
+void *sfalloc(memory_tag tag, u64 size) { return sfalloc_aligned(size, 1, tag); }
 
-void sffree(void* block, memory_tag tag, u64 size) {
-    sffree_aligned(block, size, 1, tag);
-}
+void sffree(void *block, memory_tag tag, u64 size) { sffree_aligned(block, size, 1, tag); }

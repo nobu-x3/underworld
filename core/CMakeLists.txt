@@ -21,6 +21,7 @@ set(CORELIB_FILES
     src/memory/dynamic_allocator.c
     src/memory/sfmemory.c
     src/containers/freelist.c
+    src/containers/darray.c
     src/platform/platform_linux.c
 )
 add_library(${LIB_NAME}

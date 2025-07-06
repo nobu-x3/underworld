@@ -1,4 +1,5 @@
 #include "containers/freelist.h"
+#include "logger.h"
 #include "memory/sfmemory.h"
 
 typedef struct node {
@@ -20,38 +21,32 @@ static void return_node(node *node);
 void freelist_create(u64 total_size, u64 *memory_requirement, void *memory, sffreelist *out_list) {
 	// Enough space to hold state, plus array for all nodes.
 	u64 max_entries = (total_size / (sizeof(void *) * sizeof(node))); // NOTE: This might have a remainder, but that's ok.
-
 	// Catch an edge case of having a really small amount of memory to manage, and only having a
 	// super small number of entries. Always make sure we have at least a decent amount, like 20 or so.
 	if (max_entries < 20) {
 		max_entries = 20;
 	}
-
 	*memory_requirement = sizeof(internal_state) + (sizeof(node) * max_entries);
 	if (!memory) {
 		return;
 	}
-
 	// NOTE: enable this if we ever need to verify why a lot of small freelists are being created.
 	// // If the memory required is too small, should warn about it being wasteful to use.
 	// u64 mem_min = (sizeof(internal_state) + sizeof(node)) * 8;
 	// if (total_size < mem_min) {
-	//     KWARN(
+	//     SFWARN(
 	//         "Freelists are very inefficient with amounts of memory less than %iB; it is recommended to not use this structure in this case.",
 	//         mem_min);
 	// }
 
 	out_list->memory = memory;
-
 	// The block's layout is head* first, then array of available nodes.
 	sfmemzero(out_list->memory, *memory_requirement);
 	internal_state *state = (internal_state*)out_list->memory;
 	state->nodes = out_list->memory + sizeof(internal_state);
 	state->max_entries = max_entries;
 	state->total_size = total_size;
-
 	sfmemzero(state->nodes, sizeof(node) * state->max_entries);
-
 	state->head = &state->nodes[0];
 	state->head->offset = 0;
 	state->head->size = total_size;
@@ -98,11 +93,9 @@ bool freelist_allocate_block(sffreelist *list, u64 size, u64 *out_offset) {
 			_node->offset += size;
 			return true;
 		}
-
 		previous = _node;
 		_node = _node->next;
 	}
-
 	u64 freed_space = freelist_get_free_space(list);
 	SFWARN("find_block, no block with enough free space found (requested: %lluB, available: %lluB).", size, freed_space);
 	return false;
