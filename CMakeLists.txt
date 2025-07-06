@@ -78,8 +78,8 @@ set(SDLMIXER_VENDORED ON)
 # image
 set(SDLIMAGE_VENDORED ON)
 set(SDLIMAGE_AVIF OFF) # disable formats we don't use to make the build faster and smaller.
-set(SDLIMAGE_BMP On)
-set(SDLIMAGE_JPEG ON)
+set(SDLIMAGE_BMP ON)
+set(SDLIMAGE_JPEG OFF)
 set(SDLIMAGE_WEBP OFF)
 
 add_subdirectory(vendor/SDL EXCLUDE_FROM_ALL)
@@ -91,6 +91,9 @@ get_filename_component(SDL_IMAGE_LIB_PATH "vendor/SDL_image" ABSOLUTE)
 get_filename_component(CORE_PATH "core" ABSOLUTE)
 get_filename_component(RENDERLIB_PATH "renderlib" ABSOLUTE)
 
+set(SDL_LIB_NAME SDL3::SDL3)
+set(SDL_IMAGE_LIB_NAME SDL3_image::SDL3_image)
+
 target_include_directories(${EXECUTABLE_NAME} PUBLIC "include" "${CORE_PATH}/include" "${RENDERLIB_PATH}/include")
 
 add_subdirectory(${CORE_PATH} EXCLUDE_FROM_ALL)
@@ -99,9 +102,6 @@ add_subdirectory(renderlib EXCLUDE_FROM_ALL)
 
 # on Visual Studio, set our app as the default project
 set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT "${EXECUTABLE_NAME}")
-
-set(SDL_LIB_NAME SDL3::SDL3)
-set(SDL_IMAGE_LIB_NAME SDL3_image::SDL3_image)
 
 target_link_libraries(${EXECUTABLE_NAME} PUBLIC
 

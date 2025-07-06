@@ -1,5 +1,4 @@
 #include "resources.h"
-#include "SDL3/SDL_oldnames.h"
 #include "render_platform.h"
 #include <SDL3/SDL_surface.h>
 #include <SDL3_image/SDL_image.h>
