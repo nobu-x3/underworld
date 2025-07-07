@@ -17,8 +17,8 @@
 #include <QResizeEvent>
 #include <QSettings>
 #include <QTimer>
+#include <logger.h>
 #include <memory/sfmemory.h>
-#include <qnamespace.h>
 
 constexpr auto SETTINGS_MAINWINDOW_GEOMETRY = "mainWindow/geometry";
 constexpr auto SETTINGS_MAINWINDOW_STATE = "mainWindow/state";
