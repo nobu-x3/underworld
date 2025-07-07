@@ -1,0 +1,95 @@
+#pragma once
+#include <assert.h>
+#include <math.h>
+#include <stdint.h>
+#include <stdbool.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifdef GAMELIB_EXPORT
+// Exports
+#ifdef _MSC_VER
+#define GAMEAPI __declspec(dllexport)
+#else
+#define GAMEAPI __attribute__((visibility("default")))
+#endif
+#else
+// Imports
+#ifdef _MSC_VER
+/** @brief Import/export qualifier */
+#define GAMEAPI __declspec(dllimport)
+#else
+/** @brief Import/export qualifier */
+#define GAMEAPI
+#endif
+#endif
+
+typedef uint8_t u8;
+typedef uint16_t u16;
+typedef uint32_t u32;
+typedef uint64_t u64;
+typedef int8_t i8;
+typedef int16_t i16;
+typedef int32_t i32;
+typedef int64_t i64;
+typedef float_t f32;
+typedef double_t f64;
+
+// Properly define static assertions.
+#if defined(__clang__) || defined(__GNUC__)
+/** @brief Static assertion */
+#define STATIC_ASSERT _Static_assert
+#else
+#define STATIC_ASSERT static_assert
+#endif
+
+#if defined(_DEBUG)
+#define SF_DEBUG 1
+#define SF_RELEASE 0
+#else
+#define SF_DEBUG 0
+#define SF_RELEASE 1
+#endif
+
+#define INVALID_ID_U64 18446744073709551615UL
+#define INVALID_ID 4294967295U
+#define INVALID_ID_U32 INVALID_ID
+#define INVALID_ID_U16 65535U
+#define INVALID_ID_U8 255U
+
+#define U64_MAX 18446744073709551615UL
+#define U32_MAX 4294967295U
+#define U16_MAX 65535U
+#define U8_MAX 255U
+#define U64_MIN 0UL
+#define U32_MIN 0U
+#define U16_MIN 0U
+#define U8_MIN 0U
+
+#define I8_MAX 127
+#define I16_MAX 32767
+#define I32_MAX 2147483647
+#define I64_MAX 9223372036854775807L
+#define I8_MIN (-I8_MAX - 1)
+#define I16_MIN (-I16_MAX - 1)
+#define I32_MIN (-I32_MAX - 1)
+#define I64_MIN (-I64_MAX - 1)
+
+/** @brief Gets the number of bytes from amount of gibibytes (GiB) (1024*1024*1024) */
+#define GIBIBYTES(amount) ((amount) * 1024ULL * 1024ULL * 1024ULL)
+/** @brief Gets the number of bytes from amount of mebibytes (MiB) (1024*1024) */
+#define MEBIBYTES(amount) ((amount) * 1024ULL * 1024ULL)
+/** @brief Gets the number of bytes from amount of kibibytes (KiB) (1024) */
+#define KIBIBYTES(amount) ((amount) * 1024ULL)
+
+/** @brief Gets the number of bytes from amount of gigabytes (GB) (1000*1000*1000) */
+#define GIGABYTES(amount) ((amount) * 1000ULL * 1000ULL * 1000ULL)
+/** @brief Gets the number of bytes from amount of megabytes (MB) (1000*1000) */
+#define MEGABYTES(amount) ((amount) * 1000ULL * 1000ULL)
+/** @brief Gets the number of bytes from amount of kilobytes (KB) (1000) */
+#define KILOBYTES(amount) ((amount) * 1000ULL)
+
+#ifdef __cplusplus
+}
+#endif
