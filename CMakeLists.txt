@@ -90,11 +90,10 @@ get_filename_component(SDL_LIB_PATH "vendor/SDL" ABSOLUTE)
 get_filename_component(SDL_IMAGE_LIB_PATH "vendor/SDL_image" ABSOLUTE)
 get_filename_component(CORE_PATH "core" ABSOLUTE)
 get_filename_component(RENDERLIB_PATH "renderlib" ABSOLUTE)
+get_filename_component(GAMELIB_PATH "gamelib" ABSOLUTE)
 
 set(SDL_LIB_NAME SDL3::SDL3)
 set(SDL_IMAGE_LIB_NAME SDL3_image::SDL3_image)
-
-target_include_directories(${EXECUTABLE_NAME} PUBLIC "include" "${CORE_PATH}/include" "${RENDERLIB_PATH}/include")
 
 add_subdirectory(${CORE_PATH} EXCLUDE_FROM_ALL)
 
@@ -105,16 +104,18 @@ add_subdirectory(gamelib EXCLUDE_FROM_ALL)
 # on Visual Studio, set our app as the default project
 set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT "${EXECUTABLE_NAME}")
 
+target_include_directories(${EXECUTABLE_NAME} PUBLIC "include" "${CORE_PATH}/include" "${RENDERLIB_PATH}/include" "${GAMELIB_PATH}/include")
+
 target_link_libraries(${EXECUTABLE_NAME} PUBLIC
 
     # SDL3_ttf::SDL3_ttf      # remove if you are not using SDL_ttf
     # SDL3_mixer::SDL3_mixer  # remove if you are not using SDL_mixer
-    ${SDL_IMAGE_LIB_NAME}	# remove if you are not using SDL_image
+    ${SDL_IMAGE_LIB_NAME} # remove if you are not using SDL_image
     SDL3::SDL3 # If using satelite libraries, SDL must be the last item in the list.
     sapfire_core
     renderlib
+    gamelib
 )
-
 
 if(BUILD_EDITOR)
     add_subdirectory(editor EXCLUDE_FROM_ALL)
