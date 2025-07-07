@@ -1,26 +1,22 @@
 #pragma once
 #include <assert.h>
 #include <math.h>
-#include <stdint.h>
 #include <stdbool.h>
+#include <stdint.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 #ifdef GAMELIB_EXPORT
-// Exports
 #ifdef _MSC_VER
 #define GAMEAPI __declspec(dllexport)
 #else
 #define GAMEAPI __attribute__((visibility("default")))
 #endif
 #else
-// Imports
 #ifdef _MSC_VER
-/** @brief Import/export qualifier */
 #define GAMEAPI __declspec(dllimport)
 #else
-/** @brief Import/export qualifier */
 #define GAMEAPI
 #endif
 #endif
@@ -36,9 +32,7 @@ typedef int64_t i64;
 typedef float_t f32;
 typedef double_t f64;
 
-// Properly define static assertions.
 #if defined(__clang__) || defined(__GNUC__)
-/** @brief Static assertion */
 #define STATIC_ASSERT _Static_assert
 #else
 #define STATIC_ASSERT static_assert
@@ -50,6 +44,17 @@ typedef double_t f64;
 #else
 #define SF_DEBUG 0
 #define SF_RELEASE 1
+#endif
+
+#if defined(__clang__) || defined(__gcc__)
+#define SFINLINE __attribute__((always_inline)) inline
+#define SFNOINLINE __attribute__((noinline))
+#elif defined(_MSC_VER)
+#define SFINLINE __forceinline
+#define SFNOINLINE __declspec(noinline)
+#else
+#define SFINLINE static inline
+#define SFNOINLINE
 #endif
 
 #define INVALID_ID_U64 18446744073709551615UL

@@ -1,10 +1,11 @@
 #include "app.h"
 #include "SDL3/SDL_events.h"
 #include "SDL3/SDL_video.h"
-#include <render_platform.h>
 #include <SDL3/SDL.h>
+#include <render_platform.h>
 #include <renderapi.h>
 #include <resources.h>
+#include <scene/scene_data.h>
 
 static bool app_lifecycle_watcher(void *userdata, SDL_Event *event) {
 	/* This callback may be on a different thread, so let's
@@ -56,7 +57,7 @@ AppResult app_init(AppContext *ctx, AppInitParams params) {
 	} else if (renderapi_does_window_support_present_mode(ctx->device, ctx->window, PRESENTMODE_MAILBOX)) {
 		present_mode = PRESENTMODE_MAILBOX;
 	}
-    renderapi_set_gpu_swapchain_parameters(ctx->device, ctx->window, SWAPCHAINCOMPOSITION_SDR, present_mode);
+	renderapi_set_gpu_swapchain_parameters(ctx->device, ctx->window, SWAPCHAINCOMPOSITION_SDR, present_mode);
 
 	Shader *vertex_shader = renderapi_load_shader(ctx->device, "assets/shaders/SPIRV/raw_triangle.vert.spv", SHADERSTAGE_VERTEX, SHADERFORMAT_SPIRV, 0, 0, 0, 0);
 	if (!vertex_shader) {
@@ -70,6 +71,10 @@ AppResult app_init(AppContext *ctx, AppInitParams params) {
 	defer { renderapi_release_shader(ctx->device, pixel_shader); };
 	ctx->gfx_pipeline = renderapi_create_graphics_pipeline_helpers(ctx->device, ctx->window, vertex_shader, pixel_shader, RASTERIZER_FILL_MODE_FILL);
 	ctx->viewport = renderapi_create_viewport(0, 0, 640, 480, 0.1f, 1.0f);
+	Scene scene;
+	if (!scene_load("assets/scenes/test_scene.scene", &scene)) {
+		return APPRESULT_FAILURE;
+	}
 	return APPRESULT_SUCCESS;
 }
 
