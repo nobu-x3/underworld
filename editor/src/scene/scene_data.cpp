@@ -4,6 +4,7 @@
 #include <QDebug>
 #include <QFile>
 #include <logger.h>
+#include <qglobal.h>
 
 void SSceneData::add_texture(int layer_index, const SSceneTextureReference &ref) {
 	if (layer_index < 0 || layer_index >= m_Layers.size()) {
@@ -50,6 +51,14 @@ const QVector<SSceneTextureReference> &SSceneData::textures(int layer_index) con
 	return m_Layers[layer_index].texture_references;
 }
 
+#pragma pack(push, 1)
+struct SceneHeader {
+	quint32 magic;
+	quint16 version;
+	quint32 layers_size;
+};
+#pragma pack(pop)
+
 bool SSceneData::save(const QString &file_path) {
 	QFile file(file_path);
 	if (!file.open(QIODevice::WriteOnly)) {
@@ -58,9 +67,12 @@ bool SSceneData::save(const QString &file_path) {
 	}
 	QDataStream out(&file);
 	out.setVersion(QDataStream::Qt_6_3);
-	out << static_cast<quint32>(0x4C564C45); // "LVLE" magic number
-	out << static_cast<quint16>(1);			 // Version
-	out << static_cast<quint32>(m_Layers.size());
+	out.setByteOrder(QDataStream::LittleEndian);
+	SceneHeader header;
+	header.magic = 0x4C564C45; // "LVLE"
+	header.version = 1;
+	header.layers_size = static_cast<quint32>(m_Layers.size());
+	out.writeRawData(reinterpret_cast<const char *>(&header), sizeof(SceneHeader));
 	for (const auto &layer : m_Layers) {
 		QString atlas_base_path = get_base_path_from_abs(layer.atlas_full_path);
 		quint16 len = static_cast<quint16>(atlas_base_path.size());
@@ -95,23 +107,20 @@ bool SSceneData::load(const QString &file_path) {
 	}
 	QDataStream in(&file);
 	in.setVersion(QDataStream::Qt_6_3);
-	quint32 magic;
-	in >> magic;
-	if (magic != 0x4C564C45) { // "LVLE"
+	in.setByteOrder(QDataStream::LittleEndian);
+	SceneHeader header;
+	in.readRawData(reinterpret_cast<char*>(&header), sizeof(SceneHeader));
+	if (header.magic != 0x4C564C45) { // "LVLE"
 		SFWARN("Invalid level file format: %s", file_path.data());
 		return false;
 	}
-	quint16 version;
-	in >> version;
-	if (version != 1) {
-		SFWARN("Unsupported level version: %d", version);
+	if (header.version != 1) {
+		SFWARN("Unsupported level version: %d", header.version);
 		return false;
 	}
 	m_Layers.clear();
-	quint32 layer_count;
-	in >> layer_count;
-	m_Layers.reserve(layer_count);
-	for (quint32 i = 0; i < layer_count; ++i) {
+	m_Layers.reserve(header.layers_size);
+	for (quint32 i = 0; i < header.layers_size; ++i) {
 		SLayerData layer_data{};
 		quint16 len;
 		in >> len;
@@ -136,13 +145,10 @@ bool SSceneData::load(const QString &file_path) {
 	return true;
 }
 
-void SSceneData::add_layer(const QString &atlas_full_path) {
-    m_Layers.push_back({atlas_full_path});
-}
+void SSceneData::add_layer(const QString &atlas_full_path) { m_Layers.push_back({atlas_full_path}); }
 
 void SSceneData::remove_layer(const QString &atlas_full_path) {
-	if (auto &&it = std::find_if(m_Layers.begin(), m_Layers.end(), [atlas_full_path](auto &&a) { return a.atlas_full_path == atlas_full_path; });
-		it != m_Layers.end()) {
+	if (auto &&it = std::find_if(m_Layers.begin(), m_Layers.end(), [atlas_full_path](auto &&a) { return a.atlas_full_path == atlas_full_path; }); it != m_Layers.end()) {
 		m_Layers.erase(it);
 	}
 }
