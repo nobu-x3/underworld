@@ -167,8 +167,8 @@ void darray_length_set(void *array, u64 value) {
 }
 
 // NEW DARRAY
-void _kdarray_init(u32 length, u32 stride, u32 capacity, struct frame_allocator_int *allocator, u32 *out_length, u32 *out_stride, u32 *out_capacity, void **block,
-				   struct frame_allocator_int **out_allocator) {
+void _sfdarray_init(u32 length, u32 stride, u32 capacity, struct frame_allocator_int *allocator, u32 *out_length, u32 *out_stride, u32 *out_capacity, void **block,
+					struct frame_allocator_int **out_allocator) {
 	*out_length = length;
 	*out_stride = stride;
 	*out_capacity = capacity;
@@ -180,7 +180,7 @@ void _kdarray_init(u32 length, u32 stride, u32 capacity, struct frame_allocator_
 	}
 }
 
-void _kdarray_free(u32 *length, u32 *capacity, u32 *stride, void **block, struct frame_allocator_int **out_allocator) {
+void _sfdarray_free(u32 *length, u32 *capacity, u32 *stride, void **block, struct frame_allocator_int **out_allocator) {
 	if (*out_allocator) {
 		(*out_allocator)->free(*block, (*capacity) * (*stride));
 	} else {
@@ -193,7 +193,7 @@ void _kdarray_free(u32 *length, u32 *capacity, u32 *stride, void **block, struct
 	*out_allocator = 0;
 }
 
-void _kdarray_ensure_size(u32 required_length, u32 stride, u32 *out_capacity, struct frame_allocator_int *allocator, void **block, void **base_block) {
+void _sfdarray_ensure_size(u32 required_length, u32 stride, u32 *out_capacity, struct frame_allocator_int *allocator, void **block, void **base_block) {
 	if (required_length > *out_capacity) {
 		u32 new_capacity = SFMAX(required_length, (*out_capacity) * DARRAY_RESIZE_FACTOR);
 		if (allocator) {

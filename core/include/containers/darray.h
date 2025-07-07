@@ -119,8 +119,8 @@ COREAPI void darray_destroy(void *array);
  */
 #define darray_push(array, value)                                                                                                                                                  \
 	{                                                                                                                                                                              \
-		typeof(value) __k_temp_dingus_value__ = value;                                                                                                                             \
-		array = _darray_push(array, &__k_temp_dingus_value__);                                                                                                                     \
+		typeof(value) __temp_value__ = value;                                                                                                                             \
+		array = _darray_push(array, &__temp_value__);                                                                                                                     \
 	}
 // NOTE: could use __auto_type for temp above, but intellisense
 // for VSCode flags it as an unknown type. typeof() seems to
@@ -143,8 +143,8 @@ COREAPI void darray_pop(void *array, void *dest);
  */
 #define darray_insert_at(array, index, value)                                                                                                                                      \
 	{                                                                                                                                                                              \
-		typeof(value) __k_temp_dingus_value__ = value;                                                                                                                             \
-		array = _darray_insert_at(array, index, &__k_temp_dingus_value__);                                                                                                         \
+		typeof(value) __temp_value__ = value;                                                                                                                             \
+		array = _darray_insert_at(array, index, &__temp_value__);                                                                                                         \
 	}
 
 /**
@@ -227,42 +227,42 @@ typedef struct darray_base {
 		type *data;                                                                                                                                                                \
 	} darray_##name;                                                                                                                                                               \
                                                                                                                                                                                    \
-	inline darray_##name darray_##name##_reserve_with_allocator(u32 capacity, struct frame_allocator_int *allocator) {                                                             \
+	SFINLINE darray_##name darray_##name##_reserve_with_allocator(u32 capacity, struct frame_allocator_int *allocator) {                                                             \
 		darray_##name arr;                                                                                                                                                         \
 		_sfdarray_init(0, sizeof(type), capacity, allocator, &arr.base.length, &arr.base.stride, &arr.base.capacity, (void **)&arr.data, &arr.base.allocator);                     \
 		arr.base.p_data = arr.data;                                                                                                                                                \
 		return arr;                                                                                                                                                                \
 	}                                                                                                                                                                              \
                                                                                                                                                                                    \
-	inline darray_##name darray_##name##_create_with_allocator(struct frame_allocator_int *allocator) {                                                                            \
+	SFINLINE darray_##name darray_##name##_create_with_allocator(struct frame_allocator_int *allocator) {                                                                            \
 		darray_##name arr;                                                                                                                                                         \
 		_sfdarray_init(0, sizeof(type), DARRAY_DEFAULT_CAPACITY, allocator, &arr.base.length, &arr.base.stride, &arr.base.capacity, (void **)&arr.data, &arr.base.allocator);      \
 		arr.base.p_data = arr.data;                                                                                                                                                \
 		return arr;                                                                                                                                                                \
 	}                                                                                                                                                                              \
                                                                                                                                                                                    \
-	inline darray_##name darray_##name##_reserve(u32 capacity) {                                                                                                                   \
+	SFINLINE darray_##name darray_##name##_reserve(u32 capacity) {                                                                                                                   \
 		darray_##name arr;                                                                                                                                                         \
 		_sfdarray_init(0, sizeof(type), capacity, 0, &arr.base.length, &arr.base.stride, &arr.base.capacity, (void **)&arr.data, &arr.base.allocator);                             \
 		arr.base.p_data = arr.data;                                                                                                                                                \
 		return arr;                                                                                                                                                                \
 	}                                                                                                                                                                              \
                                                                                                                                                                                    \
-	inline darray_##name darray_##name##_create(void) {                                                                                                                            \
+	SFINLINE darray_##name darray_##name##_create(void) {                                                                                                                            \
 		darray_##name arr;                                                                                                                                                         \
 		_sfdarray_init(0, sizeof(type), DARRAY_DEFAULT_CAPACITY, 0, &arr.base.length, &arr.base.stride, &arr.base.capacity, (void **)&arr.data, &arr.base.allocator);              \
 		arr.base.p_data = arr.data;                                                                                                                                                \
 		return arr;                                                                                                                                                                \
 	}                                                                                                                                                                              \
                                                                                                                                                                                    \
-	inline darray_##name *darray_##name##_push(darray_##name *arr, type data) {                                                                                                    \
+	SFINLINE darray_##name *darray_##name##_push(darray_##name *arr, type data) {                                                                                                    \
 		_sfdarray_ensure_size(arr->base.length + 1, arr->base.stride, &arr->base.capacity, arr->base.allocator, (void **)&arr->data, (void **)&arr->base.p_data);                  \
 		arr->data[arr->base.length] = data;                                                                                                                                        \
 		arr->base.length++;                                                                                                                                                        \
 		return arr;                                                                                                                                                                \
 	}                                                                                                                                                                              \
                                                                                                                                                                                    \
-	inline bool darray_##name##_pop(darray_##name *arr, type *out_value) {                                                                                                         \
+	SFINLINE bool darray_##name##_pop(darray_##name *arr, type *out_value) {                                                                                                         \
 		if (arr->base.length < 1) {                                                                                                                                                \
 			return false;                                                                                                                                                          \
 		}                                                                                                                                                                          \
@@ -271,7 +271,7 @@ typedef struct darray_base {
 		return true;                                                                                                                                                               \
 	}                                                                                                                                                                              \
                                                                                                                                                                                    \
-	inline bool darray_##name##_pop_at(darray_##name *arr, u32 index, type *out_value) {                                                                                           \
+	SFINLINE bool darray_##name##_pop_at(darray_##name *arr, u32 index, type *out_value) {                                                                                           \
 		if (index >= arr->base.length) {                                                                                                                                           \
 			return false;                                                                                                                                                          \
 		}                                                                                                                                                                          \
@@ -283,7 +283,7 @@ typedef struct darray_base {
 		return true;                                                                                                                                                               \
 	}                                                                                                                                                                              \
                                                                                                                                                                                    \
-	inline bool darray_##name##_insert_at(darray_##name *arr, u32 index, type data) {                                                                                              \
+	SFINLINE bool darray_##name##_insert_at(darray_##name *arr, u32 index, type data) {                                                                                              \
 		if (index > arr->base.length) {                                                                                                                                            \
 			return false;                                                                                                                                                          \
 		}                                                                                                                                                                          \
@@ -296,12 +296,12 @@ typedef struct darray_base {
 		return true;                                                                                                                                                               \
 	}                                                                                                                                                                              \
                                                                                                                                                                                    \
-	inline darray_##name *darray_##name##_clear(darray_##name *arr) {                                                                                                              \
+	SFINLINE darray_##name *darray_##name##_clear(darray_##name *arr) {                                                                                                              \
 		arr->base.length = 0;                                                                                                                                                      \
 		return arr;                                                                                                                                                                \
 	}                                                                                                                                                                              \
                                                                                                                                                                                    \
-	inline void darray_##name##_destroy(darray_##name *arr) {                                                                                                                      \
+	SFINLINE void darray_##name##_destroy(darray_##name *arr) {                                                                                                                      \
 		_sfdarray_free(&arr->base.length, &arr->base.capacity, &arr->base.stride, (void **)&arr->data, &arr->base.allocator);                                                      \
 	}
 
