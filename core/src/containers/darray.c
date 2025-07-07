@@ -12,7 +12,7 @@ void *_darray_create(u64 length, u64 stride, frame_allocator_int *allocator) {
 	if (allocator) {
 		new_array = allocator->allocate(header_size + array_size);
 	} else {
-		new_array = sfalloc(header_size + array_size, MEMORY_TAG_DARRAY);
+		new_array = sfalloc(MEMORY_TAG_DARRAY, header_size + array_size);
 	}
 	sfmemset(new_array, 0, header_size + array_size);
 	if (length == 0) {
@@ -34,7 +34,7 @@ void darray_destroy(void *array) {
 		if (header->allocator) {
 			header->allocator->free(header, total_size);
 		} else {
-			sffree(header, total_size, MEMORY_TAG_DARRAY);
+			sffree(header, MEMORY_TAG_DARRAY, total_size);
 		}
 	}
 }
@@ -176,7 +176,7 @@ void _sfdarray_init(u32 length, u32 stride, u32 capacity, struct frame_allocator
 	if (allocator) {
 		*block = allocator->allocate(capacity * stride);
 	} else {
-		*block = sfalloc(capacity * stride, MEMORY_TAG_DARRAY);
+		*block = sfalloc(MEMORY_TAG_DARRAY, capacity * stride);
 	}
 }
 
@@ -184,7 +184,7 @@ void _sfdarray_free(u32 *length, u32 *capacity, u32 *stride, void **block, struc
 	if (*out_allocator) {
 		(*out_allocator)->free(*block, (*capacity) * (*stride));
 	} else {
-		sffree(*block, (*capacity) * (*stride), MEMORY_TAG_DARRAY);
+		sffree(*block, MEMORY_TAG_DARRAY, (*capacity) * (*stride));
 	}
 	*length = 0;
 	*capacity = 0;

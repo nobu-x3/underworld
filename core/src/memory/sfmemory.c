@@ -104,7 +104,7 @@ void sfmem_shutdown_system() {
 }
 
 void *sfalloc_aligned(u64 size, u16 alignment, memory_tag tag) {
-	SFASSERT_MSG(size, "kallocate_aligned requires a nonzero size.");
+	SFASSERT_MSG(size, "sfallocate_aligned requires a nonzero size.");
 	if (tag == MEMORY_TAG_UNKNOWN) {
 		SFWARN("sfallocate_aligned called using MEMORY_TAG_UNKNOWN. Re-class this allocation.");
 	}
@@ -130,7 +130,7 @@ void *sfalloc_aligned(u64 size, u16 alignment, memory_tag tag) {
 		mutex_unlock(&state_ptr->allocation_mutex);
 	} else {
 		// If the system is not up yet, warn about it but give memory for now.
-		/* KTRACE("Warning: kallocate_aligned called before the memory system is initialized."); */
+		/* KTRACE("Warning: sfallocate_aligned called before the memory system is initialized."); */
 		// TODO: Memory alignment
 		block = platform_allocate(size, false);
 	}
