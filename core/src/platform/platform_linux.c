@@ -1,10 +1,15 @@
+#include "memory/sfmemory.h"
 #include "platform/platform.h"
+#include "sfstrings.h"
 #include "threads/mutex.h"
+#include <errno.h>
+#include <limits.h>
+#include <linux/limits.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <errno.h>
 #include <string.h>
+#include <unistd.h>
 
 void *platform_allocate(u64 size, bool aligned) { return malloc(size); }
 void platform_free(void *block, bool aligned) { free(block); }
@@ -12,7 +17,8 @@ void *platform_zero_memory(void *block, u64 size) { return memset(block, 0, size
 void *platform_copy_memory(void *dest, const void *source, u64 size) { return memcpy(dest, source, size); }
 void *platform_set_memory(void *dest, i32 value, u64 size) { return memset(dest, value, size); }
 
-typedef struct platform_state {} platform_state;
+typedef struct platform_state {
+} platform_state;
 
 void platform_console_write(struct platform_state *platform, log_level level, const char *message) {
 	bool is_error = (level == LOG_LEVEL_ERROR || level == LOG_LEVEL_FATAL);
@@ -128,6 +134,34 @@ bool mutex_unlock(sfmutex *mutex) {
 #include <sys/types.h>
 #define __USE_XOPEN_EXTENDED
 #include <ftw.h>
+
+static bool get_executable_path(char *out_path) {
+	ssize_t len = readlink("/proc/self/exe", out_path, PATH_MAX - 1);
+	if (len == -1) {
+		return false;
+	}
+	out_path[len] = '\0';
+	return true;
+}
+
+bool fs_get_asset_path(const char *relative_path, char *full_path) {
+	char exe_path[PATH_MAX] = "";
+	if (!get_executable_path(exe_path))
+		return false;
+	char *last_sep = strrchr(exe_path, '/');
+	if (!last_sep)
+		return false;
+	*last_sep = '\0';
+	u64 exe_dir_len = string_length(exe_path);
+	u64 assets_len = string_length("/assets/");
+	u64 rel_path_len = string_length(relative_path);
+	if (exe_dir_len + assets_len + rel_path_len >= PATH_MAX)
+		return false;
+	sfmemcpy(full_path, exe_path, exe_dir_len);
+	sfmemcpy(full_path + exe_dir_len, "/assets/", assets_len);
+	sfmemcpy(full_path + exe_dir_len + assets_len, relative_path, rel_path_len + 1); // +1 for null terminator
+	return true;
+}
 
 char *fs_full_path(const char *file_name, char *resolved_name) { return realpath(file_name, resolved_name); }
 
