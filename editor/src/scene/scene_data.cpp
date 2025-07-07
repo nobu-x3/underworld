@@ -82,9 +82,11 @@ bool SSceneData::save(const QString &file_path) {
 		out.writeRawData(buffer.data(), len);
 		out << static_cast<quint32>(layer.texture_references.size());
 		for (const auto &ref : layer.texture_references) {
-			out << ref.atlas_path;
-			out << ref.texture_index;
-			out << ref.position;
+			quint16 size = static_cast<quint16>(ref.atlas_path.size());
+			out << size;
+			out.writeRawData(ref.atlas_path.toLocal8Bit().data(), ref.atlas_path.size());
+			out << static_cast<quint32>(ref.texture_index);
+			out << ref.position.x() << ref.position.y() << ref.position.width() << ref.position.height();
 		}
 	}
 	file.close();
@@ -109,7 +111,7 @@ bool SSceneData::load(const QString &file_path) {
 	in.setVersion(QDataStream::Qt_6_3);
 	in.setByteOrder(QDataStream::LittleEndian);
 	SceneHeader header;
-	in.readRawData(reinterpret_cast<char*>(&header), sizeof(SceneHeader));
+	in.readRawData(reinterpret_cast<char *>(&header), sizeof(SceneHeader));
 	if (header.magic != 0x4C564C45) { // "LVLE"
 		SFWARN("Invalid level file format: %s", file_path.data());
 		return false;
@@ -133,9 +135,17 @@ bool SSceneData::load(const QString &file_path) {
 		layer_data.texture_references.reserve(texture_count);
 		for (quint32 i = 0; i < texture_count; ++i) {
 			SSceneTextureReference ref;
-			in >> ref.atlas_path;
-			in >> ref.texture_index;
-			in >> ref.position;
+			quint16 size;
+			in >> size;
+			QByteArray atlas_path{size, Qt::Uninitialized};
+			in.readRawData(atlas_path.data(), size);
+			ref.atlas_path = atlas_path;
+			quint32 texture_index;
+			in >> texture_index;
+			ref.texture_index = texture_index;
+			qreal x, y, width, height;
+			in >> x >> y >> width >> height;
+			ref.position = {x, y, width, height};
 			layer_data.texture_references.push_back(ref);
 		}
 		m_Layers.push_back(std::move(layer_data));
