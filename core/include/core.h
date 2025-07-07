@@ -3,28 +3,35 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+#include <assert.h>
 #include <math.h>
-#include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include <assert.h>
+#include <stdint.h>
 
 #ifdef CORE_EXPORT
-    // Exports
-    #ifdef _MSC_VER
-        #define COREAPI __declspec(dllexport)
-    #else
-        #define COREAPI __attribute__((visibility("default")))
-    #endif
+#ifdef _MSC_VER
+#define COREAPI __declspec(dllexport)
 #else
-// Imports
-    #ifdef _MSC_VER
-    /** @brief Import/export qualifier */
-        #define COREAPI __declspec(dllimport)
-    #else
-    /** @brief Import/export qualifier */
-        #define COREAPI
-    #endif
+#define COREAPI __attribute__((visibility("default")))
+#endif
+#else
+#ifdef _MSC_VER
+#define COREAPI __declspec(dllimport)
+#else
+#define COREAPI
+#endif
+#endif
+
+#if defined(__clang__) || defined(__gcc__)
+#define SFINLINE __attribute__((always_inline)) inline
+#define SFNOINLINE __attribute__((noinline))
+#elif defined(_MSC_VER)
+#define SFINLINE __forceinline
+#define SFNOINLINE __declspec(noinline)
+#else
+#define SFINLINE static inline
+#define SFNOINLINE
 #endif
 
 typedef uint8_t u8;
@@ -38,11 +45,7 @@ typedef int64_t i64;
 typedef float_t f32;
 typedef double_t f64;
 
-/* #define NULL ((void*)0) */
-
-// Properly define static assertions.
 #if defined(__clang__) || defined(__GNUC__)
-/** @brief Static assertion */
 #define STATIC_ASSERT _Static_assert
 #else
 #define STATIC_ASSERT static_assert
@@ -108,24 +111,23 @@ static inline u64 get_aligned(u64 operand, u64 granularity) { return ((operand +
 #define CCATLN_2(x, y) CCATLN_1(x, y)
 #define CONCAT_LINE(x) CCATLN_2(x, __LINE__)
 
-#define defer __attribute__((cleanup(defer_cleanup))) void (^CONCAT_LINE($deferfn_))(void)  = ^
+#define defer __attribute__((cleanup(defer_cleanup))) void (^CONCAT_LINE($deferfn_))(void) = ^
 #define nocapture __block
 
-static void defer_cleanup(void *ptr)
-{
+static void defer_cleanup(void *ptr) {
 	void (^*fn)(void) = (void (^*)(void))ptr;
 	(*fn)();
 }
 #elif defined(__GNUC__) || defined(__GNUG__)
 
-#define __DEFER__(F, V)      \
-  auto void F(int*);         \
-  [[gnu::cleanup(F)]]  int V; \
-  auto void F(int*)
+#define __DEFER__(F, V)                                                                                                                                                            \
+	auto void F(int *);                                                                                                                                                            \
+	[[gnu::cleanup(F)]] int V;                                                                                                                                                     \
+	auto void F(int *)
 
 #define defer __DEFER(__COUNTER__)
 #define __DEFER(N) __DEFER_(N)
-#define __DEFER_(N) __DEFER__(__DEFER_FUNCTION_ ## N, __DEFER_VARIABLE_ ## N)
+#define __DEFER_(N) __DEFER__(__DEFER_FUNCTION_##N, __DEFER_VARIABLE_##N)
 
 #endif
 

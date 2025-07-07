@@ -6,21 +6,17 @@ extern "C" {
 #endif
 
 #ifdef RENDERLIB_EXPORT
-    // Exports
-    #ifdef _MSC_VER
-        #define RENDERAPI __declspec(dllexport)
-    #else
-        #define RENDERAPI __attribute__((visibility("default")))
-    #endif
+#ifdef _MSC_VER
+#define RENDERAPI __declspec(dllexport)
 #else
-// Imports
-    #ifdef _MSC_VER
-    /** @brief Import/export qualifier */
-        #define RENDERAPI __declspec(dllimport)
-    #else
-    /** @brief Import/export qualifier */
-        #define RENDERAPI
-    #endif
+#define RENDERAPI __attribute__((visibility("default")))
+#endif
+#else
+#ifdef _MSC_VER
+#define RENDERAPI __declspec(dllimport)
+#else
+#define RENDERAPI
+#endif
 #endif
 
 typedef uint8_t u8;
@@ -34,12 +30,21 @@ typedef int64_t i64;
 typedef float_t f32;
 typedef double_t f64;
 
-// Properly define static assertions.
 #if defined(__clang__) || defined(__GNUC__)
-/** @brief Static assertion */
 #define STATIC_ASSERT _Static_assert
 #else
 #define STATIC_ASSERT static_assert
+#endif
+
+#if defined(__clang__) || defined(__gcc__)
+#define SFINLINE __attribute__((always_inline)) inline
+#define SFNOINLINE __attribute__((noinline))
+#elif defined(_MSC_VER)
+#define SFINLINE __forceinline
+#define SFNOINLINE __declspec(noinline)
+#else
+#define SFINLINE static inline
+#define SFNOINLINE
 #endif
 
 #if defined(_DEBUG)
