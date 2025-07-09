@@ -1,5 +1,7 @@
 #include "renderapi.h"
 #include "SDL3/SDL_gpu.h"
+#include "core.h"
+#include "memory/sfmemory.h"
 #include "render_platform.h"
 
 GPUCommandBuffer *renderapi_begin_cmdbuf(RenderDevice *device) { return SDL_AcquireGPUCommandBuffer(device); }
@@ -85,6 +87,12 @@ GPUTransferBuffer *renderapi_create_gpu_transfer_buffer(RenderDevice *device, EG
 	return SDL_CreateGPUTransferBuffer(device, &ci);
 }
 
+void renderapi_release_gpu_transfer_buffer(RenderDevice *device, GPUTransferBuffer *buf) {
+	if (!buf)
+		return;
+	SDL_ReleaseGPUTransferBuffer(device, buf);
+}
+
 void *renderapi_map_gpu_transfer_buffer(RenderDevice *device, GPUTransferBuffer *transfer_buffer, bool cycle) { return SDL_MapGPUTransferBuffer(device, transfer_buffer, cycle); }
 
 void renderapi_unmap_gpu_transfer_buffer(RenderDevice *device, GPUTransferBuffer *transfer_buffer) { SDL_UnmapGPUTransferBuffer(device, transfer_buffer); }
@@ -107,4 +115,82 @@ bool renderapi_does_window_support_gpu_composition(RenderDevice *device, RenderW
 
 bool renderapi_set_gpu_swapchain_parameters(RenderDevice *device, RenderWindow *window, EGPUSwapchainComposition composition, EGPUPresentMode present_mode) {
 	return SDL_SetGPUSwapchainParameters(device, window, (SDL_GPUSwapchainComposition)composition, (SDL_GPUPresentMode)present_mode);
+}
+
+bool renderapi_create_texture_from_image(RenderDevice *device, Image *img, EGPUTextureFormat format, size_t transform_data_buffer_size, GPULayerData *out_upload_data) {
+	SDL_GPUTransferBuffer *texture_transfer_buffer =
+		SDL_CreateGPUTransferBuffer(device, &(SDL_GPUTransferBufferCreateInfo){.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, .size = img->w * img->h * 4});
+	if (!texture_transfer_buffer)
+		return false;
+	defer { renderapi_release_gpu_transfer_buffer(device, texture_transfer_buffer); };
+	u8 *texture_transfer_ptr = renderapi_map_gpu_transfer_buffer(device, texture_transfer_buffer, false);
+	if (!texture_transfer_ptr)
+		return false;
+	sfmemcpy(texture_transfer_ptr, img->pixels, img->w * img->h * 4);
+	renderapi_unmap_gpu_transfer_buffer(device, texture_transfer_buffer);
+	out_upload_data->texture = SDL_CreateGPUTexture(device, &(SDL_GPUTextureCreateInfo){.type = SDL_GPU_TEXTURETYPE_2D,
+																						.format = (SDL_GPUTextureFormat)format,
+																						.width = img->w,
+																						.height = img->h,
+																						.layer_count_or_depth = 1,
+																						.num_levels = 1,
+																						.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER});
+	if (!out_upload_data->texture)
+		return false;
+	out_upload_data->sampler = SDL_CreateGPUSampler(device, &(SDL_GPUSamplerCreateInfo){.min_filter = SDL_GPU_FILTER_NEAREST,
+																						.mag_filter = SDL_GPU_FILTER_NEAREST,
+																						.mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST,
+																						.address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+																						.address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+																						.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE});
+	if (!out_upload_data->sampler) {
+		SDL_ReleaseGPUTexture(device, out_upload_data->texture);
+		out_upload_data->texture = NULL;
+		return false;
+	}
+	if (transform_data_buffer_size > 0) {
+		out_upload_data->transform_data_buffer = renderapi_create_gpu_transfer_buffer(device, TRANSFERBUFFERUSAGE_UPLOAD, transform_data_buffer_size);
+		if (!out_upload_data->transform_data_buffer) {
+			SDL_ReleaseGPUTexture(device, out_upload_data->texture);
+			out_upload_data->texture = NULL;
+			SDL_ReleaseGPUSampler(device, out_upload_data->sampler);
+			out_upload_data->sampler = NULL;
+			return false;
+		}
+		out_upload_data->transform_ro_buffer = renderapi_create_gpu_buffer(device, SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ, transform_data_buffer_size);
+		if (!out_upload_data->transform_ro_buffer) {
+			SDL_ReleaseGPUTexture(device, out_upload_data->texture);
+			out_upload_data->texture = NULL;
+			SDL_ReleaseGPUSampler(device, out_upload_data->sampler);
+			out_upload_data->sampler = NULL;
+			renderapi_release_gpu_transfer_buffer(device, out_upload_data->transform_data_buffer);
+			return false;
+		}
+	}
+	SDL_GPUCommandBuffer *upload_cmd_buf = renderapi_begin_cmdbuf(device);
+	if (!upload_cmd_buf) {
+		SDL_ReleaseGPUTexture(device, out_upload_data->texture);
+		out_upload_data->texture = NULL;
+		SDL_ReleaseGPUSampler(device, out_upload_data->sampler);
+		out_upload_data->sampler = NULL;
+		renderapi_release_gpu_transfer_buffer(device, out_upload_data->transform_data_buffer);
+		return false;
+	}
+	defer { renderapi_submit_cmdbuf(upload_cmd_buf); };
+	SDL_GPUCopyPass *copy_pass = renderapi_begin_copy_pass(upload_cmd_buf);
+	if (!copy_pass) {
+		SDL_ReleaseGPUTexture(device, out_upload_data->texture);
+		out_upload_data->texture = NULL;
+		SDL_ReleaseGPUSampler(device, out_upload_data->sampler);
+		out_upload_data->sampler = NULL;
+		renderapi_release_gpu_transfer_buffer(device, out_upload_data->transform_data_buffer);
+		return false;
+	}
+	defer { renderapi_end_copy_pass(copy_pass); };
+	SDL_UploadToGPUTexture(copy_pass,
+						   &(SDL_GPUTextureTransferInfo){
+							   .transfer_buffer = texture_transfer_buffer, .offset = 0, /* Zeroes out the rest */
+						   },
+						   &(SDL_GPUTextureRegion){.texture = out_upload_data->texture, .w = img->w, .h = img->h, .d = 1}, false);
+	return true;
 }

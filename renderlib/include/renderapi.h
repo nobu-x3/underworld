@@ -207,6 +207,14 @@ RENDERAPI GPUBuffer *renderapi_create_gpu_buffer(RenderDevice *device, i32 usage
 RENDERAPI GPUTransferBuffer *renderapi_create_gpu_transfer_buffer(RenderDevice *device, EGPUTransferBufferUsage usage, size_t size);
 
 /**
+ * @brief Frees the given transfer buffer as soon as it is safe to do so.
+ * You must not reference the transfer buffer after calling this function.
+ * @param device a GPU context.
+ * @param transfer_buffer a transfer buffer to be destroyed.
+ */
+RENDERAPI void renderapi_release_gpu_transfer_buffer(RenderDevice *device, GPUTransferBuffer *buf);
+
+/**
  * @brief Maps a transfer buffer into application address space.
  * You must unmap the transfer buffer before encoding upload commands. The memory is owned by the graphics driver - do NOT call free it with memfree or any other core function on
  * the returned pointer.
@@ -278,9 +286,20 @@ RENDERAPI bool renderapi_does_window_support_gpu_composition(RenderDevice *devic
  * @param window an SDL_Window that has been claimed.
  * @param swapchain_composition the desired composition of the swapchain.
  * @param present_mode the desired present mode for the swapchain.
- * @returns true if successful, false on error; call SDL_GetError() for more information.
+ * @returns true if successful, false on error.
  */
 RENDERAPI bool renderapi_set_gpu_swapchain_parameters(RenderDevice *device, RenderWindow *window, EGPUSwapchainComposition composition, EGPUPresentMode present_mode);
+
+/**
+ * @brief A convenvience function that uploads a texture, creates a sampler, creates a transform transfer and a GPU readonly buffers.
+ * @param device a GPU context.
+ * @param img CPU-side image.
+ * @param format end format of the GPU Texture.
+ * @param transform_data_buffer_size the size of the transform buffer
+ * @param out_upload_data output layer data.
+ * @returns true if successful, false on error.
+ */
+RENDERAPI bool renderapi_prepare_gpu_layer_data(RenderDevice *device, Image *img, EGPUTextureFormat format, size_t transform_data_buffer_size, GPULayerData *out_upload_data);
 
 #ifdef __cplusplus
 }
