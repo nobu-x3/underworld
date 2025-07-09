@@ -1,7 +1,7 @@
 #pragma once
 
 #include "containers/darray.h"
-#include "gamelib_defines.h"
+#include "core.h"
 
 typedef struct {
 	f32 x;
@@ -21,4 +21,4 @@ typedef struct {
 
 DARRAY_TYPE(irect);
 
-GAMEAPI bool intersect(rect a, rect b);
+COREAPI bool intersect(rect a, rect b);

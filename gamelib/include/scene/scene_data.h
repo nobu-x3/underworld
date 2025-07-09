@@ -1,7 +1,7 @@
 #pragma once
 
 #include "gamelib_defines.h"
-#include "physics/rect.h"
+#include <types/rect.h>
 #include <containers/darray.h>
 #include <render_platform.h>
 

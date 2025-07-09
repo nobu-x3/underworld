@@ -23,6 +23,7 @@ set(CORELIB_FILES
     src/containers/freelist.c
     src/containers/darray.c
     src/platform/platform_linux.c
+    src/types/rect.c
 )
 add_library(${LIB_NAME}
     ${CORELIB_FILES}

@@ -1,6 +1,4 @@
 #include "scene/scene_data.h"
-#include "containers/darray.h"
-#include "physics/rect.h"
 #include "resources.h"
 #include "sfstrings.h"
 #include <endian.h>

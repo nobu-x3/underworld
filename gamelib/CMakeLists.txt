@@ -17,7 +17,6 @@ set(LIB_NAME ${PROJECT_NAME})
 
 set(GAMELIB_FILES
     src/scene/scene_data.c
-    src/physics/rect.c
 )
 
 add_library(${LIB_NAME}

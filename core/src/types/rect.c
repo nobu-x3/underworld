@@ -1,4 +1,4 @@
-#include "physics/rect.h"
+#include "types/rect.h"
 
 static bool value_in_range(f32 value, f32 low_val, f32 hi_val) { return value >= low_val && value <= hi_val; }
 
