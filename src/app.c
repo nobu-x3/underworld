@@ -1,11 +1,11 @@
 #include "app.h"
 #include "SDL3/SDL_events.h"
 #include "SDL3/SDL_video.h"
+#include "memory/sfmemory.h"
 #include <SDL3/SDL.h>
 #include <render_platform.h>
 #include <renderapi.h>
 #include <resources.h>
-#include <scene/scene_data.h>
 
 static bool app_lifecycle_watcher(void *userdata, SDL_Event *event) {
 	/* This callback may be on a different thread, so let's
@@ -33,6 +33,14 @@ static AppResult fail(const char *msg) {
 	SDL_LogError(SDL_LOG_CATEGORY_CUSTOM, "Error: %s: %s", msg, SDL_GetError());
 	return (AppResult)SDL_APP_FAILURE;
 }
+
+typedef struct SpriteInstance {
+	float x, y, z;
+	float rotation;
+	float w, h, padding_a, padding_b;
+	float tex_u, tex_v, tex_w, tex_h;
+	float r, g, b, a;
+} SpriteInstance;
 
 AppResult app_init(AppContext *ctx, AppInitParams params) {
 	if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -71,9 +79,18 @@ AppResult app_init(AppContext *ctx, AppInitParams params) {
 	defer { renderapi_release_shader(ctx->device, pixel_shader); };
 	ctx->gfx_pipeline = renderapi_create_graphics_pipeline_helpers(ctx->device, ctx->window, vertex_shader, pixel_shader, RASTERIZER_FILL_MODE_FILL);
 	ctx->viewport = renderapi_create_viewport(0, 0, 640, 480, 0.1f, 1.0f);
-	Scene scene;
-	if (!scene_load("assets/scenes/test_scene.scene", &scene)) {
+	ctx->current_scene = sfalloc(MEMORY_TAG_SCENE, sizeof(Scene));
+	if (!scene_load("assets/scenes/test_scene.scene", ctx->current_scene)) {
 		return APPRESULT_FAILURE;
+	}
+	ctx->current_scene_layers = darray_gpu_layer_data_reserve(ctx->current_scene->layers.base.length);
+	for (int i = 0; i < ctx->current_scene->layers.base.length; ++i) {
+		int sprite_count = ctx->current_scene->layers.data[i].atlas.subtexture_rects.base.length;
+		if (!renderapi_prepare_gpu_layer_data(ctx->device, ctx->current_scene->layers.data[i].atlas.img, TEXTUREFORMAT_R8G8B8A8_UNORM, sizeof(SpriteInstance) * sprite_count,
+											  &ctx->current_scene_layers.data[i])) {
+			return APPRESULT_FAILURE;
+		}
+		++ctx->current_scene_layers.base.length;
 	}
 	return APPRESULT_SUCCESS;
 }
@@ -123,5 +140,14 @@ void app_quit(AppContext *ctx) {
 	SDL_ReleaseWindowFromGPUDevice(ctx->device, ctx->window);
 	SDL_DestroyWindow(ctx->window);
 	renderapi_destroy_graphics_pipeline(ctx->device, ctx->gfx_pipeline);
+	for (int i = 0; i < ctx->current_scene_layers.base.length; ++i) {
+		renderapi_release_gpu_transfer_buffer(ctx->device, ctx->current_scene_layers.data[i].transform_transfer_data_buffer);
+		renderapi_release_gpu_buffer(ctx->device, ctx->current_scene_layers.data[i].transform_ro_buffer);
+		renderapi_release_sampler(ctx->device, ctx->current_scene_layers.data[i].sampler);
+		renderapi_release_gpu_texture(ctx->device, ctx->current_scene_layers.data[i].texture);
+	}
+	renderapi_await_idle(ctx->device);
+	darray_gpu_layer_data_destroy(&ctx->current_scene_layers);
+	sffree(ctx->current_scene, MEMORY_TAG_SCENE, sizeof(Scene));
 	SDL_DestroyGPUDevice(ctx->device);
 }
