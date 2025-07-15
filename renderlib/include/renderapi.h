@@ -196,6 +196,22 @@ RENDERAPI void renderapi_draw_indexed_primitives(RenderPass *pass, u32 num_indic
 RENDERAPI GPUBuffer *renderapi_create_gpu_buffer(RenderDevice *device, i32 usage, size_t size);
 
 /**
+ * @brief Frees the given buffer as soon as it is safe to do so.
+ * You must not reference the buffer after calling this function.
+ * @param device a GPU context.
+ * @param buf a buffer to be destroyed.
+ */
+RENDERAPI void renderapi_release_gpu_buffer(RenderDevice *device, GPUBuffer *buf);
+
+/**
+ * @brief Frees the given texture as soon as it is safe to do so.
+ * You must not reference the texture after calling this function.
+ * @param device a GPU context.
+ * @param texture a texture to be destroyed.
+ */
+RENDERAPI void renderapi_release_gpu_texture(RenderDevice* device, Texture* texture);
+
+/**
  * @brief Creates a transfer buffer to be used when uploading to or downloading from graphics resources.
  * Download buffers can be particularly expensive to create, so it is good practice to reuse them if data will be downloaded regularly.
  * There are optional properties that can be provided through props. These are the supported properties:
@@ -291,6 +307,19 @@ RENDERAPI bool renderapi_does_window_support_gpu_composition(RenderDevice *devic
 RENDERAPI bool renderapi_set_gpu_swapchain_parameters(RenderDevice *device, RenderWindow *window, EGPUSwapchainComposition composition, EGPUPresentMode present_mode);
 
 /**
+ * @brief Creates a sampler object to be used when binding textures in a graphics workflow. Always the same parameters but good defaults.
+ * @param device a GPU context.
+ */
+RENDERAPI Sampler *renderapi_create_sampler(RenderDevice *device);
+
+/**
+ * @brief Destroys sampler.
+ * @param device a GPU context.
+ * @param sampler a sampler to destroy.
+ */
+RENDERAPI void renderapi_release_sampler(RenderDevice* device, Sampler* sampler);
+
+/**
  * @brief A convenvience function that uploads a texture, creates a sampler, creates a transform transfer and a GPU readonly buffers.
  * @param device a GPU context.
  * @param img CPU-side image.
@@ -300,6 +329,12 @@ RENDERAPI bool renderapi_set_gpu_swapchain_parameters(RenderDevice *device, Rend
  * @returns true if successful, false on error.
  */
 RENDERAPI bool renderapi_prepare_gpu_layer_data(RenderDevice *device, Image *img, EGPUTextureFormat format, size_t transform_data_buffer_size, GPULayerData *out_upload_data);
+
+/**
+ * @brief Blocks the thread until the GPU is completely idle.
+ * @param device a GPU context.
+ */
+RENDERAPI void renderapi_await_idle(RenderDevice* device);
 
 #ifdef __cplusplus
 }

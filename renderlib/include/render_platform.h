@@ -221,7 +221,7 @@ typedef enum GPUTextureFormat
 typedef struct {
 	Texture* texture;
 	Sampler* sampler;
-	GPUTransferBuffer* transform_data_buffer;
+	GPUTransferBuffer* transform_transfer_data_buffer;
 	GPUBuffer* transform_ro_buffer;
 } GPULayerData;
 
