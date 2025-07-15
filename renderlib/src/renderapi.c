@@ -117,7 +117,7 @@ bool renderapi_set_gpu_swapchain_parameters(RenderDevice *device, RenderWindow *
 	return SDL_SetGPUSwapchainParameters(device, window, (SDL_GPUSwapchainComposition)composition, (SDL_GPUPresentMode)present_mode);
 }
 
-bool renderapi_create_texture_from_image(RenderDevice *device, Image *img, EGPUTextureFormat format, size_t transform_data_buffer_size, GPULayerData *out_upload_data) {
+bool renderapi_prepare_gpu_layer_data(RenderDevice *device, Image *img, EGPUTextureFormat format, size_t transform_data_buffer_size, GPULayerData *out_upload_data) {
 	SDL_GPUTransferBuffer *texture_transfer_buffer =
 		SDL_CreateGPUTransferBuffer(device, &(SDL_GPUTransferBufferCreateInfo){.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, .size = img->w * img->h * 4});
 	if (!texture_transfer_buffer)
