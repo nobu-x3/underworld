@@ -61,6 +61,8 @@ void SQAtlasEditor::on_current_atlas_changed(int index) {
 	if (path.isEmpty())
 		return;
 	m_CurrentAtlas = SEditorAtlasManager::instance().get_atlas(path);
+	if (!m_CurrentAtlas)
+		return;
 	m_ImageViewer->set_pixmap(m_CurrentAtlas->atlas);
 }
 
@@ -69,7 +71,7 @@ void SQAtlasEditor::on_new_atlas_requested() {
 	if (path.isEmpty())
 		return;
 	QFileInfo fi{path};
-	m_CurrentAtlas = SEditorAtlasManager::instance().create_new_empty_atlas(fi.absoluteFilePath());
+	SEditorAtlasManager::instance().create_new_empty_atlas(fi.absoluteFilePath());
 }
 
 void SQAtlasEditor::on_add_texture_request() {
@@ -84,7 +86,7 @@ void SQAtlasEditor::on_add_texture_request() {
 	int result;
 	QStringList texture_full_paths = SQAssetSelectDialog::show(metas, &model, result, QAbstractItemView::MultiSelection, this);
 	if (result == QDialog::Accepted) {
-        QString atlas_full_path = get_abs_path_from_base(m_CurrentAtlas->meta.base_path);
+		QString atlas_full_path = get_abs_path_from_base(m_CurrentAtlas->meta.base_path);
 		SEditorAtlasManager::instance().change_atlas_textures(atlas_full_path, std::move(texture_full_paths));
 		m_ImageViewer->set_pixmap(m_CurrentAtlas->atlas);
 	}

@@ -313,6 +313,7 @@ SAtlas *SEditorAtlasManager::get_atlas_from_model_row(int row) {
 
 SAtlas *SEditorAtlasManager::create_new_empty_atlas(const QString &atlas_full_path) {
 	SAtlas atlas = {};
+	atlas.meta.base_path = get_base_path_from_abs(atlas_full_path);
 	atlas.save(atlas_full_path);
 	m_AtlasCache.insert(atlas_full_path, std::move(atlas));
 	m_Model->import_asset(std::move(atlas_full_path));
