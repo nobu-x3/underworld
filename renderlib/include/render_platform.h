@@ -35,6 +35,7 @@ typedef SDL_GPUBufferRegion GPUBufferRegion;
 typedef SDL_Surface Image;
 typedef SDL_GPUTextureRegion TextureRegion;
 typedef SDL_GPUSampler Sampler;
+typedef SDL_GPUTextureSamplerBinding GPUTextureSamplerBinding;
 
 #define BUFFERUSAGE_VERTEX (1u << 0)				/**< Buffer is a vertex buffer. */
 #define BUFFERUSAGE_INDEX (1u << 1)					/**< Buffer is an index buffer. */

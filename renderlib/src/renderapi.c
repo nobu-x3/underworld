@@ -18,7 +18,16 @@ GraphicsPipeline *renderapi_create_graphics_pipeline(RenderDevice *device, Graph
 
 GraphicsPipeline *renderapi_create_graphics_pipeline_helpers(RenderDevice *device, RenderWindow *window, Shader *vtx_shader, Shader *pixel_shader,
 															 const enum RasterizerFillMode fill_mode) {
-	ColorTargetDescription color_target_descriptions[] = {{.format = SDL_GetGPUSwapchainTextureFormat(device, window)}};
+	ColorTargetDescription color_target_descriptions[] = {{.format = SDL_GetGPUSwapchainTextureFormat(device, window),
+														   .blend_state = {
+															   .enable_blend = true,
+															   .color_blend_op = SDL_GPU_BLENDOP_ADD,
+															   .alpha_blend_op = SDL_GPU_BLENDOP_ADD,
+															   .src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA,
+															   .dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
+															   .src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA,
+															   .dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
+														   }}};
 	GraphicsPipelineCreateInfo ci = {
 		.vertex_shader = vtx_shader,
 		.fragment_shader = pixel_shader,
@@ -59,6 +68,26 @@ void renderapi_bind_gpu_vertex_buffers(RenderPass *pass, i32 first_slot, const G
 
 void renderapi_bind_gpu_index_buffer(RenderPass *pass, const GPUBufferBinding *binding, EGPUIndexElementSize index_element_size) {
 	SDL_BindGPUIndexBuffer(pass, binding, (SDL_GPUIndexElementSize)index_element_size);
+}
+
+void renderapi_bind_vertex_storage_buffer(RenderPass *render_pass, u32 first_slot, GPUBuffer **storage_buffers, u32 num_bindings) {
+	SDL_BindGPUVertexStorageBuffers(render_pass, first_slot, storage_buffers, num_bindings);
+}
+
+void renderapi_bind_fragment_samplers(RenderPass *render_pass, u32 first_slot, GPUTextureSamplerBinding *texture_sampler_bindings, u32 num_bindings) {
+	SDL_BindGPUFragmentSamplers(render_pass, first_slot, texture_sampler_bindings, num_bindings);
+}
+
+void renderapi_push_vertex_uniform_data(GPUCommandBuffer *command_buffer, u32 slot_index, const void *data, u32 length) {
+	SDL_PushGPUVertexUniformData(command_buffer, slot_index, data, length);
+}
+
+void renderapi_push_fragment_uniform_data(GPUCommandBuffer *command_buffer, u32 slot_index, const void *data, u32 length) {
+	SDL_PushGPUFragmentUniformData(command_buffer, slot_index, data, length);
+}
+
+void renderapi_push_compute_uniform_data(GPUCommandBuffer *command_buffer, u32 slot_index, const void *data, u32 length) {
+	SDL_PushGPUComputeUniformData(command_buffer, slot_index, data, length);
 }
 
 Viewport renderapi_create_viewport(f32 x, f32 y, f32 w, f32 h, f32 min_depth, f32 max_depth) { return (Viewport){x, y, w, h, min_depth, max_depth}; }

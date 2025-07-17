@@ -134,6 +134,59 @@ RENDERAPI void renderapi_bind_gpu_vertex_buffers(RenderPass *pass, i32 first_slo
 RENDERAPI void renderapi_bind_gpu_index_buffer(RenderPass *pass, const GPUBufferBinding *binding, EGPUIndexElementSize index_element_size);
 
 /**
+ * @brief Binds storage buffers for use on the vertex shader.
+ * These buffers must have been created with SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ.
+ * @param render_pass a render pass handle.
+ * @param first_slot the vertex storage buffer slot to begin binding from.
+ * @param storage_buffers an array of buffers.
+ * @param num_bindings the number of buffers to bind from the array.
+ */
+RENDERAPI void renderapi_bind_vertex_storage_buffer(RenderPass *render_pass, u32 first_slot, GPUBuffer **storage_buffers, u32 num_bindings);
+
+/**
+ * @brief Binds texture-sampler pairs for use on the fragment shader.
+ * The textures must have been created with SDL_GPU_TEXTUREUSAGE_SAMPLER.
+ * @param render_pass a render pass handle.
+ * @param first_slot the fragment sampler slot to begin binding from.
+ * @param texture_sampler_bindings an array of texture-sampler binding structs.
+ * @param num_bindings the number of texture-sampler pairs to bind from the array.
+ */
+RENDERAPI void renderapi_bind_fragment_samplers(RenderPass *render_pass, u32 first_slot, GPUTextureSamplerBinding *texture_sampler_bindings, u32 num_bindings);
+
+/**
+ * @brief Pushes data to a vertex uniform slot on the command buffer.
+ * Subsequent draw calls will use this uniform data.
+ * The data being pushed must respect std140 layout conventions. In practical terms this means you must ensure that vec3 and vec4 fields are 16-byte aligned.
+ * @param command_buffer a command buffer.
+ * @param slot_index the vertex uniform slot to push data to.
+ * @param data client data to write.
+ * @param length the length of the data to write.
+ */
+RENDERAPI void renderapi_push_vertex_uniform_data(GPUCommandBuffer *command_buffer, u32 slot_index, const void *data, u32 length);
+
+/**
+ * @brief Pushes data to a fragment uniform slot on the command buffer.
+ * Subsequent draw calls will use this uniform data.
+ * The data being pushed must respect std140 layout conventions. In practical terms this means you must ensure that vec3 and vec4 fields are 16-byte aligned.
+ * @param command_buffer a command buffer.
+ * @param slot_index the vertex uniform slot to push data to.
+ * @param data client data to write.
+ * @param length the length of the data to write.
+ */
+RENDERAPI void renderapi_push_fragment_uniform_data(GPUCommandBuffer *command_buffer, u32 slot_index, const void *data, u32 length);
+
+/**
+ * @brief Pushes data to a compute uniform slot on the command buffer.
+ * Subsequent draw calls will use this uniform data.
+ * The data being pushed must respect std140 layout conventions. In practical terms this means you must ensure that vec3 and vec4 fields are 16-byte aligned.
+ * @param command_buffer a command buffer.
+ * @param slot_index the vertex uniform slot to push data to.
+ * @param data client data to write.
+ * @param length the length of the data to write.
+ */
+RENDERAPI void renderapi_push_compute_uniform_data(GPUCommandBuffer *command_buffer, u32 slot_index, const void *data, u32 length);
+
+/**
  * @brief Viewport constructor.
  * @param x The left offset of the viewport.
  * @param y The top offset of the viewport.
@@ -209,7 +262,7 @@ RENDERAPI void renderapi_release_gpu_buffer(RenderDevice *device, GPUBuffer *buf
  * @param device a GPU context.
  * @param texture a texture to be destroyed.
  */
-RENDERAPI void renderapi_release_gpu_texture(RenderDevice* device, Texture* texture);
+RENDERAPI void renderapi_release_gpu_texture(RenderDevice *device, Texture *texture);
 
 /**
  * @brief Creates a transfer buffer to be used when uploading to or downloading from graphics resources.
@@ -317,7 +370,7 @@ RENDERAPI Sampler *renderapi_create_sampler(RenderDevice *device);
  * @param device a GPU context.
  * @param sampler a sampler to destroy.
  */
-RENDERAPI void renderapi_release_sampler(RenderDevice* device, Sampler* sampler);
+RENDERAPI void renderapi_release_sampler(RenderDevice *device, Sampler *sampler);
 
 /**
  * @brief A convenvience function that uploads a texture, creates a sampler, creates a transform transfer and a GPU readonly buffers.
@@ -334,7 +387,7 @@ RENDERAPI bool renderapi_prepare_gpu_layer_data(RenderDevice *device, Image *img
  * @brief Blocks the thread until the GPU is completely idle.
  * @param device a GPU context.
  */
-RENDERAPI void renderapi_await_idle(RenderDevice* device);
+RENDERAPI void renderapi_await_idle(RenderDevice *device);
 
 #ifdef __cplusplus
 }
