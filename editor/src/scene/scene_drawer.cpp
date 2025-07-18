@@ -12,12 +12,11 @@
 #include <QStyle>
 #include <QToolBar>
 #include <QWheelEvent>
-#include <qnamespace.h>
 
 #include "../assets/atlas_editor_manager.h"
 #include "scene_data.h"
 
-constexpr int GRID_SIZE = 32;
+#define GRID_SIZE (32 * m_GridSizeFactor)
 constexpr double MIN_ZOOM = 0.1;
 constexpr double MAX_ZOOM = 10.0;
 constexpr double ZOOM_FACTOR = 1.1;
@@ -43,6 +42,8 @@ void SQSceneDrawer::setup_ui() {
 	QAction *zoomout_action = new QAction("Zoom Out", this);
 	QAction *reset_action = new QAction("Reset View", this);
 	QAction *snap_action = new QAction("Snap to Grid", this);
+	QAction *grid_size_plus = new QAction("G+", this);
+	QAction *grid_size_minus = new QAction("G-", this);
 	snap_action->setCheckable(true);
 	snap_action->setChecked(m_PlacementMode == SnapToGrid);
 	QAction *grid_toggle = new QAction("Show Grid", this);
@@ -71,6 +72,14 @@ void SQSceneDrawer::setup_ui() {
 	connect(zoomin_action, &QAction::triggered, this, &SQSceneDrawer::zoom_in);
 	connect(zoomout_action, &QAction::triggered, this, &SQSceneDrawer::zoom_out);
 	connect(reset_action, &QAction::triggered, this, &SQSceneDrawer::reset_view);
+	connect(grid_size_plus, &QAction::triggered, this, [this](bool) {
+		m_GridSizeFactor *= 2;
+		update();
+	});
+	connect(grid_size_minus, &QAction::triggered, this, [this](bool) {
+		m_GridSizeFactor /= 2;
+		update();
+	});
 	m_ToolActions = new QActionGroup(this);
 	m_ToolActions->addAction(pan_action);
 	m_ToolActions->addAction(draw_action);
@@ -85,6 +94,8 @@ void SQSceneDrawer::setup_ui() {
 	m_ToolBar->addSeparator();
 	m_ToolBar->addAction(snap_action);
 	m_ToolBar->addAction(grid_toggle);
+	m_ToolBar->addAction(grid_size_plus);
+	m_ToolBar->addAction(grid_size_minus);
 	snap_action->setShortcut({"G"});
 	grid_toggle->setShortcut({"Ctrl+G"});
 }
@@ -142,20 +153,23 @@ void SQSceneDrawer::paintEvent(QPaintEvent *event) {
 
 void SQSceneDrawer::draw_grid(QPainter &painter) {
 	painter.save();
-	static QPixmap gridPattern(GRID_SIZE, GRID_SIZE);
-	static bool initialized = false;
-	if (!initialized) {
-		gridPattern.fill(Qt::transparent);
-		QPainter p(&gridPattern);
-		p.setPen(QColor(60, 64, 72));
-		p.drawLine(0, GRID_SIZE - 1, GRID_SIZE, GRID_SIZE - 1);
-		p.drawLine(GRID_SIZE - 1, 0, GRID_SIZE - 1, GRID_SIZE);
-		initialized = true;
+	QRectF visible_rect = screen_to_world(QRect(0, 0, width(), height()));
+	qreal left = visible_rect.left();
+	qreal top = visible_rect.top();
+	qreal right = visible_rect.right();
+	qreal bottom = visible_rect.bottom();
+	qreal start_x = std::floor(left / GRID_SIZE) * GRID_SIZE;
+	qreal start_y = std::floor(top / GRID_SIZE) * GRID_SIZE;
+	QPen grid_pen(QColor(60, 64, 72));
+	grid_pen.setWidth(1);
+	grid_pen.setCosmetic(true);
+	painter.setPen(grid_pen);
+	for (qreal x = start_x; x <= right; x += GRID_SIZE) {
+		painter.drawLine(QPointF(x, top), QPointF(x, bottom));
 	}
-	QBrush gridBrush(gridPattern);
-	painter.scale(m_Zoom, m_Zoom);
-	QRectF visibleArea = screen_to_world(QRectF(0, 0, width(), height()));
-	painter.fillRect(visibleArea, gridBrush);
+	for (qreal y = start_y; y <= bottom; y += GRID_SIZE) {
+		painter.drawLine(QPointF(left, y), QPointF(right, y));
+	}
 	painter.restore();
 }
 
@@ -303,16 +317,15 @@ void SQSceneDrawer::mouseReleaseEvent(QMouseEvent *event) {
 }
 
 void SQSceneDrawer::wheelEvent(QWheelEvent *event) {
-	double zoomFactor = 1.1;
+	double zoom_factor = 1.1;
 	if (event->angleDelta().y() < 0) {
-		zoomFactor = 1.0 / zoomFactor;
+		zoom_factor = 1.0 / zoom_factor;
 	}
-	QPointF mousePos = event->position();
-	QPointF worldPosBefore = (mousePos - m_PanOffset) / m_Zoom;
-	m_Zoom = qBound(MIN_ZOOM, m_Zoom * zoomFactor, MAX_ZOOM);
-	QPointF worldPosAfter = (mousePos - m_PanOffset) / m_Zoom;
-	QPointF delta = (worldPosAfter - worldPosBefore) * m_Zoom;
+	QPointF mouse_pos = event->position();
+	QPointF world_pos_before = (mouse_pos - m_PanOffset) / m_Zoom;
+	m_Zoom = qBound(MIN_ZOOM, m_Zoom * zoom_factor, MAX_ZOOM);
+	QPointF world_pos_after = (mouse_pos - m_PanOffset) / m_Zoom;
+	QPointF delta = (world_pos_after - world_pos_before) * m_Zoom;
 	m_PanOffset += delta.toPoint();
-
 	update();
 }
