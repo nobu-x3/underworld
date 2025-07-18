@@ -6,6 +6,7 @@
 #include <render_platform.h>
 #include <renderapi.h>
 #include <resources.h>
+#include <types/matrix.h>
 
 static bool app_lifecycle_watcher(void *userdata, SDL_Event *event) {
 	/* This callback may be on a different thread, so let's
@@ -58,7 +59,6 @@ AppResult app_init(AppContext *ctx, AppInitParams params) {
 	if (!SDL_ClaimWindowForGPUDevice(ctx->device, ctx->window)) {
 		return fail("GPUClaimWindow failed");
 	}
-
 	EGPUPresentMode present_mode = PRESENTMODE_VSYNC;
 	if (renderapi_does_window_support_present_mode(ctx->device, ctx->window, PRESENTMODE_IMMEDIATE)) {
 		present_mode = PRESENTMODE_IMMEDIATE;
@@ -66,13 +66,12 @@ AppResult app_init(AppContext *ctx, AppInitParams params) {
 		present_mode = PRESENTMODE_MAILBOX;
 	}
 	renderapi_set_gpu_swapchain_parameters(ctx->device, ctx->window, SWAPCHAINCOMPOSITION_SDR, present_mode);
-
-	Shader *vertex_shader = renderapi_load_shader(ctx->device, "assets/shaders/SPIRV/raw_triangle.vert.spv", SHADERSTAGE_VERTEX, SHADERFORMAT_SPIRV, 0, 0, 0, 0);
+	Shader *vertex_shader = renderapi_load_shader(ctx->device, "assets/shaders/SPIRV/pull_sprite_batch.vert.spv", SHADERSTAGE_VERTEX, SHADERFORMAT_SPIRV, 0, 1, 1, 0);
 	if (!vertex_shader) {
 		return fail("Failed to load vertex shader");
 	}
 	defer { renderapi_release_shader(ctx->device, vertex_shader); };
-	Shader *pixel_shader = renderapi_load_shader(ctx->device, "assets/shaders/SPIRV/solid_color.frag.spv", SHADERSTAGE_FRAGMENT, SHADERFORMAT_SPIRV, 0, 0, 0, 0);
+	Shader *pixel_shader = renderapi_load_shader(ctx->device, "assets/shaders/SPIRV/textured_quad.frag.spv", SHADERSTAGE_FRAGMENT, SHADERFORMAT_SPIRV, 1, 0, 0, 0);
 	if (!pixel_shader) {
 		return fail("Failed to load pixel shader");
 	}
@@ -85,7 +84,7 @@ AppResult app_init(AppContext *ctx, AppInitParams params) {
 	}
 	ctx->current_scene_layers = darray_gpu_layer_data_reserve(ctx->current_scene->layers.base.length);
 	for (int i = 0; i < ctx->current_scene->layers.base.length; ++i) {
-		int sprite_count = ctx->current_scene->layers.data[i].atlas.subtexture_rects.base.length;
+		int sprite_count = ctx->current_scene->layers.data[i].texture_refs.base.length;
 		if (!renderapi_prepare_gpu_layer_data(ctx->device, ctx->current_scene->layers.data[i].atlas.img, TEXTUREFORMAT_R8G8B8A8_UNORM, sizeof(SpriteInstance) * sprite_count,
 											  &ctx->current_scene_layers.data[i])) {
 			return APPRESULT_FAILURE;
@@ -123,13 +122,64 @@ AppResult app_draw(AppContext *ctx) {
 	if (!renderapi_acquire_texture_wait(cmdbuf, ctx->window, &swapchain_texture, NULL, NULL)) {
 		return fail("WaitAndAcquireGPUSwapchainTexture failed");
 	}
+	mtx4x4 camera_matrix = mtx4x4_create_ortho_off_center(0, 640, 480, 0, 0, -1);
 	if (swapchain_texture != NULL) {
+		for (int i = 0; i < ctx->current_scene_layers.base.length; ++i) {
+			int sprite_count = ctx->current_scene->layers.data[i].texture_refs.base.length;
+			GPULayerData gpu_layer_data = ctx->current_scene_layers.data[i];
+			Layer cpu_layer_data = ctx->current_scene->layers.data[i];
+			SpriteInstance *data_ptr = renderapi_map_gpu_transfer_buffer(ctx->device, gpu_layer_data.transform_transfer_data_buffer, false);
+			defer { renderapi_unmap_gpu_transfer_buffer(ctx->device, gpu_layer_data.transform_transfer_data_buffer); };
+			for (int i = 0; i < cpu_layer_data.texture_refs.base.length; ++i) {
+				TextureRef texture_ref = cpu_layer_data.texture_refs.data[i];
+				irect rect = cpu_layer_data.atlas.subtexture_rects.data[texture_ref.subtexture_index];
+				data_ptr[i].tex_w = rect.width / (float)cpu_layer_data.atlas.img->w;
+				data_ptr[i].tex_h = rect.height / (float)cpu_layer_data.atlas.img->h;
+				data_ptr[i].tex_u = rect.x / (float)cpu_layer_data.atlas.img->w;
+				data_ptr[i].tex_v = rect.y / (float)cpu_layer_data.atlas.img->h;
+				data_ptr[i].w = rect.width;
+				data_ptr[i].h = rect.height;
+				data_ptr[i].x = texture_ref.position.x;
+				data_ptr[i].y = texture_ref.position.y;
+				data_ptr[i].z = 0.f;
+				data_ptr[i].rotation = 0.f;
+				data_ptr[i].r = 1.0f;
+				data_ptr[i].g = 1.0f;
+				data_ptr[i].b = 1.0f;
+				data_ptr[i].a = 1.0f;
+			}
+			GPUCopyPass *copy_pass = renderapi_begin_copy_pass(cmdbuf);
+			defer { renderapi_end_copy_pass(copy_pass); };
+			renderapi_upload_to_gpu_buffer(copy_pass,
+										   &(GPUTransferBufferLocation){
+											   .transfer_buffer = gpu_layer_data.transform_transfer_data_buffer,
+											   .offset = 0,
+										   },
+										   &(GPUBufferRegion){
+											   .buffer = gpu_layer_data.transform_ro_buffer,
+											   .offset = 0,
+											   .size = sizeof(SpriteInstance) * sprite_count,
+										   },
+										   false);
+		}
 		ColorTargetInfo color_target_info = renderapi_get_color_target_info(swapchain_texture, (Color){0.3f, 0.4f, 0.4f, 1.0f});
 		RenderPass *render_pass = renderapi_begin_render_pass(cmdbuf, &color_target_info, 1, NULL);
 		defer { renderapi_end_render_pass(render_pass); };
-		renderapi_bind_graphics_pipeline(render_pass, ctx->gfx_pipeline);
 		renderapi_set_viewport(render_pass, &ctx->viewport);
-		renderapi_draw_gpu_primitives(render_pass, 3, 1, 0, 0);
+		renderapi_bind_graphics_pipeline(render_pass, ctx->gfx_pipeline);
+		for (int i = 0; i < ctx->current_scene_layers.base.length; ++i) {
+			GPULayerData gpu_layer_data = ctx->current_scene_layers.data[i];
+			renderapi_bind_vertex_storage_buffer(render_pass, 0, &gpu_layer_data.transform_ro_buffer, 1);
+			renderapi_bind_fragment_samplers(render_pass, 0,
+											 &(GPUTextureSamplerBinding){
+												 .sampler = gpu_layer_data.sampler,
+												 .texture = gpu_layer_data.texture,
+											 },
+											 1);
+			renderapi_push_vertex_uniform_data(cmdbuf, 0, &camera_matrix, sizeof(mtx4x4));
+			int sprite_count = ctx->current_scene->layers.data[i].texture_refs.base.length;
+			renderapi_draw_gpu_primitives(render_pass, 6 * sprite_count, 1, 0, 0);
+		}
 	}
 	return APPRESULT_CONTINUE;
 }
