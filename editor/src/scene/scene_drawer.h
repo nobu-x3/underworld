@@ -42,6 +42,7 @@ class SQSceneDrawer : public QWidget {
 	QPointF screen_to_world(const QPointF &screen_pos) const;
 	QRect world_to_screen(const QRect &world_rect) const;
 	QRectF screen_to_world(const QRectF &screen_rect) const;
+	QPointF compute_brush_position(const QPointF &world_pos) const;
 
   signals:
 	void scene_modified();

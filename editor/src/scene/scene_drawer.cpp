@@ -16,7 +16,7 @@
 #include "../assets/atlas_editor_manager.h"
 #include "scene_data.h"
 
-#define GRID_SIZE (32 * m_GridSizeFactor)
+#define GRID_SIZE (16 * m_GridSizeFactor)
 constexpr double MIN_ZOOM = 0.1;
 constexpr double MAX_ZOOM = 10.0;
 constexpr double ZOOM_FACTOR = 1.1;
@@ -138,6 +138,17 @@ void SQSceneDrawer::reset_view() {
 	update();
 }
 
+QPointF SQSceneDrawer::compute_brush_position(const QPointF &world_pos) const {
+	if (m_ToolMode != Draw || m_CurrentTexture.isNull()) {
+		return world_pos;
+	}
+	QPointF top_left = world_pos - QPointF(m_CurrentTexture.width() / 2.0, m_CurrentTexture.height() / 2.0);
+	if (m_PlacementMode == SnapToGrid) {
+		top_left = QPointF(std::round(top_left.x() / GRID_SIZE) * GRID_SIZE, std::round(top_left.y() / GRID_SIZE) * GRID_SIZE);
+	}
+	return top_left;
+}
+
 void SQSceneDrawer::paintEvent(QPaintEvent *event) {
 	QPainter painter(this);
 	painter.fillRect(rect(), QColor(40, 44, 52));
@@ -218,39 +229,36 @@ QRect SQSceneDrawer::world_to_screen(const QRect &world_rect) const { return QRe
 QRectF SQSceneDrawer::screen_to_world(const QRectF &screen_rect) const { return QRectF(screen_to_world(screen_rect.topLeft()), screen_to_world(screen_rect.bottomRight())); }
 
 void SQSceneDrawer::mousePressEvent(QMouseEvent *event) {
+	QPointF world_pos_center = screen_to_world(event->pos());
+	m_BrushPosition = compute_brush_position(world_pos_center);
 	if (event->button() == Qt::RightButton) {
 		m_IsPanning = true;
 		m_LastMousePos = event->pos();
 		setCursor(Qt::ClosedHandCursor);
 	} else if (event->button() == Qt::LeftButton) {
-		QPointF world_pos = m_BrushPosition;
 		if (m_ToolMode == Draw) {
 			if (!m_CurrentTexture.isNull()) {
-				QPointF final_position = world_pos;
-				if (m_PlacementMode == SnapToGrid) {
-					final_position = QPointF(std::round(world_pos.x() / GRID_SIZE) * GRID_SIZE, std::round(world_pos.y() / GRID_SIZE) * GRID_SIZE);
-				}
 				SSceneTextureReference ref;
 				ref.atlas_path = m_CurrentAtlasPath;
 				ref.texture_index = m_CurrentTextureIndex;
-				ref.position = QRectF(world_pos, m_CurrentTexture.size());
+				ref.position = QRectF(m_BrushPosition, m_CurrentTexture.size());
 				bool is_already_drawn = false;
 				for (const auto &point : m_DrawnPoints) {
-					if (point.matches(final_position, m_CurrentTexture.size())) {
+					if (point.matches(ref.position.topLeft(), m_CurrentTexture.size())) {
 						is_already_drawn = true;
 						break;
 					}
 				}
 				if (!is_already_drawn) {
 					m_SceneData->add_texture(m_CurrentLayerIndex, ref);
-					m_DrawnPoints.append({final_position, m_CurrentTexture.size()});
+					m_DrawnPoints.append({ref.position.topLeft(), m_CurrentTexture.size()});
 					emit scene_modified();
 					update();
 				}
 			}
 		} else if (m_ToolMode == Erase) {
 			if (m_SceneData) {
-				m_SceneData->remove_texture(m_CurrentLayerIndex, world_pos);
+				m_SceneData->remove_texture(m_CurrentLayerIndex, world_pos_center);
 				emit scene_modified();
 				update();
 			}
@@ -259,15 +267,8 @@ void SQSceneDrawer::mousePressEvent(QMouseEvent *event) {
 }
 
 void SQSceneDrawer::mouseMoveEvent(QMouseEvent *event) {
-	QPointF world_pos = screen_to_world(event->pos());
-	if (m_PlacementMode == SnapToGrid)
-		m_BrushPosition = QPointF((std::round(world_pos.x() / GRID_SIZE)) * GRID_SIZE, (std::round(world_pos.y() / GRID_SIZE)) * GRID_SIZE);
-	else
-		m_BrushPosition = world_pos;
-	if (!m_CurrentTexture.isNull()) {
-		m_BrushPosition.setX(m_BrushPosition.x() - (m_CurrentTexture.width() / 2.f));
-		m_BrushPosition.setY(m_BrushPosition.y() - (m_CurrentTexture.height() / 2.f));
-	}
+	QPointF world_pos_center = screen_to_world(event->pos());
+	m_BrushPosition = compute_brush_position(world_pos_center);
 	if (m_IsPanning) {
 		QPoint delta = event->pos() - m_LastMousePos;
 		m_LastMousePos = event->pos();
@@ -296,7 +297,7 @@ void SQSceneDrawer::mouseMoveEvent(QMouseEvent *event) {
 			}
 		} else if (m_ToolMode == Erase) {
 			if (m_SceneData) {
-				m_SceneData->remove_texture(m_CurrentLayerIndex, world_pos);
+				m_SceneData->remove_texture(m_CurrentLayerIndex, world_pos_center);
 				emit scene_modified();
 				update();
 			}
