@@ -18,6 +18,7 @@
 #include <QTimer>
 #include <logger.h>
 #include <memory/sfmemory.h>
+#include <qnamespace.h>
 
 constexpr auto SETTINGS_MAINWINDOW_GEOMETRY = "mainWindow/geometry";
 constexpr auto SETTINGS_MAINWINDOW_STATE = "mainWindow/state";
@@ -49,7 +50,7 @@ void SQMainWindow::init_docks() {
 	m_AtlasEditor = new SQAtlasEditorDock(m_FSModel, this);
 	addDockWidget(Qt::RightDockWidgetArea, m_AtlasEditor);
 	m_SceneEditor = new SQSceneEditorDock(m_FSModel, this);
-	addDockWidget(Qt::RightDockWidgetArea, m_SceneEditor);
+	addDockWidget(Qt::AllDockWidgetAreas, m_SceneEditor);
 	m_SceneLayerEditor = new SQSceneLayerEditorDock(m_FSModel, this);
 	addDockWidget(Qt::RightDockWidgetArea, m_SceneLayerEditor);
 	m_AtlasBrushPicker = new SQAtlasBrushPickerDock(m_FSModel, this);
