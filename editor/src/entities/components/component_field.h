@@ -8,6 +8,8 @@ class SQComponentField : public QWidget {
 	Q_OBJECT
   public:
 	explicit SQComponentField(QVariant init_value, bool is_readonly = false, QWidget *parent = nullptr);
+	virtual void serialize(QDataStream &data_stream) const = 0;
+	virtual void deserialize(QDataStream &data_stream) = 0;
 	inline void set_readonly(bool is_ro) { m_IsReadonly = is_ro; }
 	inline bool is_readonly() const { return m_IsReadonly; }
 	virtual void set_value(QVariant);
@@ -15,7 +17,7 @@ class SQComponentField : public QWidget {
   signals:
 	emit void value_changed(QVariant);
 
-  private:
+  protected:
 	bool m_IsReadonly;
 	QVariant m_Data;
 };
@@ -23,8 +25,10 @@ class SQComponentField : public QWidget {
 class SQFloatField : public SQComponentField {
 	Q_OBJECT
   public:
-	explicit SQFloatField(bool is_readonly = false, double minimum = 0.f, double maximum = 100.f, double step = 0.5f, QVariant init_value = 0.f,
-						 QWidget *parent = nullptr);
+	explicit SQFloatField(bool is_readonly = false, double minimum = 0.f, double maximum = 100.f, double step = 0.5f, QVariant init_value = 0.f, QWidget *parent = nullptr);
+	void serialize(QDataStream &data_stream) const override;
+	void deserialize(QDataStream &data_stream) override;
+
   private slots:
 	void on_value_changed(double val);
 };
@@ -33,6 +37,9 @@ class SQVector2Field : public SQComponentField {
 	Q_OBJECT
   public:
 	explicit SQVector2Field(bool is_readonly = false, double step = 0.5f, QVariant init_value = QVector2D(0.5f, 0.5f));
+	void serialize(QDataStream &data_stream) const override;
+	void deserialize(QDataStream &data_stream) override;
+
   private slots:
 	void on_value_changed_x(double val);
 	void on_value_changed_y(double val);
@@ -42,6 +49,8 @@ class SQVector3Field : public SQComponentField {
 	Q_OBJECT
   public:
 	explicit SQVector3Field(bool is_readonly = false, double step = 0.5f, QVariant init_value = QVector3D(0.f, 0.f, 0.f));
+	void serialize(QDataStream &data_stream) const override;
+	void deserialize(QDataStream &data_stream) override;
 
   private slots:
 	void on_value_changed_x(double val);

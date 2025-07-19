@@ -25,6 +25,14 @@ SQFloatField::SQFloatField(bool readonly, double minimum, double maximum, double
 
 void SQFloatField::on_value_changed(double val) { set_value(val); }
 
+void SQFloatField::serialize(QDataStream &data_stream) const { data_stream << m_Data.toFloat(); }
+
+void SQFloatField::deserialize(QDataStream &data_stream) {
+	float val;
+	data_stream >> val;
+	set_value(val);
+}
+
 SQVector2Field::SQVector2Field(bool readonly, double step, QVariant init_value) : SQComponentField(init_value, readonly) {
 	QHBoxLayout *layout = new QHBoxLayout;
 	QDoubleSpinBox *spinbox_x = new QDoubleSpinBox;
@@ -38,6 +46,20 @@ SQVector2Field::SQVector2Field(bool readonly, double step, QVariant init_value) 
 	connect(spinbox_y, &QDoubleSpinBox::valueChanged, this, &SQVector2Field::on_value_changed_y);
 	layout->addWidget(spinbox_y);
 	setLayout(layout);
+}
+
+void SQVector2Field::serialize(QDataStream &data_stream) const {
+	QVector2D vec = get_value().value<QVector2D>();
+	data_stream << vec.x();
+	data_stream << vec.y();
+}
+
+void SQVector2Field::deserialize(QDataStream &data_stream) {
+	float x, y;
+	data_stream >> x;
+	data_stream >> y;
+	QVector2D vec{x, y};
+	set_value(vec);
 }
 
 void SQVector2Field::on_value_changed_x(double val) {
@@ -88,4 +110,20 @@ void SQVector3Field::on_value_changed_z(double val) {
 	QVector3D value = get_value().value<QVector3D>();
 	value.setZ(val);
 	set_value(value);
+}
+
+void SQVector3Field::serialize(QDataStream &data_stream) const {
+	QVector3D vec = get_value().value<QVector3D>();
+	data_stream << vec.x();
+	data_stream << vec.y();
+	data_stream << vec.z();
+}
+
+void SQVector3Field::deserialize(QDataStream &data_stream) {
+	float x, y, z;
+	data_stream >> x;
+	data_stream >> y;
+	data_stream >> z;
+	QVector3D vec{x, y, z};
+	set_value(vec);
 }
