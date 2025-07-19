@@ -50,7 +50,7 @@ void SQMainWindow::init_docks() {
 	m_AtlasEditor = new SQAtlasEditorDock(m_FSModel, this);
 	addDockWidget(Qt::RightDockWidgetArea, m_AtlasEditor);
 	m_SceneEditor = new SQSceneEditorDock(m_FSModel, this);
-	addDockWidget(Qt::AllDockWidgetAreas, m_SceneEditor);
+	addDockWidget(Qt::TopDockWidgetArea, m_SceneEditor);
 	m_SceneLayerEditor = new SQSceneLayerEditorDock(m_FSModel, this);
 	addDockWidget(Qt::RightDockWidgetArea, m_SceneLayerEditor);
 	m_AtlasBrushPicker = new SQAtlasBrushPickerDock(m_FSModel, this);
