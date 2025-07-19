@@ -1,6 +1,9 @@
 #pragma once
 
 #include "core.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 typedef struct SpriteInstance {
 	f32 x, y, z;
@@ -10,3 +13,6 @@ typedef struct SpriteInstance {
 	f32 r, g, b, a;
 } SpriteInstance;
 
+#ifdef __cplusplus
+}
+#endif

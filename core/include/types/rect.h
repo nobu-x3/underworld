@@ -3,6 +3,10 @@
 #include "containers/darray.h"
 #include "core.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef struct {
 	f32 x;
 	f32 y;
@@ -22,3 +26,7 @@ typedef struct {
 DARRAY_TYPE(irect);
 
 COREAPI bool intersect(rect a, rect b);
+
+#ifdef __cplusplus
+}
+#endif

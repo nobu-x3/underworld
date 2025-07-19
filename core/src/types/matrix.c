@@ -1,15 +1,15 @@
 #include "types/matrix.h"
 #include <math.h>
 
-mtx4x4 mtx4x4_create_ortho_off_center(float left, float right, float bottom, float top, float z_near, float z_far) {
+mtx4x4 mtx4x4_create_ortho_off_center(f32 left, f32 right, f32 bottom, f32 top, f32 z_near, f32 z_far) {
 	return (mtx4x4){
 		2.0f / (right - left),	   0, 0, 0, 0, 2.0f / (top - bottom), 0, 0, 0, 0, 1.0f / (z_near - z_far), 0, (left + right) / (left - right), (top + bottom) / (bottom - top),
 		z_near / (z_near - z_far), 1,
 	};
 }
 
-mtx4x4 mtx4x4_create_perspective_fov(float fov, float aspect_ratio, float near_distance, float far_distance) {
-	float num = 1.0f / ((float)tan(fov * 0.5f));
+mtx4x4 mtx4x4_create_perspective_fov(f32 fov, f32 aspect_ratio, f32 near_distance, f32 far_distance) {
+	f32 num = 1.0f / ((f32)tan(fov * 0.5f));
 	return (mtx4x4){num / aspect_ratio,
 					0,
 					0,
@@ -49,9 +49,9 @@ mtx4x4 mtx4x4_multiply(mtx4x4 matrix1, mtx4x4 matrix2) {
 	return result;
 }
 
-mtx4x4 mtx4x4_create_rotation_z(float radians) { return (mtx4x4){cosf(radians), sinf(radians), 0, 0, -sinf(radians), cosf(radians), 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}; }
+mtx4x4 mtx4x4_create_rotation_z(f32 radians) { return (mtx4x4){cosf(radians), sinf(radians), 0, 0, -sinf(radians), cosf(radians), 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}; }
 
-mtx4x4 mtx4x4_create_translation(float x, float y, float z) {
+mtx4x4 mtx4x4_create_translation(f32 x, f32 y, f32 z) {
 	return (mtx4x4){
 		1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1,
 	};
