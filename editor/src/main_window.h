@@ -1,7 +1,6 @@
 #include <QMainWindow>
 
 class QCloseEvent;
-class SQLevelDock;
 class SQAssetBrowserDock;
 class SQAtlasEditorDock;
 class SQSceneEditorDock;
@@ -26,7 +25,6 @@ class SQMainWindow : public QMainWindow {
 
   private:
 	SQFileSystemModel *m_FSModel{nullptr};
-	SQLevelDock *m_LevelDock{nullptr};
 	SQAssetBrowserDock *m_AssetBrowser{nullptr};
 	SQAtlasEditorDock *m_AtlasEditor{nullptr};
 	SQSceneEditorDock *m_SceneEditor{nullptr};

@@ -68,8 +68,10 @@ void SQSceneEditor::on_current_scene_changed(int index) {
 }
 
 void SQSceneEditor::on_scene_save_requested() {
-	if (m_CurrentScene)
+	if (m_CurrentScene) {
 		m_CurrentScene->save(m_CurrentScene->full_path());
+		emit scene_selected(m_CurrentScene->full_path());
+	}
 }
 
 void SQSceneEditor::on_brush_changed(SAtlas *atlas, int index) {

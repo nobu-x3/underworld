@@ -5,7 +5,6 @@
 #include "atlas_brush_picker_dock.h"
 #include "atlas_editor_dock.h"
 #include "editor_file_system.h"
-#include "level_dock.h"
 #include "scene/atlas_brush_picker.h"
 #include "scene/scene_editor.h"
 #include "scene/scene_editor_manager.h"
@@ -45,8 +44,6 @@ SQMainWindow::~SQMainWindow() {
 }
 
 void SQMainWindow::init_docks() {
-	m_LevelDock = new SQLevelDock(this);
-	addDockWidget(Qt::RightDockWidgetArea, m_LevelDock);
 	m_AssetBrowser = new SQAssetBrowserDock(m_FSModel, this);
 	addDockWidget(Qt::BottomDockWidgetArea, m_AssetBrowser);
 	m_AtlasEditor = new SQAtlasEditorDock(m_FSModel, this);
@@ -66,8 +63,6 @@ void SQMainWindow::init_docks() {
 }
 
 void SQMainWindow::create_menus() {
-	QAction *level_dock_action = m_LevelDock->toggleViewAction();
-	level_dock_action->setText(tr("Level View"));
 	QAction *asset_browser_action = m_AssetBrowser->toggleViewAction();
 	asset_browser_action->setText(tr("Asset Browser"));
 	QAction *atlas_dock_action = m_AtlasEditor->toggleViewAction();
@@ -85,7 +80,6 @@ void SQMainWindow::create_menus() {
 		scene_editor_action->setChecked(is_checked);
 	});
 	QMenu *view_menu = menuBar()->addMenu(tr("&View"));
-	view_menu->addAction(level_dock_action);
 	view_menu->addAction(asset_browser_action);
 	view_menu->addAction(atlas_dock_action);
 	view_menu->addAction(scene_editor_action);

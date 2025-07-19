@@ -18,8 +18,6 @@ qt_wrap_ui(UI_HEADERS
 
 qt_wrap_cpp(MOC_SOURCES
     src/main_window.h
-    src/level_view.h
-    src/level_dock.h
     src/scene_editor_dock.h
     src/scene_layer_editor_dock.h
     src/atlas_brush_picker_dock.h
@@ -45,8 +43,6 @@ qt_wrap_cpp(MOC_SOURCES
 add_executable(${EDITOR_EXECUTABLE_NAME}
     src/main.cpp
     src/main_window.cpp
-    src/level_view.cpp
-    src/level_dock.cpp
     src/scene_editor_dock.cpp
     src/scene_layer_editor_dock.cpp
     src/atlas_brush_picker_dock.cpp
@@ -73,16 +69,18 @@ add_executable(${EDITOR_EXECUTABLE_NAME}
     src/resources/qdarkstyle/dark/darkstyle.qrc
 )
 
-# target_include_directories(${EDITOR_EXECUTABLE_NAME}
-# # ${CMAKE_SOURCE_DIR}/include
-# ${UNDERWORLD_CMAKE_SOURCE_DIR}/core/include
-# ${UNDERWORLD_CMAKE_SOURCE_DIR}/renderlib/include
-# )
+target_include_directories(${EDITOR_EXECUTABLE_NAME}
+# ${CMAKE_SOURCE_DIR}/include
+PRIVATE
+${UNDERWORLD_CMAKE_SOURCE_DIR}/core/include
+${UNDERWORLD_CMAKE_SOURCE_DIR}/renderlib/include
+${UNDERWORLD_CMAKE_SOURCE_DIR}/gamelib/include
+)
 
-# target_include_directories(${EXECUTABLE} PRIVATE ${Qt6Gui_PRIVATE_INCLUDE_DIRS})
 target_link_libraries(${EDITOR_EXECUTABLE_NAME} PRIVATE
     Qt6::Widgets
     SDL3::SDL3
     sapfire_core
     renderlib
+    gamelib
 )
