@@ -5,6 +5,7 @@
 #include "atlas_brush_picker_dock.h"
 #include "atlas_editor_dock.h"
 #include "editor_file_system.h"
+#include "entities/entity_inspector_dock.h"
 #include "scene/atlas_brush_picker.h"
 #include "scene/scene_editor.h"
 #include "scene/scene_editor_manager.h"
@@ -61,6 +62,8 @@ void SQMainWindow::init_docks() {
 	connect(m_SceneLayerEditor->editor(), &SQSceneLayerEditor::layer_selection_changed, m_SceneEditor->editor(), &SQSceneEditor::on_layer_index_changed);
 	m_AtlasBrushPicker->editor()->set_atlas(nullptr);
 	m_SceneLayerEditor->editor()->set_scene_data(m_SceneEditor->editor()->current_scene_data());
+	m_EntityInspector = new SQEntityInspectorDock(this);
+	addDockWidget(Qt::LeftDockWidgetArea, m_EntityInspector);
 }
 
 void SQMainWindow::create_menus() {
