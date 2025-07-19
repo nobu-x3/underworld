@@ -7,6 +7,7 @@
 #include <renderapi.h>
 #include <resources.h>
 #include <types/matrix.h>
+#include <types/sprites.h>
 
 static bool app_lifecycle_watcher(void *userdata, SDL_Event *event) {
 	/* This callback may be on a different thread, so let's
@@ -34,14 +35,6 @@ static AppResult fail(const char *msg) {
 	SDL_LogError(SDL_LOG_CATEGORY_CUSTOM, "Error: %s: %s", msg, SDL_GetError());
 	return (AppResult)SDL_APP_FAILURE;
 }
-
-typedef struct SpriteInstance {
-	float x, y, z;
-	float rotation;
-	float w, h, padding_a, padding_b;
-	float tex_u, tex_v, tex_w, tex_h;
-	float r, g, b, a;
-} SpriteInstance;
 
 AppResult app_init(AppContext *ctx, AppInitParams params) {
 	if (!SDL_Init(SDL_INIT_VIDEO)) {
