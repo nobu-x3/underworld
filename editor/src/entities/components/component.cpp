@@ -1,8 +1,12 @@
 #include "component.h"
 #include "component_field.h"
 
+SComponent::SComponent() {
+    m_Layout = new QGridLayout();
+}
+
 void SComponent::serialize(QDataStream &stream) const {
-	QDataStream data_stream{};
+    stream << component_type();
 	for (auto &&field : m_ComponentFields) {
 		field->serialize(stream);
 	}

@@ -1,3 +1,4 @@
+#include <QGridLayout>
 #include <QVector>
 
 #include "component_field.h"
@@ -8,11 +9,15 @@ enum class EComponentType {
 
 class SComponent {
   public:
+	SComponent();
 	virtual const char *component_name() const = 0;
+    virtual EComponentType component_type() const = 0;
+	inline virtual QGridLayout *layout() { return m_Layout; }
 	virtual void serialize(QDataStream &stream) const;
 	virtual void deserialize(QDataStream &);
-	inline const QVector<std::unique_ptr<SQComponentField>> &component_fields() const { return m_ComponentFields; }
+	inline const QVector<SQComponentField *> &component_fields() const { return m_ComponentFields; }
 
   protected:
-	QVector<std::unique_ptr<SQComponentField>> m_ComponentFields;
+	QGridLayout *m_Layout;
+	QVector<SQComponentField *> m_ComponentFields;
 };
