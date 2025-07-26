@@ -8,6 +8,8 @@ mkdir bin/Debug/assets
 mkdir bin/Debug/assets/shaders
 mkdir bin/Debug/assets/shaders/SPIRV
 cp -r assets/textures bin/Debug/assets/textures
+cp -r assets/atlases bin/Debug/assets/atlases
+cp -r assets/scenes bin/Debug/assets/scenes
 
 for filename in assets/shaders/*.hlsl; do
     if [[ -f "$filename" ]]; then
