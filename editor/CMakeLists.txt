@@ -39,6 +39,7 @@ qt_wrap_cpp(MOC_SOURCES
     src/scene/scene_editor_manager.h
     src/scene/scene_layer_editor.h
     src/entities/components/component_field.h
+    src/entities/entity.h
     src/entities/entity_inspector.h
     src/entities/entity_inspector_dock.h
     src/entities/components/component.h
@@ -69,6 +70,7 @@ add_executable(${EDITOR_EXECUTABLE_NAME}
     src/scene/scene_editor_manager.cpp
     src/scene/scene_layer_editor.cpp
     src/entities/components/component_field.cpp
+    src/entities/entity.cpp
     src/entities/entity_inspector.cpp
     src/entities/entity_inspector_dock.cpp
     src/entities/components/component.cpp

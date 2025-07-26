@@ -6,7 +6,7 @@ class STransform2DComponent final : public SComponent {
   public:
 	explicit STransform2DComponent();
 	inline const char *component_name() const override { return "Transform2D"; }
-    EComponentType component_type() const override { return EComponentType::Transform; }
+	EComponentType component_type() const override { return EComponentType::Transform; }
 	QVector2D position() const;
 	QVector2D scale() const;
 	void position(QVector2D &pos);
