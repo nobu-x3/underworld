@@ -2,7 +2,6 @@
 #include "component_field.h"
 #include <QLabel>
 #include <QVector2D>
-#include <qlabel.h>
 
 STransform2DComponent::STransform2DComponent() : SComponent() {
 	QLabel *pos_lbl = new QLabel("Position");
