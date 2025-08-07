@@ -6,6 +6,8 @@
 #include <QVector>
 #include <optional>
 
+class SEntity;
+
 struct SSceneTextureReference {
 	QRectF position; // Position and size in the level
 	QString atlas_path;
@@ -31,6 +33,14 @@ struct STilemapLayer : public ILayer {
 	QVector<SSceneTextureReference> texture_references;
 };
 
+struct SLogicLayer : public ILayer {
+	void serialize(QDataStream &stream) const override;
+	void deserialize(QDataStream &stream) override;
+	inline ELayerType layer_type() const override { return ELayerType::Logic; }
+
+	std::vector<SEntity> entities;
+};
+
 struct SLayerData {
 	QString atlas_full_path;
 	bool is_logic;
@@ -49,6 +59,7 @@ class SSceneData {
 	void remove_texture(int layer_index, const QPointF &position);
 	void remove_texture(int layer_index, const SSceneTextureReference &ref);
 	void add_tilemap_layer(const QString &atlas_full_path);
+	void add_empty_logic_layer();
 	// This DOES NOT remove the dependant texture references!!!
 	void remove_tilemap_layer(const QString &atlas_full_path);
 	bool remove_layer(int layer_index);

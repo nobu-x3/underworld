@@ -43,8 +43,12 @@ void SQSceneLayerEditor::setup_ui() {
 	QAction *add_tilemap_layer_action = new QAction;
 	add_tilemap_layer_action->setText("Tilemap");
 	connect(add_tilemap_layer_action, &QAction::triggered, this, &SQSceneLayerEditor::on_add_tilemap_layer_clicked);
+	QAction *add_logic_layer_action = new QAction;
+	add_logic_layer_action->setText("Logic");
+	connect(add_logic_layer_action, &QAction::triggered, this, &SQSceneLayerEditor::on_add_logic_layer_clicked);
 	QMenu *add_ctx_menu = new QMenu;
 	add_ctx_menu->addAction(add_tilemap_layer_action);
+	add_ctx_menu->addAction(add_logic_layer_action);
 	m_AddButton = new QToolButton(this);
 	m_AddButton->setPopupMode(QToolButton::InstantPopup);
 	m_AddButton->setMenu(add_ctx_menu);
@@ -92,20 +96,24 @@ void SQSceneLayerEditor::refresh_layers() {
 	const std::vector<std::shared_ptr<ILayer>> &layers = m_SceneData->layers();
 	for (int i = 0; i < layers.size(); i++) {
 		const auto *layer = layers[i].get();
+		QStandardItem *item = new QStandardItem();
 		switch (layer->layer_type()) {
-		case ELayerType::Logic:
+		case ELayerType::Logic: {
+			const auto *logic_layer = static_cast<const SLogicLayer *>(layer);
+			item->setText(QString("Layer %1: Logic").arg(i + 1));
+			// item->setData(tilemap->atlas_full_path, Qt::UserRole);
 			break;
+		}
 		case ELayerType::Tilemap: {
 			const auto *tilemap = static_cast<const STilemapLayer *>(layer);
-			QStandardItem *item = new QStandardItem();
 			QString atlas_name = QFileInfo(tilemap->atlas_full_path).baseName();
 			item->setText(QString("Layer %1: %2").arg(i + 1).arg(atlas_name));
 			item->setData(tilemap->atlas_full_path, Qt::UserRole);
-			item->setData(i, Qt::UserRole + 1); // Store original index
-			item->setEditable(false);
-			m_LayerModel->appendRow(item);
 		} break;
 		}
+		item->setData(i, Qt::UserRole + 1); // Store original index
+		item->setEditable(false);
+		m_LayerModel->appendRow(item);
 	}
 	if (m_LayerModel->rowCount() > 0) {
 		m_LayerView->selectionModel()->select(m_LayerModel->index(0, 0), QItemSelectionModel::SelectCurrent);
@@ -124,6 +132,13 @@ void SQSceneLayerEditor::on_add_tilemap_layer_clicked() {
 		m_SceneData->add_tilemap_layer(selected_atlases[0]);
 		refresh_layers();
 	}
+}
+
+void SQSceneLayerEditor::on_add_logic_layer_clicked() {
+	if (!m_SceneData)
+		return;
+	m_SceneData->add_empty_logic_layer();
+	refresh_layers();
 }
 
 void SQSceneLayerEditor::on_remove_layer_clicked() {
@@ -167,16 +182,22 @@ void SQSceneLayerEditor::on_move_layer_down_clicked() {
 
 void SQSceneLayerEditor::on_selection_changed(const QItemSelection &selected, const QItemSelection &deselected) {
 	if (selected.indexes().isEmpty()) {
-		emit layer_selection_changed("", -1);
+		emit tilemap_layer_selection_changed("", -1);
 		return;
 	}
 	QModelIndex index = selected.indexes().first();
 	if (index.isValid()) {
 		int layer_index = m_LayerModel->itemFromIndex(index)->data(Qt::UserRole + 1).toInt();
+		emit layer_selection_about_to_change();
 		const ILayer *layer = m_SceneData->layers()[layer_index].get();
-		if (layer->layer_type() == ELayerType::Tilemap) {
+		switch (layer->layer_type()) {
+		case ELayerType::Logic: {
+			emit logic_layer_selection_changed(layer_index);
+		} break;
+		case ELayerType::Tilemap: {
 			const auto *tilemap = static_cast<const STilemapLayer *>(layer);
-			emit layer_selection_changed(tilemap->atlas_full_path, layer_index);
+			emit tilemap_layer_selection_changed(tilemap->atlas_full_path, layer_index);
+		} break;
 		}
 	}
 	update_button_states();

@@ -22,12 +22,14 @@ class SQSceneLayerEditor : public QWidget {
 	void on_new_scene_selected(QString full_path);
 
   signals:
-	void layer_selection_changed(QString atlas_full_path, int layer_index);
+	void layer_selection_about_to_change();
+	void tilemap_layer_selection_changed(QString atlas_full_path, int layer_index);
+	void logic_layer_selection_changed(int layer_index);
 	void layers_reordered();
-	void add_layer_requested();
 
   private slots:
 	void on_add_tilemap_layer_clicked();
+	void on_add_logic_layer_clicked();
 	void on_remove_layer_clicked();
 	void on_move_layer_up_clicked();
 	void on_move_layer_down_clicked();

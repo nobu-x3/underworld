@@ -1,24 +1,72 @@
 #include "entity.h"
 #include "components/transform_component.h"
 
-SEntity::SEntity(const QUuid& parent_id) : m_Guid(QUuid::createUuid()), m_ParentGuid(parent_id), m_TransformComponent() {}
+SEntity::SEntity(const QUuid &parent_id) : m_Guid(QUuid::createUuid()), m_ParentGuid(parent_id), m_TransformComponent() {}
+
+SEntity::SEntity(SEntity &&other) noexcept
+	: m_Guid(std::move(other.m_Guid)), m_ParentGuid(std::move(other.m_ParentGuid)), m_TransformComponent(std::move(other.m_TransformComponent)),
+	  m_Components(std::move(other.m_Components)), m_Children(std::move(other.m_Children)) {}
+
+SEntity &SEntity::operator=(SEntity &&other) noexcept {
+	m_Guid = std::move(other.m_Guid);
+	m_ParentGuid = std::move(other.m_ParentGuid);
+	m_TransformComponent = std::move(other.m_TransformComponent);
+	m_Components = std::move(other.m_Components);
+	m_Children = std::move(other.m_Children);
+	return *this;
+}
 
 SEntity::~SEntity() {}
 
-const SComponent *SEntity::find_component(const QUuid& id) const {
+const SComponent *SEntity::find_component(const QUuid &id) const {
 	if (m_TransformComponent.id() == id)
 		return &m_TransformComponent;
-	auto it = std::find_if(m_Components.begin(), m_Components.end(), [id](const SComponent &comp) { return comp.id() == id; });
+	auto it = std::find_if(m_Components.begin(), m_Components.end(), [id](const std::unique_ptr<SComponent> &comp) { return comp->id() == id; });
 	if (it == m_Components.end())
 		return nullptr;
-	return &(*it);
+	return (*it).get();
 }
 
 bool SEntity::has_component(EComponentType type) const {
 	if (type == EComponentType::Transform)
 		return true;
-	auto it = std::find_if(m_Components.begin(), m_Components.end(), [type](const SComponent &comp) { return comp.component_type() == type; });
+	auto it = std::find_if(m_Components.begin(), m_Components.end(), [type](const std::unique_ptr<SComponent> &comp) { return comp->component_type() == type; });
 	return it != m_Components.end();
 }
 
 void SEntity::update() {}
+
+void SEntity::serialize(QDataStream &out) const {
+	out << m_Guid;
+	m_TransformComponent.serialize(out);
+	out << static_cast<quint64>(m_Components.size());
+	for (const std::unique_ptr<SComponent> &comp : m_Components) {
+		comp->serialize(out);
+	}
+	out << static_cast<quint64>(m_Children.size());
+	for (const SEntity &child : m_Children) {
+		child.serialize(out);
+	}
+}
+
+void SEntity::deserialize(QDataStream &in) {
+	in >> m_Guid;
+	m_TransformComponent.deserialize(in);
+	quint64 comps_count;
+	in >> comps_count;
+	m_Components.reserve(comps_count);
+	for (quint64 i = 0; i < comps_count; ++i) {
+		EComponentType type;
+		in >> type;
+		std::unique_ptr<SComponent> comp = SComponent::factory(type, in);
+		m_Components.push_back(std::move(comp));
+	}
+	quint64 children_count;
+	in >> children_count;
+	m_Children.reserve(children_count);
+	for (quint64 i = 0; i < children_count; ++i) {
+		SEntity child{m_Guid};
+		child.deserialize(in);
+		m_Children.push_back(std::move(child));
+	}
+}

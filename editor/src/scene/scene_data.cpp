@@ -1,5 +1,6 @@
 #include "scene_data.h"
 #include "../editor_file_system.h"
+#include "../entities/entity.h"
 #include <QDataStream>
 #include <QDebug>
 #include <QFile>
@@ -47,6 +48,25 @@ void STilemapLayer::deserialize(QDataStream &stream) {
 		stream >> x >> y >> width >> height;
 		ref.position = {x, y, width, height};
 		texture_references.push_back(ref);
+	}
+}
+
+void SLogicLayer::serialize(QDataStream &out) const {
+	out << static_cast<quint64>(entities.size());
+	for (const SEntity &entity : entities) {
+		entity.serialize(out);
+	}
+}
+
+void SLogicLayer::deserialize(QDataStream &in) {
+	quint64 entity_count;
+	in >> entity_count;
+	entities.reserve(entity_count);
+	QUuid id{0};
+	for (quint64 i = 0; i < entity_count; ++i) {
+		SEntity entity{id};
+		entity.deserialize(in);
+		entities.push_back(std::move(entity));
 	}
 }
 
@@ -171,10 +191,13 @@ bool SSceneData::load(const QString &file_path) {
 		ELayerType layer_type;
 		in >> layer_type;
 		switch (layer_type) {
-		case ELayerType::Logic:
-			break;
+		case ELayerType::Logic: {
+			std::shared_ptr<SLogicLayer> logic = std::make_shared<SLogicLayer>();
+			logic->deserialize(in);
+			m_Layers.push_back(std::move(logic));
+		} break;
 		case ELayerType::Tilemap: {
-			std::unique_ptr<STilemapLayer> tilemap = std::make_unique<STilemapLayer>();
+			std::shared_ptr<STilemapLayer> tilemap = std::make_shared<STilemapLayer>();
 			tilemap->deserialize(in);
 			m_Layers.push_back(std::move(tilemap));
 		} break;
@@ -186,10 +209,12 @@ bool SSceneData::load(const QString &file_path) {
 }
 
 void SSceneData::add_tilemap_layer(const QString &atlas_full_path) {
-	std::unique_ptr<STilemapLayer> layer = std::make_unique<STilemapLayer>();
+	std::shared_ptr<STilemapLayer> layer = std::make_shared<STilemapLayer>();
 	layer->atlas_full_path = atlas_full_path;
 	m_Layers.push_back(std::move(layer));
 }
+
+void SSceneData::add_empty_logic_layer() { m_Layers.emplace_back(std::make_unique<SLogicLayer>()); }
 
 void SSceneData::remove_tilemap_layer(const QString &atlas_full_path) {
 	if (auto &&it = std::find_if(m_Layers.begin(), m_Layers.end(),
