@@ -40,12 +40,18 @@ void SQSceneLayerEditor::setup_ui() {
 	QHBoxLayout *button_layout = new QHBoxLayout();
 	button_layout->setContentsMargins(0, 0, 0, 0);
 	button_layout->setSpacing(2);
+	QAction *add_tilemap_layer_action = new QAction;
+	add_tilemap_layer_action->setText("Tilemap");
+	connect(add_tilemap_layer_action, &QAction::triggered, this, &SQSceneLayerEditor::on_add_tilemap_layer_clicked);
+	QMenu *add_ctx_menu = new QMenu;
+	add_ctx_menu->addAction(add_tilemap_layer_action);
 	m_AddButton = new QToolButton(this);
+	m_AddButton->setPopupMode(QToolButton::InstantPopup);
+	m_AddButton->setMenu(add_ctx_menu);
 	m_AddButton->setText("+");
 	/* m_AddButton->setIcon(QIcon(":/icons/add.png")); */
 	m_AddButton->setToolTip("Add new layer");
 	m_AddButton->setFixedSize(24, 24);
-	connect(m_AddButton, &QToolButton::clicked, this, &SQSceneLayerEditor::on_add_layer_clicked);
 	m_RemoveButton = new QToolButton(this);
 	m_RemoveButton->setText("-");
 	/* m_RemoveButton->setIcon(QIcon(":/icons/remove.png")); */
@@ -83,16 +89,23 @@ void SQSceneLayerEditor::refresh_layers() {
 	if (!m_SceneData)
 		return;
 	m_LayerModel->clear();
-	const QVector<SLayerData> &layers = m_SceneData->layers();
+	const std::vector<std::shared_ptr<ILayer>> &layers = m_SceneData->layers();
 	for (int i = 0; i < layers.size(); i++) {
-		const SLayerData &layer = layers[i];
-		QStandardItem *item = new QStandardItem();
-		QString atlas_name = QFileInfo(layer.atlas_full_path).baseName();
-		item->setText(QString("Layer %1: %2").arg(i + 1).arg(atlas_name));
-		item->setData(layer.atlas_full_path, Qt::UserRole);
-		item->setData(i, Qt::UserRole + 1); // Store original index
-		item->setEditable(false);
-		m_LayerModel->appendRow(item);
+		const auto *layer = layers[i].get();
+		switch (layer->layer_type()) {
+		case ELayerType::Logic:
+			break;
+		case ELayerType::Tilemap: {
+			const auto *tilemap = static_cast<const STilemapLayer *>(layer);
+			QStandardItem *item = new QStandardItem();
+			QString atlas_name = QFileInfo(tilemap->atlas_full_path).baseName();
+			item->setText(QString("Layer %1: %2").arg(i + 1).arg(atlas_name));
+			item->setData(tilemap->atlas_full_path, Qt::UserRole);
+			item->setData(i, Qt::UserRole + 1); // Store original index
+			item->setEditable(false);
+			m_LayerModel->appendRow(item);
+		} break;
+		}
 	}
 	if (m_LayerModel->rowCount() > 0) {
 		m_LayerView->selectionModel()->select(m_LayerModel->index(0, 0), QItemSelectionModel::SelectCurrent);
@@ -100,7 +113,7 @@ void SQSceneLayerEditor::refresh_layers() {
 	update_button_states();
 }
 
-void SQSceneLayerEditor::on_add_layer_clicked() {
+void SQSceneLayerEditor::on_add_tilemap_layer_clicked() {
 	if (!m_SceneData)
 		return;
 	int result;
@@ -108,7 +121,7 @@ void SQSceneLayerEditor::on_add_layer_clicked() {
 	model.set_asset_filter_type(EAssetFilterType::Atlas);
 	QStringList selected_atlases = SQAssetSelectDialog::show({}, &model, result, QAbstractItemView::SingleSelection);
 	if (result == SQAssetSelectDialog::Accepted && selected_atlases.size() == 1) {
-		m_SceneData->add_layer(selected_atlases[0]);
+		m_SceneData->add_tilemap_layer(selected_atlases[0]);
 		refresh_layers();
 	}
 }
@@ -160,8 +173,11 @@ void SQSceneLayerEditor::on_selection_changed(const QItemSelection &selected, co
 	QModelIndex index = selected.indexes().first();
 	if (index.isValid()) {
 		int layer_index = m_LayerModel->itemFromIndex(index)->data(Qt::UserRole + 1).toInt();
-		const SLayerData &layer = m_SceneData->layers()[layer_index];
-		emit layer_selection_changed(layer.atlas_full_path, layer_index);
+		const ILayer *layer = m_SceneData->layers()[layer_index].get();
+		if (layer->layer_type() == ELayerType::Tilemap) {
+			const auto *tilemap = static_cast<const STilemapLayer *>(layer);
+			emit layer_selection_changed(tilemap->atlas_full_path, layer_index);
+		}
 	}
 	update_button_states();
 }

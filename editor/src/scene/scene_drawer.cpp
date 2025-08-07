@@ -190,14 +190,22 @@ void SQSceneDrawer::draw_textures(QPainter &painter) {
 	auto &&layers = m_SceneData->layers();
 	if (!layers.size())
 		return;
-	for (int i = 0; i < layers.size(); ++i) {
-		for (const SSceneTextureReference &ref : m_SceneData->textures(i)) {
-			SAtlas *atlas = SEditorAtlasManager::instance().get_atlas(ref.atlas_path);
-			if (!atlas || ref.texture_index < 0 || ref.texture_index >= atlas->images.size()) {
-				continue;
+	for (const auto &layer : layers) {
+		switch (layer->layer_type()) {
+		case ELayerType::Logic:
+			break;
+		case ELayerType::Tilemap: {
+			auto *tilemap = static_cast<STilemapLayer *>(layer.get());
+			for (const SSceneTextureReference &ref : tilemap->texture_references) {
+				SAtlas *atlas = SEditorAtlasManager::instance().get_atlas(ref.atlas_path);
+				if (!atlas || ref.texture_index < 0 || ref.texture_index >= atlas->images.size()) {
+					continue;
+				}
+				const QImage &texture = atlas->images[ref.texture_index];
+				painter.drawImage(ref.position, texture);
 			}
-			const QImage &texture = atlas->images[ref.texture_index];
-			painter.drawImage(ref.position, texture);
+
+		} break;
 		}
 	}
 }

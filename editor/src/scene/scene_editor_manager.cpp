@@ -108,7 +108,7 @@ int SEditorSceneManager::add_layer(const QString &scene_full_path, const QString
 	if (!m_SceneCache.contains(scene_full_path))
 		return -1;
 	auto &&scene = m_SceneCache[scene_full_path];
-	scene.add_layer(atlas_full_path);
+	scene.add_tilemap_layer(atlas_full_path);
 	return scene.layers().size() - 1;
 }
 

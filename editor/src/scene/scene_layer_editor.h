@@ -27,7 +27,7 @@ class SQSceneLayerEditor : public QWidget {
 	void add_layer_requested();
 
   private slots:
-	void on_add_layer_clicked();
+	void on_add_tilemap_layer_clicked();
 	void on_remove_layer_clicked();
 	void on_move_layer_up_clicked();
 	void on_move_layer_down_clicked();
