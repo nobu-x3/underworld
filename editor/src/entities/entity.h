@@ -14,7 +14,8 @@ class SEntity final {
 	~SEntity();
 	inline const QUuid &id() const { return m_Guid; }
 	inline const QUuid &parent() const { return m_ParentGuid; }
-	inline const STransform2DComponent &transform() const { return m_TransformComponent; }
+	inline STransform2DComponent &transform() { return m_TransformComponent; }
+	inline const std::vector<SEntity> &children() const { return m_Children; }
 	const SComponent *find_component(const QUuid &id) const;
 	bool has_component(EComponentType type) const;
 	void update();

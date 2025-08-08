@@ -18,6 +18,7 @@ qt_wrap_ui(UI_HEADERS
 
 qt_wrap_cpp(MOC_SOURCES
     src/main_window.h
+    src/editor_core.h
     src/scene_editor_dock.h
     src/scene_layer_editor_dock.h
     src/atlas_brush_picker_dock.h
@@ -38,6 +39,8 @@ qt_wrap_cpp(MOC_SOURCES
     src/scene/scene_data.h
     src/scene/scene_editor_manager.h
     src/scene/scene_layer_editor.h
+    src/scene/logic_layer_model.h
+    src/scene/logic_layer_hierarchy.h
     src/entities/components/component_field.h
     src/entities/entity.h
     src/entities/entity_inspector.h
@@ -69,6 +72,8 @@ add_executable(${EDITOR_EXECUTABLE_NAME}
     src/scene/scene_data.cpp
     src/scene/scene_editor_manager.cpp
     src/scene/scene_layer_editor.cpp
+    src/scene/logic_layer_model.cpp
+    src/scene/logic_layer_hierarchy.cpp
     src/entities/components/component_field.cpp
     src/entities/entity.cpp
     src/entities/entity_inspector.cpp

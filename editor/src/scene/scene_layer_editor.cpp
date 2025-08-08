@@ -189,13 +189,14 @@ void SQSceneLayerEditor::on_selection_changed(const QItemSelection &selected, co
 	if (index.isValid()) {
 		int layer_index = m_LayerModel->itemFromIndex(index)->data(Qt::UserRole + 1).toInt();
 		emit layer_selection_about_to_change();
-		const ILayer *layer = m_SceneData->layers()[layer_index].get();
+		ILayer *layer = m_SceneData->layers()[layer_index].get();
 		switch (layer->layer_type()) {
 		case ELayerType::Logic: {
-			emit logic_layer_selection_changed(layer_index);
+			auto *logic_layer = static_cast<SLogicLayer *>(layer);
+			emit logic_layer_selection_changed(logic_layer);
 		} break;
 		case ELayerType::Tilemap: {
-			const auto *tilemap = static_cast<const STilemapLayer *>(layer);
+			auto *tilemap = static_cast<STilemapLayer *>(layer);
 			emit tilemap_layer_selection_changed(tilemap->atlas_full_path, layer_index);
 		} break;
 		}

@@ -62,8 +62,9 @@ void SQMainWindow::init_docks() {
 	connect(m_SceneLayerEditor->editor(), &SQSceneLayerEditor::tilemap_layer_selection_changed, m_SceneEditor->editor(), &SQSceneEditor::on_layer_index_changed);
 	m_AtlasBrushPicker->editor()->set_atlas(nullptr);
 	m_SceneLayerEditor->editor()->set_scene_data(m_SceneEditor->editor()->current_scene_data());
-	m_EntityInspector = new SQEntityInspectorDock(this);
-	addDockWidget(Qt::LeftDockWidgetArea, m_EntityInspector);
+	m_LogicLayerEditorDock = new SQLogicLayerEditorDock(this);
+	connect(m_SceneLayerEditor->editor(), &SQSceneLayerEditor::logic_layer_selection_changed, m_LogicLayerEditorDock, &SQLogicLayerEditorDock::on_logic_layer_changed);
+	addDockWidget(Qt::LeftDockWidgetArea, m_LogicLayerEditorDock);
 }
 
 void SQMainWindow::create_menus() {
@@ -83,10 +84,13 @@ void SQMainWindow::create_menus() {
 			m_AtlasBrushPicker->toggleViewAction()->trigger();
 		scene_editor_action->setChecked(is_checked);
 	});
+	QAction *logic_layer_action = m_LogicLayerEditorDock->toggleViewAction();
+	logic_layer_action->setText(tr("Logic Layer Editor"));
 	QMenu *view_menu = menuBar()->addMenu(tr("&View"));
 	view_menu->addAction(asset_browser_action);
 	view_menu->addAction(atlas_dock_action);
 	view_menu->addAction(scene_editor_action);
+	view_menu->addAction(logic_layer_action);
 }
 
 void SQMainWindow::write_settings() {

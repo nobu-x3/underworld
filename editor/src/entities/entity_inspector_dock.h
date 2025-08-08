@@ -3,14 +3,21 @@
 #include <QDockWidget>
 
 class SQEntityInspector;
+class SQLogicLayerSceneHierarchy;
+class SLogicLayer;
 
-class SQEntityInspectorDock : public QDockWidget {
+class SQLogicLayerEditorDock : public QDockWidget {
 	Q_OBJECT
   public:
-	explicit SQEntityInspectorDock(QWidget *parent = nullptr);
-	~SQEntityInspectorDock();
-	inline SQEntityInspector *inspector() { return m_Editor; }
+	explicit SQLogicLayerEditorDock(QWidget *parent = nullptr);
+	~SQLogicLayerEditorDock();
+	inline SQEntityInspector *inspector() { return m_Inspector; }
+	inline SQLogicLayerSceneHierarchy *hierachy() { return m_Hierarchy; }
+
+  public slots:
+	void on_logic_layer_changed(SLogicLayer *layer);
 
   private:
-	SQEntityInspector *m_Editor;
+	SQEntityInspector *m_Inspector;
+	SQLogicLayerSceneHierarchy *m_Hierarchy;
 };

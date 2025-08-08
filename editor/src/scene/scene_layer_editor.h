@@ -8,6 +8,7 @@ class QListView;
 class QToolButton;
 class QItemSelection;
 class SQFileSystemModel;
+class SLogicLayer;
 
 class SQSceneLayerEditor : public QWidget {
 	Q_OBJECT
@@ -24,7 +25,7 @@ class SQSceneLayerEditor : public QWidget {
   signals:
 	void layer_selection_about_to_change();
 	void tilemap_layer_selection_changed(QString atlas_full_path, int layer_index);
-	void logic_layer_selection_changed(int layer_index);
+	void logic_layer_selection_changed(SLogicLayer *logic_layer);
 	void layers_reordered();
 
   private slots:
