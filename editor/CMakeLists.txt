@@ -47,6 +47,7 @@ qt_wrap_cpp(MOC_SOURCES
     src/entities/entity_inspector_dock.h
     src/entities/components/component.h
     src/entities/components/transform_component.h
+    src/entities/components/name_component.h
 )
 
 add_executable(${EDITOR_EXECUTABLE_NAME}
@@ -80,6 +81,7 @@ add_executable(${EDITOR_EXECUTABLE_NAME}
     src/entities/entity_inspector_dock.cpp
     src/entities/components/component.cpp
     src/entities/components/transform_component.cpp
+    src/entities/components/name_component.cpp
 
     ${MOC_SOURCES}
     ${UI_HEADERS}

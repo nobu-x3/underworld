@@ -1,6 +1,8 @@
 #include "component_field.h"
 #include <QDoubleSpinBox>
 #include <QHBoxLayout>
+#include <QLineEdit>
+#include <qtypes.h>
 
 SQComponentField::SQComponentField(QVariant init_value, bool is_readonly, QWidget *parent) : QWidget(parent), m_Data(init_value), m_IsReadonly(is_readonly) {}
 
@@ -127,3 +129,27 @@ void SQVector3Field::deserialize(QDataStream &data_stream) {
 	QVector3D vec{x, y, z};
 	set_value(vec);
 }
+
+SQStringEdit::SQStringEdit(bool is_readonly, QVariant init_value, QWidget *parent) : SQComponentField(init_value, is_readonly, parent) {
+	QLineEdit *line_edit = new QLineEdit(this);
+	line_edit->setReadOnly(is_readonly);
+	connect(line_edit, &QLineEdit::textChanged, this, &SQStringEdit::on_value_changed);
+}
+
+void SQStringEdit::serialize(QDataStream &data_stream) const {
+	QString val = get_value().toString();
+	data_stream << static_cast<quint64>(val.size());
+	data_stream.writeRawData(val.toUtf8().data(), val.size());
+}
+
+void SQStringEdit::deserialize(QDataStream &data_stream) {
+	quint64 size;
+	data_stream >> size;
+	QVector<char> buf;
+	buf.resize(size);
+	data_stream.readRawData(buf.data(), size);
+	QString value{buf.data()};
+	set_value(value);
+}
+
+void SQStringEdit::on_value_changed(const QString &val) { set_value(val); }

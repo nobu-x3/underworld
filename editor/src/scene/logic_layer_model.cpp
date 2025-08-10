@@ -7,7 +7,7 @@ SQEntitySelectionModel::SQEntitySelectionModel(SQEntityTreeModel *model, QObject
 }
 
 void SQEntitySelectionModel::on_selection_changed(const QItemSelection &selected, const QItemSelection &) {
-	QVector<const SEntity *> entities;
+	QVector<SEntity *> entities;
 	for (const QModelIndex &index : selected.indexes()) {
 		if (auto entity = m_Model->entity(index)) {
 			entities.append(entity);
@@ -19,7 +19,7 @@ void SQEntitySelectionModel::on_selection_changed(const QItemSelection &selected
 // Private helper class for tree structure
 class TreeItem {
   public:
-	explicit TreeItem(const SEntity *entity = nullptr, TreeItem *parent = nullptr) : m_Entity(entity), m_Parent(parent) {}
+	explicit TreeItem(SEntity *entity = nullptr, TreeItem *parent = nullptr) : m_Entity(entity), m_Parent(parent), m_Children{} {}
 
 	~TreeItem() { qDeleteAll(m_Children); }
 
@@ -41,12 +41,12 @@ class TreeItem {
 
 	TreeItem *parent_item() { return m_Parent; }
 
-	const SEntity *entity() { return m_Entity; }
+	SEntity *entity() { return m_Entity; }
 
   private:
-	const SEntity *m_Entity;	  // Pointer to entity data (not owned)
-	TreeItem *m_Parent;			  // Parent item (not owned)
-	QList<TreeItem *> m_Children; // Child items (owned)
+	SEntity *m_Entity = nullptr;	// Pointer to entity data (not owned)
+	TreeItem *m_Parent = nullptr;	// Parent item (not owned)
+	QList<TreeItem *> m_Children{}; // Child items (owned)
 };
 
 // Model implementation
@@ -65,8 +65,8 @@ void SQEntityTreeModel::build_model() {
 	}
 }
 
-void SQEntityTreeModel::build_tree(TreeItem *parent_item, const SEntity *parent_entity) {
-	for (const SEntity &child : parent_entity->children()) {
+void SQEntityTreeModel::build_tree(TreeItem *parent_item, SEntity *parent_entity) {
+	for (SEntity &child : parent_entity->children()) {
 		TreeItem *child_item = new TreeItem(&child, parent_item);
 		parent_item->append_child(child_item);
 		build_tree(child_item, &child);
@@ -108,10 +108,12 @@ QVariant SQEntityTreeModel::data(const QModelIndex &index, int role) const {
 	if (!index.isValid() || role != Qt::DisplayRole)
 		return QVariant();
 	TreeItem *item = static_cast<TreeItem *>(index.internalPointer());
-	return item->entity()->id().toString(); // Display entity UUID
+	QString name = item->entity()->name();
+	// Display entity UUID if name is empty
+	return name.size() == 0 ? item->entity()->id().toString() : name;
 }
 
-const SEntity *SQEntityTreeModel::entity(const QModelIndex &index) const {
+SEntity *SQEntityTreeModel::entity(const QModelIndex &index) const {
 	if (!index.isValid())
 		return nullptr;
 	TreeItem *item = static_cast<TreeItem *>(index.internalPointer());

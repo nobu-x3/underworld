@@ -6,16 +6,22 @@
 
 #include "component_field.h"
 
+class QTreeWidgetItem;
+class QTreeWidget;
+
 enum class EComponentType {
+	Name,
 	Transform,
 };
 
 class SComponent {
   public:
 	SComponent();
-	inline const QUuid &id() const { return m_Guid; }
+	virtual const QUuid &uuid() const = 0;
 	virtual const char *component_name() const = 0;
 	virtual EComponentType component_type() const = 0;
+	virtual QTreeWidgetItem *create_tree_widget_item() = 0;
+    virtual void populate_tree_widget(QTreeWidget *tree, QTreeWidgetItem *item) = 0;
 	inline virtual QGridLayout *layout() { return m_Layout; }
 	virtual void serialize(QDataStream &stream) const;
 	virtual void deserialize(QDataStream &);
@@ -25,5 +31,4 @@ class SComponent {
   protected:
 	QGridLayout *m_Layout;
 	QVector<SQComponentField *> m_ComponentFields;
-	QUuid m_Guid;
 };

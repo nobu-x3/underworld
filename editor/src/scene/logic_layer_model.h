@@ -21,14 +21,14 @@ class SQEntityTreeModel : public QAbstractItemModel {
 	QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override;
 
 	// Returns pointer to SEntity at given index
-	const SEntity *entity(const QModelIndex &index) const;
+	SEntity *entity(const QModelIndex &index) const;
 
 	// Refresh model when underlying data changes
 	void reload();
 
   private:
 	void build_model();
-	void build_tree(TreeItem *parentItem, const SEntity *parentEntity);
+	void build_tree(TreeItem *parentItem, SEntity *parentEntity);
 
 	TreeItem *m_RootItem;					  // Invisible root item
 	std::vector<SEntity> *m_TopLevelEntities; // Pointer to top-level entities
@@ -40,7 +40,7 @@ class SQEntitySelectionModel : public QItemSelectionModel {
 	explicit SQEntitySelectionModel(SQEntityTreeModel *model, QObject *parent = nullptr);
 
   signals:
-	void entities_selected(const QVector<const SEntity *> &entities);
+	void entities_selected(const QVector<SEntity *> &entities);
 
   private slots:
 	void on_selection_changed(const QItemSelection &selection, const QItemSelection &deselected);

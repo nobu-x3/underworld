@@ -1,6 +1,8 @@
 #include "entity_inspector.h"
 #include "components/transform_component.h"
 #include <QLabel>
+#include <QTreeWidget>
+#include <QTreeWidgetItem>
 #include <QVBoxLayout>
 
 SQEntityInspector::SQEntityInspector(QWidget *parent) : QWidget(parent) { setLayout(new QVBoxLayout); }
@@ -12,9 +14,26 @@ result<> SQEntityInspector::set_entity(SEntity *entity) {
 	if (!entity) {
 		return make_error("Entity given is null.");
 	}
-	QVBoxLayout *inspector_layout = static_cast<QVBoxLayout *>(layout());
-	inspector_layout->addLayout(entity->transform().layout());
+	QTreeWidget *component_tree = new QTreeWidget();
+	component_tree->setColumnCount(2);
+	QTreeWidgetItem *name_tree = entity->name_component().create_tree_widget_item();
+	component_tree->addTopLevelItem(name_tree);
+	entity->name_component().populate_tree_widget(component_tree, name_tree);
+	QTreeWidgetItem *transform_tree = entity->transform().create_tree_widget_item();
+	component_tree->addTopLevelItem(transform_tree);
+	entity->transform().populate_tree_widget(component_tree, transform_tree);
+	for (auto &&comp : entity->components()) {
+		QTreeWidgetItem *component_item = comp->create_tree_widget_item();
+		component_tree->addTopLevelItem(component_item);
+		comp->populate_tree_widget(component_tree, component_item);
+	}
+	layout()->addWidget(component_tree);
 	return result<>::success;
+}
+
+void SQEntityInspector::set_entities(const QVector<SEntity *> &entities) {
+	SEntity *entity = entities.first();
+	set_entity(entity);
 }
 
 void SQEntityInspector::clear_layout() {

@@ -13,6 +13,7 @@ SQLogicLayerEditorDock::SQLogicLayerEditorDock(QWidget *parent)
 	wrapper_widget->setLayout(layout);
 	setWidget(wrapper_widget);
 	setContentsMargins(0, 0, 0, 0);
+    connect(m_Hierarchy, &SQLogicLayerSceneHierarchy::entity_selection_changed, m_Inspector, &SQEntityInspector::set_entities);
 }
 
 SQLogicLayerEditorDock::~SQLogicLayerEditorDock() {}

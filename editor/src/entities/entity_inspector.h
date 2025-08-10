@@ -13,6 +13,9 @@ class SQEntityInspector : public QWidget {
 	~SQEntityInspector();
 	result<> set_entity(SEntity *entity);
 
+  public slots:
+	void set_entities(const QVector<SEntity *> &entities);
+
   private:
 	void clear_layout();
 

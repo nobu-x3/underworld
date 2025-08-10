@@ -19,41 +19,41 @@ void SEditorSceneManager::init(SQFileSystemModel *model) {
 }
 
 void SEditorSceneManager::change_atlases(const QString &scene_full_path, const QStringList &atlas_full_paths) {
-	/* if (!m_SceneCache.contains(scene_full_path)) { */
-	/* 	SFERROR("Trying to change atlases in scene that is not in cache, path: %s", scene_full_path.toLocal8Bit().data()); */
-	/* 	return; */
-	/* } */
-	/* SSceneData &scene_data = m_SceneCache[scene_full_path]; */
-	/* if (atlas_full_paths.size() == 0) { */
-	/* 	scene_data.clear(); */
-	/* 	return; */
-	/* } */
-	/* QSet<QString> current_atlas_metas{}; */
-	/* for (auto &&ref : scene_data.textures()) { */
-	/* 	current_atlas_metas.insert(ref.atlas_meta_path); */
-	/* } */
-	/* QStringList atlas_meta_full_paths{}; */
-	/* atlas_meta_full_paths.reserve(atlas_full_paths.size()); */
-	/* QVector<SSceneTextureReference> textures_to_remove{}; */
-	/* for (auto &&atlas_path : atlas_full_paths) { */
-	/* 	QString atlas_meta_full_path = QString("%1.meta").arg(atlas_path); */
-	/* 	QString atlas_meta_base_path = get_base_path_from_abs(atlas_meta_full_path); */
-	/* 	atlas_meta_full_paths.push_back(atlas_meta_full_path); */
-	/* 	if (!current_atlas_metas.contains(atlas_meta_base_path)) { */
-	/* 		for (auto &&texture_ref : scene_data.textures()) { */
-	/* 			if (texture_ref.atlas_meta_path == atlas_meta_full_path) { */
-	/* 				textures_to_remove.push_back(texture_ref); */
-	/* 			} */
-	/* 		} */
-	/* 	} */
-	/* } */
-	/* for (auto &&text_ref : textures_to_remove) { */
-	/* 	scene_data.remove_texture(text_ref); */
-	/* } */
-	/* scene_data.clear_atlases(); */
-	/* for (auto &&fp : atlas_meta_full_paths) { */
-	/* 	scene_data.add_atlas(fp); */
-	/* } */
+	// if (!m_SceneCache.contains(scene_full_path)) {
+	// 	SFERROR("Trying to change atlases in scene that is not in cache, path: %s", scene_full_path.toLocal8Bit().data());
+	// 	return;
+	// }
+	// SSceneData &scene_data = m_SceneCache[scene_full_path];
+	// if (atlas_full_paths.size() == 0) {
+	// 	scene_data.clear();
+	// 	return;
+	// }
+	// QSet<QString> current_atlas_metas{};
+	// for (auto &&ref : scene_data.textures()) {
+	// 	current_atlas_metas.insert(ref.atlas_meta_path);
+	// }
+	// QStringList atlas_meta_full_paths{};
+	// atlas_meta_full_paths.reserve(atlas_full_paths.size());
+	// QVector<SSceneTextureReference> textures_to_remove{};
+	// for (auto &&atlas_path : atlas_full_paths) {
+	// 	QString atlas_meta_full_path = QString("%1.meta").arg(atlas_path);
+	// 	QString atlas_meta_base_path = get_base_path_from_abs(atlas_meta_full_path);
+	// 	atlas_meta_full_paths.push_back(atlas_meta_full_path);
+	// 	if (!current_atlas_metas.contains(atlas_meta_base_path)) {
+	// 		for (auto &&texture_ref : scene_data.textures()) {
+	// 			if (texture_ref.atlas_meta_path == atlas_meta_full_path) {
+	// 				textures_to_remove.push_back(texture_ref);
+	// 			}
+	// 		}
+	// 	}
+	// }
+	// for (auto &&text_ref : textures_to_remove) {
+	// 	scene_data.remove_texture(text_ref);
+	// }
+	// scene_data.clear_atlases();
+	// for (auto &&fp : atlas_meta_full_paths) {
+	// 	scene_data.add_atlas(fp);
+	// }
 }
 
 SSceneData *SEditorSceneManager::create_new_empty_scene(const QString &scene_full_path) {

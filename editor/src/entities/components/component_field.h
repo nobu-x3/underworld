@@ -57,3 +57,14 @@ class SQVector3Field : public SQComponentField {
 	void on_value_changed_y(double val);
 	void on_value_changed_z(double val);
 };
+
+class SQStringEdit : public SQComponentField {
+	Q_OBJECT
+  public:
+	explicit SQStringEdit(bool is_readonly = false, QVariant init_value = QString(""), QWidget *parent = nullptr);
+	void serialize(QDataStream &data_stream) const override;
+	void deserialize(QDataStream &data_stream) override;
+
+  private slots:
+	void on_value_changed(const QString &val);
+};
