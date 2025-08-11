@@ -17,7 +17,7 @@ void SQComponentField::set_value(QVariant data) {
 }
 
 SQFloatField::SQFloatField(bool readonly, double minimum, double maximum, double step, QVariant init_value, QWidget *parent)
-	: SQComponentField(init_value, readonly, parent), m_Spin(new QDoubleSpinBox(this)) {
+	: SQComponentField(init_value, readonly, parent), m_Spin(new QDoubleSpinBox) {
 	QHBoxLayout *layout = new QHBoxLayout;
 	m_Spin->setDisabled(is_readonly());
 	m_Spin->setMinimum(minimum);
@@ -42,8 +42,7 @@ void SQFloatField::deserialize(QDataStream &data_stream) {
 	m_Spin->setValue(val);
 }
 
-SQVector2Field::SQVector2Field(bool readonly, double step, QVariant init_value)
-	: SQComponentField(init_value, readonly), m_XSpin(new QDoubleSpinBox(this)), m_YSpin(new QDoubleSpinBox(this)) {
+SQVector2Field::SQVector2Field(bool readonly, double step, QVariant init_value) : SQComponentField(init_value, readonly), m_XSpin(new QDoubleSpinBox), m_YSpin(new QDoubleSpinBox) {
 	QHBoxLayout *layout = new QHBoxLayout;
 	m_XSpin->setDisabled(is_readonly());
 	m_XSpin->setSingleStep(step);
@@ -91,7 +90,7 @@ void SQVector2Field::on_value_changed_y(double val) {
 }
 
 SQVector3Field::SQVector3Field(bool readonly, double step, QVariant init_value)
-	: SQComponentField(init_value, readonly), m_XSpin(new QDoubleSpinBox(this)), m_YSpin(new QDoubleSpinBox(this)), m_ZSpin(new QDoubleSpinBox(this)) {
+	: SQComponentField(init_value, readonly), m_XSpin(new QDoubleSpinBox), m_YSpin(new QDoubleSpinBox), m_ZSpin(new QDoubleSpinBox(this)) {
 	QHBoxLayout *layout = new QHBoxLayout;
 	QDoubleSpinBox *m_XSpin = new QDoubleSpinBox;
 	m_XSpin->setDisabled(is_readonly());
@@ -154,7 +153,7 @@ void SQVector3Field::deserialize(QDataStream &data_stream) {
 	m_ZSpin->setValue(z);
 }
 
-SQStringEdit::SQStringEdit(bool is_readonly, QVariant init_value, QWidget *parent) : SQComponentField(init_value, is_readonly, parent), m_LineEdit(new QLineEdit(this)) {
+SQStringEdit::SQStringEdit(bool is_readonly, QVariant init_value, QWidget *parent) : SQComponentField(init_value, is_readonly, parent), m_LineEdit(new QLineEdit) {
 	m_LineEdit->setReadOnly(is_readonly);
 	auto layout = new QHBoxLayout(this);
 	layout->setContentsMargins(0, 0, 0, 0);
