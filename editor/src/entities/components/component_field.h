@@ -4,6 +4,9 @@
 #include <QVector3D>
 #include <QWidget>
 
+class QLineEdit;
+class QDoubleSpinBox;
+
 class SQComponentField : public QWidget {
 	Q_OBJECT
   public:
@@ -31,6 +34,9 @@ class SQFloatField : public SQComponentField {
 
   private slots:
 	void on_value_changed(double val);
+
+  private:
+    QDoubleSpinBox* m_Spin;
 };
 
 class SQVector2Field : public SQComponentField {
@@ -43,6 +49,10 @@ class SQVector2Field : public SQComponentField {
   private slots:
 	void on_value_changed_x(double val);
 	void on_value_changed_y(double val);
+
+  private:
+    QDoubleSpinBox* m_XSpin;
+    QDoubleSpinBox* m_YSpin;
 };
 
 class SQVector3Field : public SQComponentField {
@@ -56,6 +66,11 @@ class SQVector3Field : public SQComponentField {
 	void on_value_changed_x(double val);
 	void on_value_changed_y(double val);
 	void on_value_changed_z(double val);
+
+  private:
+    QDoubleSpinBox* m_XSpin;
+    QDoubleSpinBox* m_YSpin;
+    QDoubleSpinBox* m_ZSpin;
 };
 
 class SQStringEdit : public SQComponentField {
@@ -67,4 +82,7 @@ class SQStringEdit : public SQComponentField {
 
   private slots:
 	void on_value_changed(const QString &val);
+
+  private:
+	QLineEdit *m_LineEdit;
 };

@@ -21,7 +21,7 @@ class SComponent {
 	virtual const char *component_name() const = 0;
 	virtual EComponentType component_type() const = 0;
 	virtual QTreeWidgetItem *create_tree_widget_item() = 0;
-    virtual void populate_tree_widget(QTreeWidget *tree, QTreeWidgetItem *item) = 0;
+    virtual void populate_tree_widget(QTreeWidget *tree, QTreeWidgetItem *item);
 	inline virtual QGridLayout *layout() { return m_Layout; }
 	virtual void serialize(QDataStream &stream) const;
 	virtual void deserialize(QDataStream &);

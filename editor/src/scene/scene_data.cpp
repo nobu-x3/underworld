@@ -52,6 +52,7 @@ void STilemapLayer::deserialize(QDataStream &stream) {
 }
 
 void SLogicLayer::serialize(QDataStream &out) const {
+	out << layer_type();
 	out << static_cast<quint64>(entities.size());
 	for (const SEntity &entity : entities) {
 		entity.serialize(out);

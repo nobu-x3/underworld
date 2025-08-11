@@ -2,9 +2,12 @@
 #include <QDoubleSpinBox>
 #include <QHBoxLayout>
 #include <QLineEdit>
+#include <qspinbox.h>
 #include <qtypes.h>
 
-SQComponentField::SQComponentField(QVariant init_value, bool is_readonly, QWidget *parent) : QWidget(parent), m_Data(init_value), m_IsReadonly(is_readonly) {}
+SQComponentField::SQComponentField(QVariant init_value, bool is_readonly, QWidget *parent) : QWidget(parent), m_Data(init_value), m_IsReadonly(is_readonly) {
+	setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+}
 
 void SQComponentField::set_value(QVariant data) {
 	if (!m_IsReadonly) {
@@ -13,16 +16,19 @@ void SQComponentField::set_value(QVariant data) {
 	}
 }
 
-SQFloatField::SQFloatField(bool readonly, double minimum, double maximum, double step, QVariant init_value, QWidget *parent) : SQComponentField(init_value, readonly, parent) {
+SQFloatField::SQFloatField(bool readonly, double minimum, double maximum, double step, QVariant init_value, QWidget *parent)
+	: SQComponentField(init_value, readonly, parent), m_Spin(new QDoubleSpinBox(this)) {
 	QHBoxLayout *layout = new QHBoxLayout;
-	QDoubleSpinBox *spinbox = new QDoubleSpinBox;
-	spinbox->setDisabled(is_readonly());
-	spinbox->setMinimum(minimum);
-	spinbox->setMaximum(maximum);
-	spinbox->setSingleStep(step);
-	connect(spinbox, &QDoubleSpinBox::valueChanged, this, &SQFloatField::on_value_changed);
-	layout->addWidget(spinbox);
+	m_Spin->setDisabled(is_readonly());
+	m_Spin->setMinimum(minimum);
+	m_Spin->setMaximum(maximum);
+	m_Spin->setSingleStep(step);
+	connect(m_Spin, &QDoubleSpinBox::valueChanged, this, &SQFloatField::on_value_changed);
+	layout->addWidget(m_Spin);
 	setLayout(layout);
+	setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	layout->setContentsMargins(0, 0, 0, 0);
+	layout->setSpacing(6);
 }
 
 void SQFloatField::on_value_changed(double val) { set_value(val); }
@@ -33,21 +39,27 @@ void SQFloatField::deserialize(QDataStream &data_stream) {
 	float val;
 	data_stream >> val;
 	set_value(val);
+	m_Spin->setValue(val);
 }
 
-SQVector2Field::SQVector2Field(bool readonly, double step, QVariant init_value) : SQComponentField(init_value, readonly) {
+SQVector2Field::SQVector2Field(bool readonly, double step, QVariant init_value)
+	: SQComponentField(init_value, readonly), m_XSpin(new QDoubleSpinBox(this)), m_YSpin(new QDoubleSpinBox(this)) {
 	QHBoxLayout *layout = new QHBoxLayout;
-	QDoubleSpinBox *spinbox_x = new QDoubleSpinBox;
-	spinbox_x->setDisabled(is_readonly());
-	spinbox_x->setSingleStep(step);
-	connect(spinbox_x, &QDoubleSpinBox::valueChanged, this, &SQVector2Field::on_value_changed_x);
-	layout->addWidget(spinbox_x);
-	QDoubleSpinBox *spinbox_y = new QDoubleSpinBox;
-	spinbox_y->setDisabled(is_readonly());
-	spinbox_y->setSingleStep(step);
-	connect(spinbox_y, &QDoubleSpinBox::valueChanged, this, &SQVector2Field::on_value_changed_y);
-	layout->addWidget(spinbox_y);
+	m_XSpin->setDisabled(is_readonly());
+	m_XSpin->setSingleStep(step);
+	connect(m_XSpin, &QDoubleSpinBox::valueChanged, this, &SQVector2Field::on_value_changed_x);
+	layout->addWidget(m_XSpin);
+	QDoubleSpinBox *m_YSpin = new QDoubleSpinBox;
+	m_YSpin->setDisabled(is_readonly());
+	m_YSpin->setSingleStep(step);
+	connect(m_YSpin, &QDoubleSpinBox::valueChanged, this, &SQVector2Field::on_value_changed_y);
+	layout->addWidget(m_YSpin);
 	setLayout(layout);
+	setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	layout->setContentsMargins(0, 0, 0, 0);
+	layout->setSpacing(6);
+	m_XSpin->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+	m_YSpin->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 }
 
 void SQVector2Field::serialize(QDataStream &data_stream) const {
@@ -62,6 +74,8 @@ void SQVector2Field::deserialize(QDataStream &data_stream) {
 	data_stream >> y;
 	QVector2D vec{x, y};
 	set_value(vec);
+	m_XSpin->setValue(x);
+	m_YSpin->setValue(y);
 }
 
 void SQVector2Field::on_value_changed_x(double val) {
@@ -76,24 +90,31 @@ void SQVector2Field::on_value_changed_y(double val) {
 	set_value(value);
 }
 
-SQVector3Field::SQVector3Field(bool readonly, double step, QVariant init_value) : SQComponentField(init_value, readonly) {
+SQVector3Field::SQVector3Field(bool readonly, double step, QVariant init_value)
+	: SQComponentField(init_value, readonly), m_XSpin(new QDoubleSpinBox(this)), m_YSpin(new QDoubleSpinBox(this)), m_ZSpin(new QDoubleSpinBox(this)) {
 	QHBoxLayout *layout = new QHBoxLayout;
-	QDoubleSpinBox *spinbox_x = new QDoubleSpinBox;
-	spinbox_x->setDisabled(is_readonly());
-	spinbox_x->setSingleStep(step);
-	connect(spinbox_x, &QDoubleSpinBox::valueChanged, this, &SQVector3Field::on_value_changed_x);
-	layout->addWidget(spinbox_x);
-	QDoubleSpinBox *spinbox_y = new QDoubleSpinBox;
-	spinbox_y->setDisabled(is_readonly());
-	spinbox_y->setSingleStep(step);
-	connect(spinbox_y, &QDoubleSpinBox::valueChanged, this, &SQVector3Field::on_value_changed_y);
-	layout->addWidget(spinbox_y);
-	QDoubleSpinBox *spinbox_z = new QDoubleSpinBox;
-	spinbox_z->setDisabled(is_readonly());
-	spinbox_z->setSingleStep(step);
-	connect(spinbox_z, &QDoubleSpinBox::valueChanged, this, &SQVector3Field::on_value_changed_z);
-	layout->addWidget(spinbox_z);
+	QDoubleSpinBox *m_XSpin = new QDoubleSpinBox;
+	m_XSpin->setDisabled(is_readonly());
+	m_XSpin->setSingleStep(step);
+	connect(m_XSpin, &QDoubleSpinBox::valueChanged, this, &SQVector3Field::on_value_changed_x);
+	layout->addWidget(m_XSpin);
+	QDoubleSpinBox *m_YSpin = new QDoubleSpinBox;
+	m_YSpin->setDisabled(is_readonly());
+	m_YSpin->setSingleStep(step);
+	connect(m_YSpin, &QDoubleSpinBox::valueChanged, this, &SQVector3Field::on_value_changed_y);
+	layout->addWidget(m_YSpin);
+	QDoubleSpinBox *m_ZSpin = new QDoubleSpinBox;
+	m_ZSpin->setDisabled(is_readonly());
+	m_ZSpin->setSingleStep(step);
+	connect(m_ZSpin, &QDoubleSpinBox::valueChanged, this, &SQVector3Field::on_value_changed_z);
+	layout->addWidget(m_ZSpin);
 	setLayout(layout);
+	setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	layout->setContentsMargins(0, 0, 0, 0);
+	layout->setSpacing(6);
+	m_XSpin->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+	m_YSpin->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+	m_ZSpin->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 }
 
 void SQVector3Field::on_value_changed_x(double val) {
@@ -128,12 +149,20 @@ void SQVector3Field::deserialize(QDataStream &data_stream) {
 	data_stream >> z;
 	QVector3D vec{x, y, z};
 	set_value(vec);
+	m_XSpin->setValue(x);
+	m_YSpin->setValue(y);
+	m_ZSpin->setValue(z);
 }
 
-SQStringEdit::SQStringEdit(bool is_readonly, QVariant init_value, QWidget *parent) : SQComponentField(init_value, is_readonly, parent) {
-	QLineEdit *line_edit = new QLineEdit(this);
-	line_edit->setReadOnly(is_readonly);
-	connect(line_edit, &QLineEdit::textChanged, this, &SQStringEdit::on_value_changed);
+SQStringEdit::SQStringEdit(bool is_readonly, QVariant init_value, QWidget *parent) : SQComponentField(init_value, is_readonly, parent), m_LineEdit(new QLineEdit(this)) {
+	m_LineEdit->setReadOnly(is_readonly);
+	auto layout = new QHBoxLayout(this);
+	layout->setContentsMargins(0, 0, 0, 0);
+	layout->setSpacing(6);
+	connect(m_LineEdit, &QLineEdit::textChanged, this, &SQStringEdit::on_value_changed);
+	layout->addWidget(m_LineEdit);
+	setLayout(layout);
+	setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 }
 
 void SQStringEdit::serialize(QDataStream &data_stream) const {
@@ -150,6 +179,8 @@ void SQStringEdit::deserialize(QDataStream &data_stream) {
 	data_stream.readRawData(buf.data(), size);
 	QString value{buf.data()};
 	set_value(value);
+	m_LineEdit->setText(value);
+	setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 }
 
 void SQStringEdit::on_value_changed(const QString &val) { set_value(val); }

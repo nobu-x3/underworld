@@ -37,3 +37,30 @@ std::unique_ptr<SComponent> SComponent::factory(EComponentType type, QDataStream
 		return nullptr;
 	}
 }
+
+void SComponent::populate_tree_widget(QTreeWidget *tree, QTreeWidgetItem *item) {
+	for (SQComponentField *field : m_ComponentFields) {
+		if (!field)
+			continue;
+		QTreeWidgetItem *child = new QTreeWidgetItem(item);
+		// Use object's objectName() as the label. If you keep names elsewhere,
+		// replace this with the appropriate lookup.
+		QString label = field->objectName();
+		if (label.isEmpty())
+			label = QStringLiteral("field");
+		child->setText(0, label);
+		// Ensure the widget expands horizontally in the value column
+		QWidget *editor = static_cast<QWidget *>(field);
+		if (editor) {
+			editor->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+			// setItemWidget will reparent the widget into the tree viewport and size it to the column.
+			tree->setItemWidget(child, 1, editor);
+			// Clear any textual value since the widget is shown.
+			child->setText(1, QString());
+		} else {
+			// Fallback: textual representation
+			QVariant v = field->get_value();
+			child->setText(1, v.toString());
+		}
+	}
+}

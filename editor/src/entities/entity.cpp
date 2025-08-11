@@ -60,7 +60,10 @@ void SEntity::serialize(QDataStream &out) const {
 
 void SEntity::deserialize(QDataStream &in) {
 	in >> m_Guid;
+    EComponentType type;
+	in >> type;
 	m_NameComponent.deserialize(in);
+	in >> type;
 	m_TransformComponent.deserialize(in);
 	quint64 comps_count;
 	in >> comps_count;

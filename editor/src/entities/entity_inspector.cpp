@@ -1,11 +1,18 @@
 #include "entity_inspector.h"
 #include "components/transform_component.h"
+#include <QHeaderView>
 #include <QLabel>
+#include <QTimer>
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
 #include <QVBoxLayout>
 
-SQEntityInspector::SQEntityInspector(QWidget *parent) : QWidget(parent) { setLayout(new QVBoxLayout); }
+SQEntityInspector::SQEntityInspector(QWidget *parent) : QWidget(parent) {
+	auto main_layout = new QVBoxLayout(this);
+	main_layout->setContentsMargins(0, 0, 0, 0);
+	main_layout->setSpacing(0);
+	setLayout(main_layout);
+}
 
 SQEntityInspector::~SQEntityInspector() {}
 
@@ -14,8 +21,17 @@ result<> SQEntityInspector::set_entity(SEntity *entity) {
 	if (!entity) {
 		return make_error("Entity given is null.");
 	}
-	QTreeWidget *component_tree = new QTreeWidget();
+	QTreeWidget *component_tree = new QTreeWidget(this);
 	component_tree->setColumnCount(2);
+	QStringList headers;
+	headers << QStringLiteral("Component") << QStringLiteral("Value");
+	component_tree->setHeaderLabels(headers);
+	component_tree->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+	component_tree->header()->setSectionResizeMode(1, QHeaderView::Stretch);
+	component_tree->setRootIsDecorated(false);
+	component_tree->setIndentation(12);
+	component_tree->setAllColumnsShowFocus(true);
+	component_tree->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 	QTreeWidgetItem *name_tree = entity->name_component().create_tree_widget_item();
 	component_tree->addTopLevelItem(name_tree);
 	entity->name_component().populate_tree_widget(component_tree, name_tree);
@@ -28,6 +44,7 @@ result<> SQEntityInspector::set_entity(SEntity *entity) {
 		comp->populate_tree_widget(component_tree, component_item);
 	}
 	layout()->addWidget(component_tree);
+	component_tree->expandAll();
 	return result<>::success;
 }
 
@@ -39,8 +56,9 @@ void SQEntityInspector::set_entities(const QVector<SEntity *> &entities) {
 void SQEntityInspector::clear_layout() {
 	QLayoutItem *item = nullptr;
 	while ((item = layout()->takeAt(0)) != nullptr) {
-		if (item->layout()) {
-			item->layout()->setParent(nullptr);
+		if (item->widget()) {
+			item->widget()->setParent(nullptr);
+			delete item->widget();
 		}
 		delete item;
 	}
