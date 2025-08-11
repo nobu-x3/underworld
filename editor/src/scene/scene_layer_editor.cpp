@@ -115,9 +115,6 @@ void SQSceneLayerEditor::refresh_layers() {
 		item->setEditable(false);
 		m_LayerModel->appendRow(item);
 	}
-	if (m_LayerModel->rowCount() > 0) {
-		m_LayerView->selectionModel()->select(m_LayerModel->index(0, 0), QItemSelectionModel::SelectCurrent);
-	}
 	update_button_states();
 }
 
