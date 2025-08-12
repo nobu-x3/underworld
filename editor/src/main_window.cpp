@@ -58,12 +58,15 @@ void SQMainWindow::init_docks() {
 	addDockWidget(Qt::RightDockWidgetArea, m_AtlasBrushPicker);
 	connect(m_AtlasBrushPicker->editor(), &SQAtlasBrushPicker::brush_changed, m_SceneEditor->editor(), &SQSceneEditor::on_brush_changed);
 	connect(m_SceneEditor->editor(), &SQSceneEditor::scene_selected, m_SceneLayerEditor->editor(), &SQSceneLayerEditor::on_new_scene_selected);
-	connect(m_SceneLayerEditor->editor(), &SQSceneLayerEditor::tilemap_layer_selection_changed, m_AtlasBrushPicker->editor(), &SQAtlasBrushPicker::on_current_atlas_changed);
+	connect(m_SceneLayerEditor->editor(), &SQSceneLayerEditor::logic_layer_selection_changed, m_AtlasBrushPicker, &SQAtlasBrushPickerDock::on_layer_selection_about_to_change);
+	connect(m_SceneLayerEditor->editor(), &SQSceneLayerEditor::tilemap_layer_selection_changed, m_AtlasBrushPicker, &SQAtlasBrushPickerDock::on_tilemap_layer_selection_changed);
 	connect(m_SceneLayerEditor->editor(), &SQSceneLayerEditor::tilemap_layer_selection_changed, m_SceneEditor->editor(), &SQSceneEditor::on_layer_index_changed);
 	m_AtlasBrushPicker->editor()->set_atlas(nullptr);
 	m_SceneLayerEditor->editor()->set_scene_data(m_SceneEditor->editor()->current_scene_data());
 	m_LogicLayerEditorDock = new SQLogicLayerEditorDock(this);
 	connect(m_SceneLayerEditor->editor(), &SQSceneLayerEditor::logic_layer_selection_changed, m_LogicLayerEditorDock, &SQLogicLayerEditorDock::on_logic_layer_changed);
+	connect(m_SceneLayerEditor->editor(), &SQSceneLayerEditor::layer_selection_about_to_change, m_LogicLayerEditorDock,
+			&SQLogicLayerEditorDock::on_layer_selection_about_to_change);
 	addDockWidget(Qt::LeftDockWidgetArea, m_LogicLayerEditorDock);
 }
 

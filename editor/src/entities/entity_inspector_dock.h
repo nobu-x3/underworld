@@ -16,6 +16,7 @@ class SQLogicLayerEditorDock : public QDockWidget {
 
   public slots:
 	void on_logic_layer_changed(SLogicLayer *layer);
+	void on_layer_selection_about_to_change();
 
   private:
 	SQEntityInspector *m_Inspector;
