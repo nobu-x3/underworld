@@ -1,9 +1,9 @@
 #pragma once
 
 #include "gamelib_defines.h"
-#include <types/rect.h>
 #include <containers/darray.h>
 #include <render_platform.h>
+#include <types/rect.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -14,7 +14,12 @@ typedef struct {
 	darray_irect subtexture_rects;
 } Atlas;
 
-GAMEAPI void atlas_deinit(Atlas* atlas);
+typedef enum {
+    LAYERTYPE_LOGIC = 0,
+    LAYERTYPE_TILEMAP
+} ELayerType;
+
+GAMEAPI void atlas_deinit(Atlas *atlas);
 
 typedef struct {
 	rect position;
@@ -26,15 +31,15 @@ DARRAY_TYPE_NAMED(TextureRef, texture_ref)
 typedef struct {
 	Atlas atlas;
 	darray_texture_ref texture_refs;
-} Layer;
+} TilemapLayer;
 
-DARRAY_TYPE_NAMED(Layer, layer);
+DARRAY_TYPE_NAMED(TilemapLayer, tilemap);
 
 typedef struct {
-	darray_layer layers;
+	darray_tilemap layers;
 } Scene;
 
-GAMEAPI bool scene_load(const char* full_path, Scene* out_scene);
+GAMEAPI bool scene_load(const char *full_path, Scene *out_scene);
 
 #ifdef __cplusplus
 }

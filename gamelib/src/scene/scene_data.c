@@ -140,6 +140,102 @@ static double le64toh_double(double value) {
 	return converter.d;
 }
 
+static bool parse_tilemap_layer(FILE *file, int index, darray_tilemap *tilemaps) {
+	u16 len;
+	if (fread(&len, sizeof(u16), 1, file) != 1) {
+		SFERROR("Could not read length of string at index %d.", index);
+		return false;
+	}
+	len = le16toh(len);
+	char *atlas_relative_path = alloca(sizeof(char) * (len + 1));
+	if (fread(atlas_relative_path, sizeof(char), len, file) != len) {
+		SFERROR("Count not read atlas path at index %d.", index);
+		return false;
+	}
+	atlas_relative_path[len] = '\0';
+	char atlas_full_path[PATH_MAX] = "";
+	fs_get_asset_path(atlas_relative_path, atlas_full_path);
+	u64 atlas_full_path_len = string_nlength(atlas_full_path, PATH_MAX);
+	if (!atlas_full_path_len) {
+		SFERROR("Atlas with path %s (index %d) does not exist.", atlas_full_path, index);
+		return false;
+	}
+	Atlas atlas;
+	if (!atlas_load(atlas_full_path, &atlas)) {
+		SFERROR("Scene will not be loaded because one of the layers (at index %d) failed to load.", index);
+		return false;
+	}
+	u32 ref_count;
+	if (fread(&ref_count, sizeof(u32), 1, file) != 1) {
+		SFERROR("Count not read texture reference count of layer at index %d.", index);
+		atlas_deinit(&atlas);
+		return false;
+	}
+	ref_count = le32toh(ref_count);
+	darray_texture_ref texture_refs = darray_texture_ref_reserve(ref_count);
+	for (u32 j = 0; j < ref_count; ++j) {
+		u16 size;
+		if (fread(&size, sizeof(u16), 1, file) != 1) {
+			SFERROR("Count not read texture reference's path size count at path %d of layer at index %d.", j, index);
+			atlas_deinit(&atlas);
+			darray_texture_ref_destroy(&texture_refs);
+			return false;
+		}
+		size = le16toh(size);
+		char *atlas_path = alloca(sizeof(char) * (size + 1));
+		if (fread(atlas_path, sizeof(char), size, file) != size) {
+			SFERROR("Count not read texture reference's path at index %d of layer at index %d.", j, index);
+			atlas_deinit(&atlas);
+			darray_texture_ref_destroy(&texture_refs);
+			return false;
+		}
+		atlas_full_path[size] = '\0';
+		u32 texture_index;
+		if (fread(&texture_index, sizeof(u32), 1, file) != 1) {
+			SFERROR("Count not read texture reference's texture index at index %d of layer at index %d.", j, index);
+			atlas_deinit(&atlas);
+			darray_texture_ref_destroy(&texture_refs);
+			return false;
+		}
+		texture_index = le32toh(texture_index);
+		f64 x, y, w, h;
+		if (fread(&x, sizeof(f64), 1, file) != 1) {
+			SFERROR("Count not read texture reference rect's x component at index %d of layer at index %d.", j, index);
+			atlas_deinit(&atlas);
+			darray_texture_ref_destroy(&texture_refs);
+			return false;
+		}
+		if (fread(&y, sizeof(f64), 1, file) != 1) {
+			SFERROR("Count not read texture reference rect's y component at index %d of layer at index %d.", j, index);
+			atlas_deinit(&atlas);
+			darray_texture_ref_destroy(&texture_refs);
+			return false;
+		}
+		if (fread(&w, sizeof(f64), 1, file) != 1) {
+			SFERROR("Count not read texture reference rect's width at index %d of layer at index %d.", j, index);
+			atlas_deinit(&atlas);
+			darray_texture_ref_destroy(&texture_refs);
+			return false;
+		}
+		if (fread(&h, sizeof(f64), 1, file) != 1) {
+			SFERROR("Count not read texture reference rect's height component at index %d of layer at index %d.", j, index);
+			atlas_deinit(&atlas);
+			darray_texture_ref_destroy(&texture_refs);
+			return false;
+		}
+		x = le64toh_double(x);
+		y = le64toh_double(y);
+		w = le64toh_double(w);
+		h = le64toh_double(h);
+		rect ref_rect = {x, y, w, h};
+		TextureRef ref = {ref_rect, texture_index};
+		darray_texture_ref_push(&texture_refs, ref);
+	}
+	TilemapLayer layer = {atlas, texture_refs};
+	darray_tilemap_push(tilemaps, layer);
+    return true;
+}
+
 bool scene_load(const char *path, Scene *out_scene) {
 	FILE *file = fopen(path, "rb");
 	if (!file) {
@@ -164,114 +260,27 @@ bool scene_load(const char *path, Scene *out_scene) {
 		return false;
 	}
 	if (scene_header.layers_size) {
-		darray_layer layers = darray_layer_reserve(scene_header.layers_size);
+		darray_tilemap graphic_layers = darray_tilemap_create();
 		for (int i = 0; i < scene_header.layers_size; ++i) {
-			u16 len;
-			if (fread(&len, sizeof(u16), 1, file) != 1) {
-				SFERROR("Could not read length of string at index %d.", i);
-				darray_layer_destroy(&layers);
+			u32 type;
+			if (fread(&type, sizeof(u32), 1, file) != 1) {
+				SFERROR("Could not read layer type %d.", i);
+				darray_tilemap_destroy(&graphic_layers);
 				return false;
 			}
-			len = le16toh(len);
-			char *atlas_relative_path = alloca(sizeof(char) * (len + 1));
-			if (fread(atlas_relative_path, sizeof(char), len, file) != len) {
-				SFERROR("Count not read atlas path at index %d.", i);
-				darray_layer_destroy(&layers);
-				return false;
+			ELayerType layer_type = (ELayerType)type;
+			switch (layer_type) {
+			case LAYERTYPE_LOGIC:
+				break;
+			case LAYERTYPE_TILEMAP:
+				if (!parse_tilemap_layer(file, i, &graphic_layers)) {
+					darray_tilemap_destroy(&graphic_layers);
+					return false;
+				}
+				break;
 			}
-			atlas_relative_path[len] = '\0';
-			char atlas_full_path[PATH_MAX] = "";
-			fs_get_asset_path(atlas_relative_path, atlas_full_path);
-			u64 atlas_full_path_len = string_nlength(atlas_full_path, PATH_MAX);
-			if (!atlas_full_path_len) {
-				SFERROR("Atlas with path %s (index %d) does not exist.", atlas_full_path, i);
-				darray_layer_destroy(&layers);
-				return false;
-			}
-			Atlas atlas;
-			if (!atlas_load(atlas_full_path, &atlas)) {
-				SFERROR("Scene will not be loaded because one of the layers (at index %d) failed to load.", i);
-				darray_layer_destroy(&layers);
-				return false;
-			}
-			u32 ref_count;
-			if (fread(&ref_count, sizeof(u32), 1, file) != 1) {
-				SFERROR("Count not read texture reference count of layer at index %d.", i);
-				darray_layer_destroy(&layers);
-				atlas_deinit(&atlas);
-				return false;
-			}
-			ref_count = le32toh(ref_count);
-			darray_texture_ref texture_refs = darray_texture_ref_reserve(ref_count);
-			for (u32 j = 0; j < ref_count; ++j) {
-				u16 size;
-				if (fread(&size, sizeof(u16), 1, file) != 1) {
-					SFERROR("Count not read texture reference's path size count at path %d of layer at index %d.", j, i);
-					darray_layer_destroy(&layers);
-					atlas_deinit(&atlas);
-					darray_texture_ref_destroy(&texture_refs);
-					return false;
-				}
-				size = le16toh(size);
-				char *atlas_path = alloca(sizeof(char) * (size + 1));
-				if (fread(atlas_path, sizeof(char), size, file) != size) {
-					SFERROR("Count not read texture reference's path at index %d of layer at index %d.", j, i);
-					darray_layer_destroy(&layers);
-					atlas_deinit(&atlas);
-					darray_texture_ref_destroy(&texture_refs);
-					return false;
-				}
-				atlas_full_path[size] = '\0';
-				u32 texture_index;
-				if (fread(&texture_index, sizeof(u32), 1, file) != 1) {
-					SFERROR("Count not read texture reference's texture index at index %d of layer at index %d.", j, i);
-					darray_layer_destroy(&layers);
-					atlas_deinit(&atlas);
-					darray_texture_ref_destroy(&texture_refs);
-					return false;
-				}
-				texture_index = le32toh(texture_index);
-				f64 x, y, w, h;
-				if (fread(&x, sizeof(f64), 1, file) != 1) {
-					SFERROR("Count not read texture reference rect's x component at index %d of layer at index %d.", j, i);
-					darray_layer_destroy(&layers);
-					atlas_deinit(&atlas);
-					darray_texture_ref_destroy(&texture_refs);
-					return false;
-				}
-				if (fread(&y, sizeof(f64), 1, file) != 1) {
-					SFERROR("Count not read texture reference rect's y component at index %d of layer at index %d.", j, i);
-					darray_layer_destroy(&layers);
-					atlas_deinit(&atlas);
-					darray_texture_ref_destroy(&texture_refs);
-					return false;
-				}
-				if (fread(&w, sizeof(f64), 1, file) != 1) {
-					SFERROR("Count not read texture reference rect's width at index %d of layer at index %d.", j, i);
-					darray_layer_destroy(&layers);
-					atlas_deinit(&atlas);
-					darray_texture_ref_destroy(&texture_refs);
-					return false;
-				}
-				if (fread(&h, sizeof(f64), 1, file) != 1) {
-					SFERROR("Count not read texture reference rect's height component at index %d of layer at index %d.", j, i);
-					darray_layer_destroy(&layers);
-					atlas_deinit(&atlas);
-					darray_texture_ref_destroy(&texture_refs);
-					return false;
-				}
-				x = le64toh_double(x);
-				y = le64toh_double(y);
-				w = le64toh_double(w);
-				h = le64toh_double(h);
-				rect ref_rect = {x, y, w, h};
-				TextureRef ref = {ref_rect, texture_index};
-				darray_texture_ref_push(&texture_refs, ref);
-			}
-			Layer layer = {atlas, texture_refs};
-			darray_layer_push(&layers, layer);
 		}
-		out_scene->layers = layers;
+		out_scene->layers = graphic_layers;
 	}
 	return true;
 }

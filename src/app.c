@@ -120,7 +120,7 @@ AppResult app_draw(AppContext *ctx) {
 		for (int i = 0; i < ctx->current_scene_layers.base.length; ++i) {
 			int sprite_count = ctx->current_scene->layers.data[i].texture_refs.base.length;
 			GPULayerData gpu_layer_data = ctx->current_scene_layers.data[i];
-			Layer cpu_layer_data = ctx->current_scene->layers.data[i];
+			TilemapLayer cpu_layer_data = ctx->current_scene->layers.data[i];
 			SpriteInstance *data_ptr = renderapi_map_gpu_transfer_buffer(ctx->device, gpu_layer_data.transform_transfer_data_buffer, false);
 			defer { renderapi_unmap_gpu_transfer_buffer(ctx->device, gpu_layer_data.transform_transfer_data_buffer); };
 			for (int i = 0; i < cpu_layer_data.texture_refs.base.length; ++i) {
