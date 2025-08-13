@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core.h"
+#include "result.h"
 #include "types/vec2.h"
 #include <float.h>
 #include <math.h>
@@ -9,7 +10,7 @@
 extern "C" {
 #endif
 
-typedef struct {
+typedef struct mat3 {
 	f32 m00, m01, m02;
 	f32 m10, m11, m12;
 	f32 m20, m21, m22;
@@ -68,15 +69,17 @@ static inline mat3 mat3_lerp(mat3 a, mat3 b, f32 t) {
 				  a.m12 + (b.m12 - a.m12) * t, a.m20 + (b.m20 - a.m20) * t, a.m21 + (b.m21 - a.m21) * t, a.m22 + (b.m22 - a.m22) * t};
 }
 
-static inline int mat3_equal(mat3 a, mat3 b, f32 epsilon) {
+static inline bool mat3_equal(mat3 a, mat3 b, f32 epsilon) {
 	for (int i = 0; i < 9; i++) {
 		f32 *va = (f32 *)&a;
 		f32 *vb = (f32 *)&b;
 		if (fabsf(va[i] - vb[i]) > epsilon)
-			return 0;
+			return false;
 	}
-	return 1;
+	return true;
 }
+
+RESULT_TYPE(result_mat3, mat3, char *, NULL, string_free);
 
 #ifdef __cplusplus
 }

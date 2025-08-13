@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core.h"
+#include "result.h"
 #include <float.h>
 #include <math.h>
 
@@ -130,6 +131,9 @@ static inline void vec3_to_array(vec3 v, f32 out[3]) {
 	out[1] = v.y;
 	out[2] = v.z;
 }
+
+RESULT_TYPE(result_vec3, vec3, char *, NULL, string_free);
+
 #ifdef __cplusplus
 }
 #endif

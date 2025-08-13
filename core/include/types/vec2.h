@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core.h"
+#include "result.h"
 #include <math.h>
 
 #ifdef __cplusplus
@@ -34,6 +35,9 @@ static inline int vec2_equal(vec2 a, vec2 b, float epsilon) { return fabsf(a.x -
 static inline vec2 vec2_clamp(vec2 v, vec2 min, vec2 max) { return (vec2){fmaxf(min.x, fminf(max.x, v.x)), fmaxf(min.y, fminf(max.y, v.y))}; }
 static inline vec2 vec2_max(vec2 a, vec2 b) { return (vec2){(a.x > b.x) ? a.x : b.x, (a.y > b.y) ? a.y : b.y}; }
 static inline vec2 vec2_min(vec2 a, vec2 b) { return (vec2){(a.x < b.x) ? a.x : b.x, (a.y < b.y) ? a.y : b.y}; }
+
+RESULT_TYPE(result_vec2, vec2, char *, NULL, string_free);
+
 #ifdef __cplusplus
 }
 #endif
