@@ -1,7 +1,7 @@
 #pragma once
 
-#include "SDL3/SDL_stdinc.h"
 #include "core.h"
+#include <math.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -17,7 +17,7 @@ typedef struct {
 static inline vec2 vec2_add(vec2 a, vec2 b) { return (vec2){a.x + b.x, a.y + b.y}; }
 static inline vec2 vec2_sub(vec2 a, vec2 b) { return (vec2){a.x - b.x, a.y - b.y}; }
 static inline vec2 vec2_scale(vec2 a, f32 scalar) { return (vec2){a.x * scalar, a.y * scalar}; }
-static inline f32 vec2_len(vec2 a) { return SDL_sqrtf((a.x * a.x) + (a.y + a.y)); }
+static inline f32 vec2_len(vec2 a) { return sqrtf((a.x * a.x) + (a.y + a.y)); }
 static inline f32 vec2_len2(vec2 a) { return (a.x * a.x) + (a.y + a.y); }
 static inline vec2 vec2_mul(vec2 a, vec2 b) { return (vec2){a.x * b.x, a.y * b.y}; }
 static inline vec2 vec2_div(vec2 a, vec2 b) { return (vec2){a.x / b.x, a.y / b.y}; }
