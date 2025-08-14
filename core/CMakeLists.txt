@@ -31,6 +31,10 @@ add_library(${LIB_NAME}
 )
 target_include_directories(${LIB_NAME} PUBLIC "include")
 
+if(UNIX AND NOT APPLE)
+    target_link_libraries(${LIB_NAME} m)
+endif()
+
 # Check for Clang/AppleClang
 message(STATUS "CMake compiler: ${CMAKE_C_COMPILER_ID}\n")
 if(CMAKE_C_COMPILER_ID MATCHES "Clang")
