@@ -54,12 +54,14 @@ void SQEntityInspector::set_entities(const QVector<SEntity *> &entities) {
 }
 
 void SQEntityInspector::clear_layout() {
-	QLayoutItem *item = nullptr;
-	while ((item = layout()->takeAt(0)) != nullptr) {
-		if (item->widget()) {
-			item->widget()->setParent(nullptr);
-			delete item->widget();
+	if (QLayout *lyt = layout()) {
+		QLayoutItem *item;
+		while ((item = lyt->takeAt(0)) != nullptr) {
+			// Remove widget from the layout without deleting it
+			if (QWidget *w = item->widget()) {
+				w->setParent(nullptr);
+			}
+			delete item; // only delete the layout item wrapper
 		}
-		delete item;
 	}
 }

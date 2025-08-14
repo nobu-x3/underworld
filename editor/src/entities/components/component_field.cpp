@@ -5,7 +5,7 @@
 #include <qspinbox.h>
 #include <qtypes.h>
 
-SQComponentField::SQComponentField(QVariant init_value, bool is_readonly, QWidget *parent) : QWidget(parent), m_Data(init_value), m_IsReadonly(is_readonly) {
+SQComponentField::SQComponentField(QVariant init_value, bool is_readonly, QWidget *parent) : QWidget(parent), m_Data(std::move(init_value)), m_IsReadonly(is_readonly) {
 	setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 }
 

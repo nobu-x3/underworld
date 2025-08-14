@@ -16,7 +16,11 @@ class SQComponentField : public QWidget {
 	inline void set_readonly(bool is_ro) { m_IsReadonly = is_ro; }
 	inline bool is_readonly() const { return m_IsReadonly; }
 	virtual void set_value(QVariant);
-	inline virtual QVariant get_value() const { return m_Data; }
+	inline virtual QVariant get_value() const {
+		if (!m_Data.isValid() || m_Data.isNull())
+			return QVariant();
+		return m_Data;
+	}
   signals:
 	emit void value_changed(QVariant);
 
@@ -36,7 +40,7 @@ class SQFloatField : public SQComponentField {
 	void on_value_changed(double val);
 
   private:
-    QDoubleSpinBox* m_Spin;
+	QDoubleSpinBox *m_Spin;
 };
 
 class SQVector2Field : public SQComponentField {
@@ -51,8 +55,8 @@ class SQVector2Field : public SQComponentField {
 	void on_value_changed_y(double val);
 
   private:
-    QDoubleSpinBox* m_XSpin;
-    QDoubleSpinBox* m_YSpin;
+	QDoubleSpinBox *m_XSpin;
+	QDoubleSpinBox *m_YSpin;
 };
 
 class SQVector3Field : public SQComponentField {
@@ -68,9 +72,9 @@ class SQVector3Field : public SQComponentField {
 	void on_value_changed_z(double val);
 
   private:
-    QDoubleSpinBox* m_XSpin;
-    QDoubleSpinBox* m_YSpin;
-    QDoubleSpinBox* m_ZSpin;
+	QDoubleSpinBox *m_XSpin;
+	QDoubleSpinBox *m_YSpin;
+	QDoubleSpinBox *m_ZSpin;
 };
 
 class SQStringEdit : public SQComponentField {

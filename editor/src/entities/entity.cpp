@@ -1,5 +1,6 @@
 #include "entity.h"
 #include "components/component.h"
+#include "components/component_field.h"
 #include "components/transform_component.h"
 
 SEntity::SEntity(const QUuid &parent_id) : m_Guid(QUuid::createUuid()), m_ParentGuid(parent_id), m_TransformComponent(), m_NameComponent() {}
@@ -20,7 +21,14 @@ SEntity &SEntity::operator=(SEntity &&other) noexcept {
 
 SEntity::~SEntity() {}
 
-QString SEntity::name() const { return m_NameComponent.component_fields()[0]->get_value().toString(); }
+QString SEntity::name() const {
+	SQComponentField *comp_field = m_NameComponent.component_fields()[0];
+	if (comp_field) {
+		QVariant value = comp_field->get_value();
+		return value.toString();
+	}
+	return QString();
+}
 
 void SEntity::add_child(SEntity entity) { m_Children.push_back(std::move(entity)); }
 
@@ -60,7 +68,7 @@ void SEntity::serialize(QDataStream &out) const {
 
 void SEntity::deserialize(QDataStream &in) {
 	in >> m_Guid;
-    EComponentType type;
+	EComponentType type;
 	in >> type;
 	m_NameComponent.deserialize(in);
 	in >> type;
