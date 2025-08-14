@@ -40,9 +40,9 @@ typedef struct entity_mgr {
  * @param free_fn(ptr) -> void Free function.
  * @return result.
  */
-GAMEAPI result entity_mgr_init(entity_mgr *mgr, u32 capacity, void *(*alloc_fn)(u64), void (*free_fn)(void *));
+GAMEAPI result entity_mgr_init(entity_mgr *mgr, u32 capacity, void *(*alloc_fn)(u64), void (*free_fn)(void *mem, u64 size));
 
-GAMEAPI void entity_mgr_shutdown(entity_mgr *mgr, void (*free_fn)(void *));
+GAMEAPI void entity_mgr_shutdown(entity_mgr *mgr, void (*free_fn)(void *mem, u64 size));
 
 /* Validate a handle (checks index bounds + generation equality and non-zero gen) */
 GAMEAPI bool entity_mgr_valid(const entity_mgr *mgr, entity_t e);

@@ -1,6 +1,6 @@
 #include "entities/entity.h"
 
-result entity_mgr_init(entity_mgr *mgr, u32 capacity, void *(*alloc_fn)(u64), void (*free_fn)(void *)) {
+result entity_mgr_init(entity_mgr *mgr, u32 capacity, void *(*alloc_fn)(u64), void (*free_fn)(void *, u64)) {
 	if (!mgr || !alloc_fn || !free_fn || capacity == 0)
 		return result_err("Passed in NULL.");
 	mgr->generations = (u32 *)alloc_fn((u64)sizeof(u32) * capacity);
@@ -13,7 +13,7 @@ result entity_mgr_init(entity_mgr *mgr, u32 capacity, void *(*alloc_fn)(u64), vo
 	freelist_create((u64)capacity, &mem_req, NULL, &mgr->freelist);
 	mgr->freelist_state = alloc_fn(mem_req);
 	if (!mgr->freelist_state) {
-		free_fn(mgr->generations);
+		free_fn(mgr->generations, sizeof(u32) * mgr->capacity);
 		mgr->generations = NULL;
 		return result_err("Failed to allocate memory for freelist's internal block.");
 	}
@@ -24,16 +24,16 @@ result entity_mgr_init(entity_mgr *mgr, u32 capacity, void *(*alloc_fn)(u64), vo
 	return result_ok(1);
 }
 
-void entity_mgr_shutdown(entity_mgr *mgr, void (*free_fn)(void *)) {
+void entity_mgr_shutdown(entity_mgr *mgr, void (*free_fn)(void *mem, u64 size)) {
 	if (!mgr)
 		return;
 	freelist_destroy(&mgr->freelist);
 	if (mgr->freelist_state) {
-		free_fn(mgr->freelist_state);
+		free_fn(mgr->freelist_state, mgr->freelist_state_size);
 		mgr->freelist_state = NULL;
 	}
 	if (mgr->generations) {
-		free_fn(mgr->generations);
+		free_fn(mgr->generations, sizeof(u32) * mgr->capacity);
 		mgr->generations = NULL;
 	}
 	mgr->capacity = 0;
