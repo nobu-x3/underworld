@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 typedef struct {
-	f32 x, y;
+	f64 x, y;
 } vec2;
 
 #define VEC2_ZERO                                                                                                                                                                  \
@@ -31,7 +31,7 @@ static inline vec2 vec2_normalize(vec2 a) {
 }
 static inline vec2 vec2_negate(vec2 a) { return (vec2){-a.x, -a.y}; }
 static inline vec2 vec2_lerp(vec2 a, vec2 b, float t) { return (vec2){a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t}; }
-static inline int vec2_equal(vec2 a, vec2 b, float epsilon) { return fabsf(a.x - b.x) <= epsilon && fabsf(a.y - b.y) <= epsilon; }
+static inline int vec2_equal(vec2 a, vec2 b, float epsilon) { return fabs(a.x - b.x) <= epsilon && fabs(a.y - b.y) <= epsilon; }
 static inline vec2 vec2_clamp(vec2 v, vec2 min, vec2 max) { return (vec2){fmaxf(min.x, fminf(max.x, v.x)), fmaxf(min.y, fminf(max.y, v.y))}; }
 static inline vec2 vec2_max(vec2 a, vec2 b) { return (vec2){(a.x > b.x) ? a.x : b.x, (a.y > b.y) ? a.y : b.y}; }
 static inline vec2 vec2_min(vec2 a, vec2 b) { return (vec2){(a.x < b.x) ? a.x : b.x, (a.y < b.y) ? a.y : b.y}; }
