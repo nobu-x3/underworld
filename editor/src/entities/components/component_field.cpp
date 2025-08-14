@@ -48,7 +48,6 @@ SQVector2Field::SQVector2Field(bool readonly, double step, QVariant init_value) 
 	m_XSpin->setSingleStep(step);
 	connect(m_XSpin, &QDoubleSpinBox::valueChanged, this, &SQVector2Field::on_value_changed_x);
 	layout->addWidget(m_XSpin);
-	QDoubleSpinBox *m_YSpin = new QDoubleSpinBox;
 	m_YSpin->setDisabled(is_readonly());
 	m_YSpin->setSingleStep(step);
 	connect(m_YSpin, &QDoubleSpinBox::valueChanged, this, &SQVector2Field::on_value_changed_y);
