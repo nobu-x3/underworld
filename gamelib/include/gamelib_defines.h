@@ -31,6 +31,11 @@ typedef int32_t i32;
 typedef int64_t i64;
 typedef float_t f32;
 typedef double_t f64;
+#if defined(__clang__)
+typedef _BitInt(128) u128;
+#elif defined(__GNUC__)
+typedef __int128 u128;
+#endif
 
 #if defined(__clang__) || defined(__GNUC__)
 #define STATIC_ASSERT _Static_assert
@@ -82,18 +87,18 @@ typedef double_t f64;
 #define I64_MIN (-I64_MAX - 1)
 
 /** @brief Gets the number of bytes from amount of gibibytes (GiB) (1024*1024*1024) */
-#define GIBIBYTES(amount) ((amount) * 1024ULL * 1024ULL * 1024ULL)
+#define GIBIBYTES(amount) ((amount)*1024ULL * 1024ULL * 1024ULL)
 /** @brief Gets the number of bytes from amount of mebibytes (MiB) (1024*1024) */
-#define MEBIBYTES(amount) ((amount) * 1024ULL * 1024ULL)
+#define MEBIBYTES(amount) ((amount)*1024ULL * 1024ULL)
 /** @brief Gets the number of bytes from amount of kibibytes (KiB) (1024) */
-#define KIBIBYTES(amount) ((amount) * 1024ULL)
+#define KIBIBYTES(amount) ((amount)*1024ULL)
 
 /** @brief Gets the number of bytes from amount of gigabytes (GB) (1000*1000*1000) */
-#define GIGABYTES(amount) ((amount) * 1000ULL * 1000ULL * 1000ULL)
+#define GIGABYTES(amount) ((amount)*1000ULL * 1000ULL * 1000ULL)
 /** @brief Gets the number of bytes from amount of megabytes (MB) (1000*1000) */
-#define MEGABYTES(amount) ((amount) * 1000ULL * 1000ULL)
+#define MEGABYTES(amount) ((amount)*1000ULL * 1000ULL)
 /** @brief Gets the number of bytes from amount of kilobytes (KB) (1000) */
-#define KILOBYTES(amount) ((amount) * 1000ULL)
+#define KILOBYTES(amount) ((amount)*1000ULL)
 
 #ifdef __cplusplus
 }

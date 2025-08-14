@@ -11,6 +11,10 @@ typedef struct sf_dense_header {
 	u32 entity_index;
 } sf_dense_header;
 
+typedef enum EComponentType {
+	COMPONENTTYPE_TRANSFORM,
+} EComponentType;
+
 /* NAME = pool name prefix (e.g. health), ctype = component struct type */
 #define SF_DEF_COMPONENT_POOL(NAME, ctype)                                                                                                                                         \
 	typedef struct NAME##_pool {                                                                                                                                                   \
@@ -48,7 +52,7 @@ typedef struct sf_dense_header {
 			free_fn(p->sparse, (u64)sizeof(u32) * p->sparse_cap);                                                                                                                  \
 		sfmemset(p, 0, sizeof(*p));                                                                                                                                                \
 	}                                                                                                                                                                              \
-	SFINLINE int NAME##_has(NAME##_pool *p, u32 entity_index) { return entity_index < p->sparse_cap && p->sparse[entity_index] != INVALID_ID_U32; }                                \
+	SFINLINE int NAME##_has(NAME##_pool *p, entity_t entity) { return entity_index(entity) < p->sparse_cap && p->sparse[entity_index(entity)] != INVALID_ID_U32; }                 \
 	SFINLINE void NAME##_grow_dense(NAME##_pool *p, void *(*alloc_fn)(u64), void (*free_fn)(void *, u64)) {                                                                        \
 		u32 newcap = (p->dense_cap < 4u ? 4u : p->dense_cap * 2u);                                                                                                                 \
 		ctype *newdata = (ctype *)alloc_fn((u64)sizeof(ctype) * newcap);                                                                                                           \
@@ -61,11 +65,12 @@ typedef struct sf_dense_header {
 		p->hdr = newhdr;                                                                                                                                                           \
 		p->dense_cap = newcap;                                                                                                                                                     \
 	}                                                                                                                                                                              \
-	SFINLINE u32 NAME##_add(NAME##_pool *p, u32 entity_index, ctype value, void *(*alloc_fn)(u64), void (*free_fn)(void *, u64 size)) {                                            \
-		if (entity_index >= p->sparse_cap) {                                                                                                                                       \
+	SFINLINE u32 NAME##_add(NAME##_pool *p, entity_t entity, ctype value, void *(*alloc_fn)(u64), void (*free_fn)(void *, u64 size)) {                                             \
+		u32 index = entity_index(entity);                                                                                                                                          \
+		if (index >= p->sparse_cap) {                                                                                                                                              \
 			/* grow sparse array to fit entity_index */                                                                                                                            \
 			u32 newcap = p->sparse_cap;                                                                                                                                            \
-			while (newcap <= entity_index)                                                                                                                                         \
+			while (newcap <= index)                                                                                                                                                \
 				newcap = (newcap ? newcap * 2u : 4u);                                                                                                                              \
 			u32 *newsparse = (u32 *)alloc_fn((u64)sizeof(u32) * newcap);                                                                                                           \
 			sfmemcpy(newsparse, p->sparse, sizeof(u32) * p->sparse_cap);                                                                                                           \
@@ -75,20 +80,21 @@ typedef struct sf_dense_header {
 			p->sparse = newsparse;                                                                                                                                                 \
 			p->sparse_cap = newcap;                                                                                                                                                \
 		}                                                                                                                                                                          \
-		if (p->sparse[entity_index] != INVALID_ID_U32)                                                                                                                             \
-			return p->sparse[entity_index];                                                                                                                                        \
+		if (p->sparse[index] != INVALID_ID_U32)                                                                                                                                    \
+			return p->sparse[index];                                                                                                                                               \
 		if (p->dense_count == p->dense_cap)                                                                                                                                        \
 			NAME##_grow_dense(p, alloc_fn, free_fn);                                                                                                                               \
 		u32 slot = p->dense_count++;                                                                                                                                               \
 		p->data[slot] = value;                                                                                                                                                     \
-		p->hdr[slot].entity_index = entity_index;                                                                                                                                  \
-		p->sparse[entity_index] = slot;                                                                                                                                            \
+		p->hdr[slot].entity_index = index;                                                                                                                                         \
+		p->sparse[index] = slot;                                                                                                                                                   \
 		return slot;                                                                                                                                                               \
 	}                                                                                                                                                                              \
-	SFINLINE void NAME##_remove(NAME##_pool *p, u32 entity_index) {                                                                                                                \
-		if (entity_index >= p->sparse_cap)                                                                                                                                         \
+	SFINLINE void NAME##_remove(NAME##_pool *p, entity_t entity) {                                                                                                                 \
+		u32 index = entity_index(entity);                                                                                                                                          \
+		if (index >= p->sparse_cap)                                                                                                                                                \
 			return;                                                                                                                                                                \
-		u32 slot = p->sparse[entity_index];                                                                                                                                        \
+		u32 slot = p->sparse[index];                                                                                                                                               \
 		if (slot == INVALID_ID_U32)                                                                                                                                                \
 			return;                                                                                                                                                                \
 		u32 last = p->dense_count - 1u;                                                                                                                                            \
@@ -98,12 +104,13 @@ typedef struct sf_dense_header {
 			p->sparse[p->hdr[slot].entity_index] = slot;                                                                                                                           \
 		}                                                                                                                                                                          \
 		p->dense_count--;                                                                                                                                                          \
-		p->sparse[entity_index] = INVALID_ID_U32;                                                                                                                                  \
+		p->sparse[index] = INVALID_ID_U32;                                                                                                                                         \
 	}                                                                                                                                                                              \
-	SFINLINE ctype *NAME##_get(NAME##_pool *p, u32 entity_index) {                                                                                                                 \
-		if (entity_index >= p->sparse_cap)                                                                                                                                         \
+	SFINLINE ctype *NAME##_get(NAME##_pool *p, entity_t entity) {                                                                                                                  \
+		u32 index = entity_index(entity);                                                                                                                                          \
+		if (index >= p->sparse_cap)                                                                                                                                                \
 			return NULL;                                                                                                                                                           \
-		u32 slot = p->sparse[entity_index];                                                                                                                                        \
+		u32 slot = p->sparse[index];                                                                                                                                               \
 		return (slot == INVALID_ID_U32) ? NULL : &p->data[slot];                                                                                                                   \
 	}
 

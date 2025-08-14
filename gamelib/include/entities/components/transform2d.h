@@ -13,7 +13,7 @@ extern "C" {
 typedef struct {
 	vec2 position;
 	vec2 scale;
-	f32 rotation; /* radians */
+	f64 rotation; /* radians */
 	entity_t parent;
 	entity_t first_child;
 	entity_t next_sibling;

@@ -3,11 +3,13 @@
 result entity_mgr_init(entity_mgr *mgr, u32 capacity, void *(*alloc_fn)(u64), void (*free_fn)(void *, u64)) {
 	if (!mgr || !alloc_fn || !free_fn || capacity == 0)
 		return result_err("Passed in NULL.");
-	mgr->generations = (u32 *)alloc_fn((u64)sizeof(u32) * capacity);
+	mgr->generations = alloc_fn(sizeof(u32) * capacity);
 	if (!mgr->generations)
 		return result_err("Failed to allocate generation array.");
 	// initialize generations to 1 so that handle with gen=0 is null
-	sfmemset(mgr->generations, 1, sizeof(u32) * capacity);
+	for (u32 i = 0; i < capacity; ++i) {
+		mgr->generations[i] = 1;
+	}
 	// ask freelist how much internal state memory it needs
 	u64 mem_req = 0;
 	freelist_create((u64)capacity, &mem_req, NULL, &mgr->freelist);

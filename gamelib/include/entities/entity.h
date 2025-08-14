@@ -1,5 +1,6 @@
 #pragma once
 
+#include "containers/darray.h"
 #include "containers/freelist.h"
 #include "gamelib_defines.h"
 #include "types/result.h"

@@ -1,9 +1,14 @@
 #include "scene/scene_data.h"
+#include "containers/darray.h"
+#include "entities/components/transform2d.h"
+#include "entities/entity.h"
+#include "memory/sfmemory.h"
 #include "resources.h"
 #include "sfstrings.h"
 #include <endian.h>
 #include <limits.h>
 #include <logger.h>
+#include <memory/dynamic_allocator.h>
 #include <platform/filesystem.h>
 #include <stdio.h>
 
@@ -233,7 +238,157 @@ static bool parse_tilemap_layer(FILE *file, int index, darray_tilemap *tilemaps)
 	}
 	TilemapLayer layer = {atlas, texture_refs};
 	darray_tilemap_push(tilemaps, layer);
-    return true;
+	return true;
+}
+
+void *entity_alloc_fn(u64 size) { return sfalloc(MEMORY_TAG_ENTITY, size); }
+
+void entity_free_fn(void *mem, u64 size) { sffree(mem, MEMORY_TAG_ENTITY, size); }
+
+void logic_layer_deinit(LogicLayer *layer) {
+	if (!layer)
+		return;
+	entity_mgr_shutdown(&layer->mgr, entity_free_fn);
+	transform2d_shutdown(&layer->transform_pool, entity_free_fn);
+	darray_entity_t_destroy(&layer->root_entities);
+}
+
+void tilemap_deinit(TilemapLayer *tilemap) {
+	if (!tilemap)
+		return;
+	atlas_deinit(&tilemap->atlas);
+	darray_texture_ref_destroy(&tilemap->texture_refs);
+}
+
+typedef struct {
+	transform2d_pool transform_pool;
+} SceneComponentPools;
+
+static result_entity parse_entity(FILE *file, entity_mgr *mgr, SceneComponentPools *pools, void *(*alloc_fn)(u64), void (*free_fn)(void *, u64), entity_t parent_entity) {
+	assert(file && mgr && pools);
+	u128 uuid;
+	if (fread(&uuid, sizeof(u128), 1, file) != 1) {
+		SFERROR("Failed to read uuid of entity with parent entity index %d.", parent_entity);
+		return result_entity_err("Failed to read uuid of entity with parent entity");
+	}
+	entity_t this_entity = entity_create(mgr);
+	int type;
+	if (fread(&type, sizeof(type), 1, file) != 1) {
+		SFERROR("Failed to read name component's type of entity with uuid %d - broken format.", uuid);
+		return result_entity_err("Failed to read name component's type of entity - broken format.");
+	}
+	u64 name_len;
+	if (fread(&name_len, sizeof(u64), 1, file) != 1) {
+		SFERROR("Failed to read entity name component's length, uuid %d - broken format.", uuid);
+		return result_entity_err("Failed to read entity name component's length - broken format.");
+	}
+	name_len = le64toh(name_len);
+	char name[256] = "";
+	if (fread(name, sizeof(u8), name_len, file) != name_len) {
+		SFERROR("Failed to read entity's name, uuid %d - broken format.", uuid);
+		return result_entity_err("Failed to read entity's name - broken format.");
+	}
+	if (fread(&type, sizeof(type), 1, file) != 1) {
+		SFERROR("Failed to read transform component's type of entity with uuid %d - broken format.", uuid);
+		return result_entity_err("Failed to read name component's type of entity - broken format.");
+	}
+	u64 x = 0, y = 0;
+	if (fread(&x, sizeof(u64), 1, file) != 1) {
+		SFERROR("Failed to read entity's x position, uuid %d - broken format.", uuid);
+		return result_entity_err("Failed to read entity's position - broken format.");
+	}
+	if (fread(&y, sizeof(u64), 1, file) != 1) {
+		SFERROR("Failed to read entity's y position, uuid %d - broken format.", uuid);
+		return result_entity_err("Failed to read entity's position - broken format.");
+	}
+	x = le64toh(x);
+	y = le64toh(y);
+	vec2 position = {0};
+	sfmemcpy(&position.x, &x, sizeof(f64));
+	sfmemcpy(&position.y, &y, sizeof(f64));
+	if (fread(&x, sizeof(u64), 1, file) != 1) {
+		SFERROR("Failed to read entity's x scale, uuid %d - broken format.", uuid);
+		return result_entity_err("Failed to read entity's scale - broken format.");
+	}
+	if (fread(&y, sizeof(u64), 1, file) != 1) {
+		SFERROR("Failed to read entity's y scale, uuid %d - broken format.", uuid);
+		return result_entity_err("Failed to read entity's scale - broken format.");
+	}
+	x = le64toh(x);
+	y = le64toh(y);
+	vec2 scale = {0};
+	sfmemcpy(&scale.x, &x, sizeof(f64));
+	sfmemcpy(&scale.y, &y, sizeof(f64));
+	if (fread(&x, sizeof(u64), 1, file) != 1) {
+		SFERROR("Failed to read entity's rotation, uuid %d - broken format.", uuid);
+		return result_entity_err("Failed to read entity's rotation - broken format.");
+	}
+	x = le64toh(x);
+	f64 rotation;
+	sfmemcpy(&rotation, &x, sizeof(f64));
+	transform2d_t transform = {position, scale, rotation};
+	transform2d_add(&pools->transform_pool, this_entity, transform, alloc_fn, free_fn);
+	result res = transform2d_set_parent(mgr, &pools->transform_pool, this_entity, parent_entity);
+	if (!res.ok) {
+		return result_entity_err(res.error);
+	}
+	u64 components_size = 0;
+	if (fread(&components_size, sizeof(u64), 1, file) != 1) {
+		SFERROR("Failed to read entity's component count, uuid %d - broken format.", uuid);
+		return result_entity_err("Failed to read entity's component count - broken format.");
+	}
+	components_size = le64toh(components_size);
+	for (u64 i = 0; i < components_size; ++i) {
+		// parse other component types
+	}
+	u64 children_count = 0;
+	if (fread(&children_count, sizeof(u64), 1, file) != 1) {
+		SFERROR("Failed to read entity's children count, uuid %d - broken format.", uuid);
+		return result_entity_err("Failed to read entity's children count - broken format.");
+	}
+	children_count = le64toh(children_count);
+	for (u64 i = 0; i < children_count; ++i) {
+		result_entity child = parse_entity(file, mgr, pools, alloc_fn, free_fn, this_entity);
+		if (!child.ok) {
+			return result_entity_err(child.error);
+		}
+	}
+	return result_entity_ok(this_entity);
+}
+
+static bool parse_logic_layer(FILE *file, u32 index, darray_logic_layer *logic_layers) {
+	assert(file && logic_layers);
+	u64 total_entity_count;
+	if (fread(&total_entity_count, sizeof(u64), 1, file) != 1) {
+		SFERROR("Failed to read number of entities.");
+		return false;
+	}
+	total_entity_count = le64toh(total_entity_count);
+	u64 top_level_entities_size;
+	if (fread(&top_level_entities_size, sizeof(u64), 1, file) != 1) {
+		SFERROR("Failed to read number of entities.");
+		return false;
+	}
+	top_level_entities_size = le64toh(top_level_entities_size);
+	LogicLayer logic_layer = {0};
+	entity_mgr mgr = {0};
+	entity_t root = entity_null();
+	entity_mgr_init(&mgr, total_entity_count, entity_alloc_fn, entity_free_fn);
+	SceneComponentPools pools = {0};
+	transform2d_init(&pools.transform_pool, total_entity_count, total_entity_count, entity_alloc_fn);
+	logic_layer.root_entities = darray_entity_t_reserve(top_level_entities_size);
+	for (u64 i = 0; i < top_level_entities_size; ++i) {
+		result_entity parsed_entity_result = parse_entity(file, &mgr, &pools, entity_alloc_fn, entity_free_fn, root);
+		if (!parsed_entity_result.ok) {
+			SFERROR(parsed_entity_result.error);
+			return false;
+		}
+		darray_entity_t_push(&logic_layer.root_entities, parsed_entity_result.value);
+	}
+	logic_layer.mgr = mgr;
+	logic_layer.transform_pool = pools.transform_pool;
+	darray_logic_layer_push(logic_layers, logic_layer);
+	return true;
 }
 
 bool scene_load(const char *path, Scene *out_scene) {
@@ -261,26 +416,59 @@ bool scene_load(const char *path, Scene *out_scene) {
 	}
 	if (scene_header.layers_size) {
 		darray_tilemap graphic_layers = darray_tilemap_create();
+		darray_logic_layer logic_layers = darray_logic_layer_create();
+		darray_layer_index layer_indices = darray_layer_index_reserve(scene_header.layers_size);
 		for (int i = 0; i < scene_header.layers_size; ++i) {
 			u32 type;
 			if (fread(&type, sizeof(u32), 1, file) != 1) {
 				SFERROR("Could not read layer type %d.", i);
+				for (u32 i = 0; i < logic_layers.base.length; ++i) {
+					logic_layer_deinit(&logic_layers.data[i]);
+				}
+				darray_logic_layer_destroy(&logic_layers);
+				for (u32 i = 0; i < graphic_layers.base.length; ++i) {
+					tilemap_deinit(&graphic_layers.data[i]);
+				}
+				darray_layer_index_destroy(&layer_indices);
 				darray_tilemap_destroy(&graphic_layers);
 				return false;
 			}
 			ELayerType layer_type = (ELayerType)type;
 			switch (layer_type) {
 			case LAYERTYPE_LOGIC:
+				if (!parse_logic_layer(file, i, &logic_layers)) {
+					for (u32 i = 0; i < logic_layers.base.length; ++i) {
+						logic_layer_deinit(&logic_layers.data[i]);
+					}
+					darray_logic_layer_destroy(&logic_layers);
+					for (u32 i = 0; i < graphic_layers.base.length; ++i) {
+						tilemap_deinit(&graphic_layers.data[i]);
+					}
+					darray_layer_index_destroy(&layer_indices);
+					darray_tilemap_destroy(&graphic_layers);
+					return false;
+				}
 				break;
 			case LAYERTYPE_TILEMAP:
 				if (!parse_tilemap_layer(file, i, &graphic_layers)) {
+					for (u32 i = 0; i < logic_layers.base.length; ++i) {
+						logic_layer_deinit(&logic_layers.data[i]);
+					}
+					darray_logic_layer_destroy(&logic_layers);
+					for (u32 i = 0; i < graphic_layers.base.length; ++i) {
+						tilemap_deinit(&graphic_layers.data[i]);
+					}
+					darray_layer_index_destroy(&layer_indices);
 					darray_tilemap_destroy(&graphic_layers);
 					return false;
 				}
 				break;
 			}
+			darray_layer_index_push(&layer_indices, (LayerIndex){i, layer_type});
 		}
-		out_scene->layers = graphic_layers;
+		out_scene->tilemaps = graphic_layers;
+		out_scene->layers = layer_indices;
+		out_scene->logic_layers = logic_layers;
 	}
 	return true;
 }
