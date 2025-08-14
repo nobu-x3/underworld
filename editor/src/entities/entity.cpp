@@ -91,3 +91,11 @@ void SEntity::deserialize(QDataStream &in) {
 		m_Children.push_back(std::move(child));
 	}
 }
+
+quint64 SEntity::children_count_recursive() const {
+	quint64 children_count = m_Children.size();
+	for (auto &&child : m_Children) {
+		children_count += child.children_count_recursive();
+	}
+	return children_count;
+}

@@ -26,6 +26,7 @@ class SEntity final {
 	void update();
 	void serialize(QDataStream &out) const;
 	void deserialize(QDataStream &in);
+	quint64 children_count_recursive() const;
 
   private:
 	QUuid m_Guid;

@@ -53,6 +53,11 @@ void STilemapLayer::deserialize(QDataStream &stream) {
 
 void SLogicLayer::serialize(QDataStream &out) const {
 	out << layer_type();
+	quint64 entity_count = entities.size();
+	for (auto &&entity : entities) {
+		entity_count += entity.children_count_recursive();
+	}
+	out << entity_count;
 	out << static_cast<quint64>(entities.size());
 	for (const SEntity &entity : entities) {
 		entity.serialize(out);
@@ -60,11 +65,13 @@ void SLogicLayer::serialize(QDataStream &out) const {
 }
 
 void SLogicLayer::deserialize(QDataStream &in) {
-	quint64 entity_count;
-	in >> entity_count;
-	entities.reserve(entity_count);
+	quint64 total_entity_count;
+	in >> total_entity_count;
+	quint64 top_entity_count;
+	in >> top_entity_count;
+	entities.reserve(top_entity_count);
 	QUuid id{0};
-	for (quint64 i = 0; i < entity_count; ++i) {
+	for (quint64 i = 0; i < top_entity_count; ++i) {
 		SEntity entity{id};
 		entity.deserialize(in);
 		entities.push_back(std::move(entity));
