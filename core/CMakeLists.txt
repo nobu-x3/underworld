@@ -31,10 +31,6 @@ add_library(${LIB_NAME}
 )
 target_include_directories(${LIB_NAME} PUBLIC "include")
 
-if(UNIX AND NOT APPLE)
-    target_link_libraries(${LIB_NAME} m)
-endif()
-
 # Check for Clang/AppleClang
 message(STATUS "CMake compiler: ${CMAKE_C_COMPILER_ID}\n")
 if(CMAKE_C_COMPILER_ID MATCHES "Clang")
@@ -49,7 +45,11 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang")
 
         if(BLOCKS_RUNTIME_LIB AND BLOCKS_RUNTIME_INCLUDE_DIR)
             message(STATUS "Found system BlocksRuntime: ${BLOCKS_RUNTIME_LIB}")
-            target_link_libraries(${LIB_NAME} PUBLIC ${BLOCKS_RUNTIME_LIB})
+            if(UNIX)
+                target_link_libraries(${LIB_NAME} PUBLIC m ${BLOCKS_RUNTIME_LIB})
+            else()
+                target_link_libraries(${LIB_NAME} PUBLIC ${BLOCKS_RUNTIME_LIB})
+            endif()
         else()
             # Fetch and build BlocksRuntime from source
             message(STATUS "BlocksRuntime not found - building from source")
@@ -85,10 +85,19 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang")
             )
 
             # Link against the built library
-            target_link_libraries(${LIB_NAME} PUBLIC "${BLOCKS_RUNTIME_LIB_PATH}")
+            if(UNIX)
+                target_link_libraries(${LIB_NAME} PUBLIC "${BLOCKS_RUNTIME_LIB_PATH}" PRIVATE m)
+            else()
+                target_link_libraries(${LIB_NAME} PUBLIC "${BLOCKS_RUNTIME_LIB_PATH}")
+            endif()
+
             target_include_directories(${LIB_NAME} PUBLIC "${blocksruntime_SOURCE_DIR}")
             add_dependencies(${LIB_NAME} BlocksRuntime_Target)
         endif()
+    endif()
+else()
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(${LIB_NAME} PUBLIC m)
     endif()
 endif()
 
@@ -113,7 +122,7 @@ if(BUILD_TESTS)
         ${CORELIB_FILES}
         ${CORETESTS}
     )
-    target_link_libraries(coretests PRIVATE GTest::gtest_main)
+    target_link_libraries(coretests PUBLIC m PRIVATE GTest::gtest_main)
     target_include_directories(coretests PUBLIC include)
     include(GoogleTest)
     gtest_discover_tests(coretests)
