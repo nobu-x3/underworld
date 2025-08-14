@@ -14,13 +14,15 @@ extern "C" {
 #define SF_ENTITY_GEN_MASK ((SF_ENTITY_GEN_BITS >= 32u) ? 0xFFFFFFFFu : ((1u << SF_ENTITY_GEN_BITS) - 1u))
 
 typedef u32 entity_t;
+DARRAY_TYPE(entity_t);
+RESULT_TYPE(result_entity, entity_t, char *, NULL, string_free);
 
-static inline entity_t entity_make(u32 index, u32 gen) { return ((gen & SF_ENTITY_GEN_MASK) << SF_ENTITY_INDEX_BITS) | (index & SF_ENTITY_INDEX_MASK); }
-static inline u32 entity_index(entity_t e) { return e & SF_ENTITY_INDEX_MASK; }
-static inline u32 entity_generation(entity_t e) { return (e >> SF_ENTITY_INDEX_BITS) & SF_ENTITY_GEN_MASK; }
-static inline int entity_equal(entity_t a, entity_t b) { return a == b; }
-static inline entity_t entity_null() { return 0u; }
-static inline int entity_is_null(entity_t e) { return e == 0u; }
+SFINLINE entity_t entity_make(u32 index, u32 gen) { return ((gen & SF_ENTITY_GEN_MASK) << SF_ENTITY_INDEX_BITS) | (index & SF_ENTITY_INDEX_MASK); }
+SFINLINE u32 entity_index(entity_t e) { return e & SF_ENTITY_INDEX_MASK; }
+SFINLINE u32 entity_generation(entity_t e) { return (e >> SF_ENTITY_INDEX_BITS) & SF_ENTITY_GEN_MASK; }
+SFINLINE int entity_equal(entity_t a, entity_t b) { return a == b; }
+SFINLINE entity_t entity_null() { return 0u; }
+SFINLINE int entity_is_null(entity_t e) { return e == 0u; }
 
 typedef struct entity_mgr {
 	u32 *generations;		 // length == capacity, stores generation for each slot

@@ -22,7 +22,7 @@ typedef struct sf_dense_header {
 		u32 sparse_cap; /* equals entity capacity (mgr->capacity) */                                                                                                               \
 	} NAME##_pool;                                                                                                                                                                 \
                                                                                                                                                                                    \
-	static inline int NAME##_init(NAME##_pool *p, u32 entity_capacity, u32 initial_dense_cap, void *(*alloc_fn)(u64), void (*free_fn)(void *)) {                                   \
+	SFINLINE int NAME##_init(NAME##_pool *p, u32 entity_capacity, u32 initial_dense_cap, void *(*alloc_fn)(u64)) {                                                                 \
 		if (!p || !alloc_fn || entity_capacity == 0)                                                                                                                               \
 			return 0;                                                                                                                                                              \
 		p->dense_cap = (initial_dense_cap ? initial_dense_cap : 8u);                                                                                                               \
@@ -37,31 +37,31 @@ typedef struct sf_dense_header {
 			p->sparse[i] = INVALID_ID_U32;                                                                                                                                         \
 		return 1;                                                                                                                                                                  \
 	}                                                                                                                                                                              \
-	static inline void NAME##_shutdown(NAME##_pool *p, void (*free_fn)(void *)) {                                                                                                  \
+	SFINLINE void NAME##_shutdown(NAME##_pool *p, void (*free_fn)(void *, u64)) {                                                                                                  \
 		if (!p)                                                                                                                                                                    \
 			return;                                                                                                                                                                \
 		if (p->data)                                                                                                                                                               \
-			free_fn(p->data);                                                                                                                                                      \
+			free_fn(p->data, (u64)sizeof(ctype) * p->dense_cap);                                                                                                                   \
 		if (p->hdr)                                                                                                                                                                \
-			free_fn(p->hdr);                                                                                                                                                       \
+			free_fn(p->hdr, (u64)sizeof(sf_dense_header) * p->dense_cap);                                                                                                          \
 		if (p->sparse)                                                                                                                                                             \
-			free_fn(p->sparse);                                                                                                                                                    \
+			free_fn(p->sparse, (u64)sizeof(u32) * p->sparse_cap);                                                                                                                  \
 		sfmemset(p, 0, sizeof(*p));                                                                                                                                                \
 	}                                                                                                                                                                              \
-	static inline int NAME##_has(NAME##_pool *p, u32 entity_index) { return entity_index < p->sparse_cap && p->sparse[entity_index] != INVALID_ID_U32; }                           \
-	static inline void NAME##_grow_dense(NAME##_pool *p, void *(*alloc_fn)(u64), void (*free_fn)(void *)) {                                                                        \
+	SFINLINE int NAME##_has(NAME##_pool *p, u32 entity_index) { return entity_index < p->sparse_cap && p->sparse[entity_index] != INVALID_ID_U32; }                                \
+	SFINLINE void NAME##_grow_dense(NAME##_pool *p, void *(*alloc_fn)(u64), void (*free_fn)(void *, u64)) {                                                                        \
 		u32 newcap = (p->dense_cap < 4u ? 4u : p->dense_cap * 2u);                                                                                                                 \
 		ctype *newdata = (ctype *)alloc_fn((u64)sizeof(ctype) * newcap);                                                                                                           \
 		sf_dense_header *newhdr = (sf_dense_header *)alloc_fn((u64)sizeof(sf_dense_header) * newcap);                                                                              \
 		sfmemcpy(newdata, p->data, sizeof(ctype) * p->dense_count);                                                                                                                \
 		sfmemcpy(newhdr, p->hdr, sizeof(sf_dense_header) * p->dense_count);                                                                                                        \
-		free_fn(p->data);                                                                                                                                                          \
-		free_fn(p->hdr);                                                                                                                                                           \
+		free_fn(p->data, sizeof(ctype) * p->dense_count);                                                                                                                          \
+		free_fn(p->hdr, sizeof(sf_dense_header) * p->dense_count);                                                                                                                 \
 		p->data = newdata;                                                                                                                                                         \
 		p->hdr = newhdr;                                                                                                                                                           \
 		p->dense_cap = newcap;                                                                                                                                                     \
 	}                                                                                                                                                                              \
-	static inline u32 NAME##_add(NAME##_pool *p, u32 entity_index, ctype value, void *(*alloc_fn)(u64), void (*free_fn)(void *)) {                                                 \
+	SFINLINE u32 NAME##_add(NAME##_pool *p, u32 entity_index, ctype value, void *(*alloc_fn)(u64), void (*free_fn)(void *, u64 size)) {                                            \
 		if (entity_index >= p->sparse_cap) {                                                                                                                                       \
 			/* grow sparse array to fit entity_index */                                                                                                                            \
 			u32 newcap = p->sparse_cap;                                                                                                                                            \
@@ -71,7 +71,7 @@ typedef struct sf_dense_header {
 			sfmemcpy(newsparse, p->sparse, sizeof(u32) * p->sparse_cap);                                                                                                           \
 			for (u32 i = p->sparse_cap; i < newcap; ++i)                                                                                                                           \
 				newsparse[i] = INVALID_ID_U32;                                                                                                                                     \
-			free_fn(p->sparse);                                                                                                                                                    \
+			free_fn(p->sparse, p->sparse_cap);                                                                                                                                     \
 			p->sparse = newsparse;                                                                                                                                                 \
 			p->sparse_cap = newcap;                                                                                                                                                \
 		}                                                                                                                                                                          \
@@ -85,7 +85,7 @@ typedef struct sf_dense_header {
 		p->sparse[entity_index] = slot;                                                                                                                                            \
 		return slot;                                                                                                                                                               \
 	}                                                                                                                                                                              \
-	static inline void NAME##_remove(NAME##_pool *p, u32 entity_index) {                                                                                                           \
+	SFINLINE void NAME##_remove(NAME##_pool *p, u32 entity_index) {                                                                                                                \
 		if (entity_index >= p->sparse_cap)                                                                                                                                         \
 			return;                                                                                                                                                                \
 		u32 slot = p->sparse[entity_index];                                                                                                                                        \
@@ -100,7 +100,7 @@ typedef struct sf_dense_header {
 		p->dense_count--;                                                                                                                                                          \
 		p->sparse[entity_index] = INVALID_ID_U32;                                                                                                                                  \
 	}                                                                                                                                                                              \
-	static inline ctype *NAME##_get(NAME##_pool *p, u32 entity_index) {                                                                                                            \
+	SFINLINE ctype *NAME##_get(NAME##_pool *p, u32 entity_index) {                                                                                                                 \
 		if (entity_index >= p->sparse_cap)                                                                                                                                         \
 			return NULL;                                                                                                                                                           \
 		u32 slot = p->sparse[entity_index];                                                                                                                                        \
