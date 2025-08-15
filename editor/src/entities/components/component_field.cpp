@@ -16,6 +16,32 @@ void SQComponentField::set_value(QVariant data) {
 	}
 }
 
+SQIntField::SQIntField(bool is_readonly, quint64 min, quint64 max, int step, QVariant init_value, QWidget *parent)
+	: SQComponentField(init_value, is_readonly, parent), m_Spin(new QSpinBox) {
+	QHBoxLayout *layout = new QHBoxLayout;
+	m_Spin->setDisabled(is_readonly);
+	m_Spin->setMinimum(min);
+	m_Spin->setMaximum(max);
+	m_Spin->setSingleStep(step);
+	m_Spin->setValue(init_value.toInt());
+	connect(m_Spin, &QSpinBox::valueChanged, this, &SQIntField::on_value_changed);
+	layout->addWidget(m_Spin);
+	setLayout(layout);
+	setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	layout->setContentsMargins(0, 0, 0, 0);
+	layout->setSpacing(6);
+}
+void SQIntField::serialize(QDataStream &data_stream) const { data_stream << m_Data.toInt(); }
+
+void SQIntField::deserialize(QDataStream &data_stream) {
+	int val;
+	data_stream >> val;
+	set_value(val);
+	m_Spin->setValue(val);
+}
+
+void SQIntField::on_value_changed(int val) { set_value(val); }
+
 SQFloatField::SQFloatField(bool readonly, double minimum, double maximum, double step, QVariant init_value, QWidget *parent)
 	: SQComponentField(init_value, readonly, parent), m_Spin(new QDoubleSpinBox) {
 	QHBoxLayout *layout = new QHBoxLayout;

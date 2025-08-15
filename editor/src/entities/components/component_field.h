@@ -5,6 +5,7 @@
 #include <QWidget>
 
 class QLineEdit;
+class QSpinBox;
 class QDoubleSpinBox;
 class QComboBox;
 class QAbstractItemModel;
@@ -29,6 +30,20 @@ class SQComponentField : public QWidget {
   protected:
 	bool m_IsReadonly;
 	QVariant m_Data;
+};
+
+class SQIntField : public SQComponentField {
+	Q_OBJECT
+  public:
+	explicit SQIntField(bool is_readonly = false, quint64 minimum = -100, quint64 max = 100, int step = 1, QVariant init_value = 1, QWidget *parent = nullptr);
+	void serialize(QDataStream &data_stream) const override;
+	void deserialize(QDataStream &data_stream) override;
+
+  private slots:
+	void on_value_changed(int val);
+
+  private:
+	QSpinBox *m_Spin;
 };
 
 class SQFloatField : public SQComponentField {

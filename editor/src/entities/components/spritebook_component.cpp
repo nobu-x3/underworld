@@ -12,6 +12,9 @@ SSpritebookComponent::SSpritebookComponent() : SComponent() {
 	SQDropdownField *atlas_dropdown = new SQDropdownField(m_AtlasFilterModel);
 	atlas_dropdown->setObjectName("Atlas");
 	m_ComponentFields.push_back(atlas_dropdown);
+	SQIntField *speed_input = new SQIntField(false, 0, 120, 1, 1);
+	speed_input->setObjectName("Rate");
+	m_ComponentFields.push_back(speed_input);
 }
 
 SSpritebookComponent::~SSpritebookComponent() {}
