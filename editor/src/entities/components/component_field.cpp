@@ -49,6 +49,7 @@ SQFloatField::SQFloatField(bool readonly, double minimum, double maximum, double
 	m_Spin->setMinimum(minimum);
 	m_Spin->setMaximum(maximum);
 	m_Spin->setSingleStep(step);
+	m_Spin->setValue(init_value.toDouble());
 	connect(m_Spin, &QDoubleSpinBox::valueChanged, this, &SQFloatField::on_value_changed);
 	layout->addWidget(m_Spin);
 	setLayout(layout);
