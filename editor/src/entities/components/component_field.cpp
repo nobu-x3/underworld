@@ -42,14 +42,19 @@ void SQFloatField::deserialize(QDataStream &data_stream) {
 	m_Spin->setValue(val);
 }
 
-SQVector2Field::SQVector2Field(bool readonly, double step, QVariant init_value) : SQComponentField(init_value, readonly), m_XSpin(new QDoubleSpinBox), m_YSpin(new QDoubleSpinBox) {
+SQVector2Field::SQVector2Field(bool readonly, double step, QVariant init_value, double min, double max, QWidget *parent)
+	: SQComponentField(init_value, readonly, parent), m_XSpin(new QDoubleSpinBox), m_YSpin(new QDoubleSpinBox) {
 	QHBoxLayout *layout = new QHBoxLayout;
 	m_XSpin->setDisabled(is_readonly());
 	m_XSpin->setSingleStep(step);
+	m_XSpin->setMinimum(min);
+	m_XSpin->setMaximum(max);
 	connect(m_XSpin, &QDoubleSpinBox::valueChanged, this, &SQVector2Field::on_value_changed_x);
 	layout->addWidget(m_XSpin);
 	m_YSpin->setDisabled(is_readonly());
 	m_YSpin->setSingleStep(step);
+	m_YSpin->setMinimum(min);
+	m_YSpin->setMaximum(max);
 	connect(m_YSpin, &QDoubleSpinBox::valueChanged, this, &SQVector2Field::on_value_changed_y);
 	layout->addWidget(m_YSpin);
 	setLayout(layout);

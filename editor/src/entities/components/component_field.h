@@ -46,7 +46,8 @@ class SQFloatField : public SQComponentField {
 class SQVector2Field : public SQComponentField {
 	Q_OBJECT
   public:
-	explicit SQVector2Field(bool is_readonly = false, double step = 0.5f, QVariant init_value = QVector2D(0.5f, 0.5f));
+	explicit SQVector2Field(bool is_readonly = false, double step = 0.5f, QVariant init_value = QVector2D(0.5f, 0.5f), double min = -1e9, double max = 1e9,
+							QWidget *parent = nullptr);
 	void serialize(QDataStream &data_stream) const override;
 	void deserialize(QDataStream &data_stream) override;
 
