@@ -6,6 +6,8 @@
 
 class QLineEdit;
 class QDoubleSpinBox;
+class QComboBox;
+class QAbstractItemModel;
 
 class SQComponentField : public QWidget {
 	Q_OBJECT
@@ -90,4 +92,18 @@ class SQStringEdit : public SQComponentField {
 
   private:
 	QLineEdit *m_LineEdit;
+};
+
+class SQDropdownField : public SQComponentField {
+	Q_OBJECT
+  public:
+	explicit SQDropdownField(QAbstractItemModel *model, bool is_readonly = false, QVariant init_value = QString(""), QWidget *parent = nullptr);
+	void serialize(QDataStream &data_stream) const override;
+	void deserialize(QDataStream &data_stream) override;
+
+  private slots:
+	void on_value_changed(const QString &val);
+
+  private:
+	QComboBox *m_ComboBox;
 };

@@ -1,22 +1,30 @@
 #include "entity_inspector.h"
+#include "components/component.h"
 #include "components/transform_component.h"
 #include <QHeaderView>
 #include <QLabel>
+#include <QMenu>
+#include <QPushButton>
 #include <QTimer>
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
 #include <QVBoxLayout>
 
-SQEntityInspector::SQEntityInspector(QWidget *parent) : QWidget(parent) {
+SQEntityInspector::SQEntityInspector(QWidget *parent) : QWidget(parent), m_AddComponentButton(new QPushButton) {
 	auto main_layout = new QVBoxLayout(this);
 	main_layout->setContentsMargins(0, 0, 0, 0);
 	main_layout->setSpacing(0);
 	setLayout(main_layout);
+	m_AddComponentButton->setText("+");
+	m_AddComponentButton->setSizePolicy(QSizePolicy::Policy::Minimum, QSizePolicy::Policy::Minimum);
+	setContextMenuPolicy(Qt::ActionsContextMenu);
+	connect(m_AddComponentButton, &QPushButton::pressed, this, [this]() { show_add_component_menu(); });
 }
 
 SQEntityInspector::~SQEntityInspector() {}
 
 result<> SQEntityInspector::set_entity(SEntity *entity) {
+	m_CurrentEntity = entity;
 	clear_layout();
 	if (!entity) {
 		return make_error("Entity given is null.");
@@ -44,6 +52,7 @@ result<> SQEntityInspector::set_entity(SEntity *entity) {
 		comp->populate_tree_widget(component_tree, component_item);
 	}
 	layout()->addWidget(component_tree);
+	layout()->addWidget(m_AddComponentButton);
 	component_tree->expandAll();
 	return result<>::success;
 }
@@ -51,6 +60,18 @@ result<> SQEntityInspector::set_entity(SEntity *entity) {
 void SQEntityInspector::set_entities(const QVector<SEntity *> &entities) {
 	SEntity *entity = entities.first();
 	set_entity(entity);
+}
+
+void SQEntityInspector::show_add_component_menu() {
+	if (!m_CurrentEntity)
+		return;
+	QMenu menu(this);
+	menu.addAction("Spritebook", [=]() {
+		std::unique_ptr<SComponent> comp = SComponent::factory(EComponentType::Spritebook);
+		m_CurrentEntity->add_component(std::move(comp));
+		set_entity(m_CurrentEntity);
+	});
+	menu.exec(QCursor::pos());
 }
 
 void SQEntityInspector::clear_layout() {

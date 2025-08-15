@@ -20,6 +20,7 @@ class SEntity final {
 	inline std::vector<SEntity> &children() { return m_Children; }
 	inline const std::vector<std::unique_ptr<SComponent>> &components() const { return m_Components; }
 	void add_child(SEntity entity);
+	void add_component(std::unique_ptr<SComponent> comp);
 	QString name() const;
 	const SComponent *find_component(const QUuid &id) const;
 	bool has_component(EComponentType type) const;

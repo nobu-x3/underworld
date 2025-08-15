@@ -1,9 +1,9 @@
 #include "component_field.h"
+#include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QHBoxLayout>
 #include <QLineEdit>
-#include <qspinbox.h>
-#include <qtypes.h>
+#include <qcombobox.h>
 
 SQComponentField::SQComponentField(QVariant init_value, bool is_readonly, QWidget *parent) : QWidget(parent), m_Data(std::move(init_value)), m_IsReadonly(is_readonly) {
 	setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
@@ -187,3 +187,41 @@ void SQStringEdit::deserialize(QDataStream &data_stream) {
 }
 
 void SQStringEdit::on_value_changed(const QString &val) { set_value(val); }
+
+SQDropdownField::SQDropdownField(QAbstractItemModel *model, bool is_readonly, QVariant init_value, QWidget *parent)
+	: SQComponentField(init_value, is_readonly, parent), m_ComboBox(new QComboBox) {
+	m_ComboBox->setModel(model);
+	if (init_value.isValid() && !init_value.toString().isEmpty()) {
+		int idx = m_ComboBox->findText(init_value.toString());
+		if (idx >= 0)
+			m_ComboBox->setCurrentIndex(idx);
+	}
+	m_ComboBox->setEnabled(!is_readonly);
+	auto layout = new QHBoxLayout(this);
+	layout->setContentsMargins(0, 0, 0, 0);
+	layout->setSpacing(6);
+	connect(m_ComboBox, &QComboBox::currentTextChanged, this, &SQDropdownField::on_value_changed);
+	layout->addWidget(m_ComboBox);
+	setLayout(layout);
+}
+
+void SQDropdownField::serialize(QDataStream &data_stream) const {
+	QString val = get_value().toString();
+	data_stream << static_cast<quint64>(val.size());
+	data_stream.writeRawData(val.toUtf8().data(), val.size());
+}
+
+void SQDropdownField::deserialize(QDataStream &data_stream) {
+	quint64 size;
+	data_stream >> size;
+	QVector<char> buf;
+	buf.resize(size);
+	data_stream.readRawData(buf.data(), size);
+	QString value{buf.data()};
+	set_value(value);
+	int index = m_ComboBox->findData(value);
+	m_ComboBox->setCurrentIndex(index);
+	setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+}
+
+void SQDropdownField::on_value_changed(const QString &val) { set_value(val); }

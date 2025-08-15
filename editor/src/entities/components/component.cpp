@@ -1,7 +1,11 @@
 #include "component.h"
+#include "../../assets/atlas_editor_manager.h"
+#include "../../assets/file_system_model.h"
 #include "component_field.h"
+#include "entities/components/component_base.h"
 #include "logger.h"
 #include "name_component.h"
+#include "spritebook_component.h"
 #include "transform_component.h"
 #include <QTreeWidget>
 
@@ -26,16 +30,39 @@ std::unique_ptr<SComponent> SComponent::factory(EComponentType type, QDataStream
 		std::unique_ptr<SComponent> transform = std::make_unique<STransform2DComponent>();
 		transform->deserialize(in);
 		return std::move(transform);
-	}
+	} break;
 	case EComponentType::Name: {
 		std::unique_ptr<SComponent> name = std::make_unique<SNameComponent>();
 		name->deserialize(in);
 		return std::move(name);
-	}
+	} break;
+	case EComponentType::Spritebook: {
+		std::unique_ptr<SComponent> spritebook = std::make_unique<SSpritebookComponent>();
+		spritebook->deserialize(in);
+		return std::move(spritebook);
+	} break;
 	default:
 		SFFATAL("Unknown component type.");
 		return nullptr;
 	}
+}
+
+std::unique_ptr<SComponent> SComponent::factory(EComponentType type) {
+	switch (type) {
+	case EComponentType::Transform: {
+		std::unique_ptr<SComponent> transform = std::make_unique<STransform2DComponent>();
+		return std::move(transform);
+	} break;
+	case EComponentType::Name: {
+		std::unique_ptr<SComponent> name = std::make_unique<SNameComponent>();
+		return std::move(name);
+	} break;
+	case EComponentType::Spritebook: {
+		std::unique_ptr<SComponent> spritebook = std::make_unique<SSpritebookComponent>();
+		return std::move(spritebook);
+	} break;
+	}
+	return nullptr;
 }
 
 void SComponent::populate_tree_widget(QTreeWidget *tree, QTreeWidgetItem *item) {

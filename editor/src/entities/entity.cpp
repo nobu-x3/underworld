@@ -32,6 +32,8 @@ QString SEntity::name() const {
 
 void SEntity::add_child(SEntity entity) { m_Children.push_back(std::move(entity)); }
 
+void SEntity::add_component(std::unique_ptr<SComponent> comp) { m_Components.push_back(std::move(comp)); }
+
 const SComponent *SEntity::find_component(const QUuid &id) const {
 	if (m_NameComponent.uuid() == id)
 		return &m_NameComponent;
