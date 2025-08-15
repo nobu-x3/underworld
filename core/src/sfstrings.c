@@ -5,7 +5,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 
-#define USE_STD_STR 0
+#define USE_STD_STR 1
 #if USE_STD_STR
 #include <string.h>
 #endif
@@ -132,6 +132,13 @@ i64 strncmpi(const char *str0, const char *str1, u32 max_len) {
 	return result;
 }
 
+i32 sfstrcmp(const char *str0, const char *str1) {
+	// @TODO: implement non-std version
+#if USE_STD_STR
+	return strcmp(str0, str1);
+#endif
+}
+
 bool is_lower(i32 codepoint) { return (codepoint >= 'a' && codepoint <= 'z') || (codepoint >= 0xE0 && codepoint <= 0xFF); }
 
 bool is_upper(i32 codepoint) { return (codepoint <= 'Z' && codepoint >= 'A') || (codepoint >= 0xC0 && codepoint <= 0xDF); }
@@ -170,47 +177,43 @@ void string_to_upper(char *str) {
 	}
 }
 
-bool string_equal(const char *str0, const char *str1) {
-    return sfstrncmp(str0, str1, U32_MAX) == 0;
+bool string_equal(const char *str0, const char *str1) { return sfstrncmp(str0, str1, U32_MAX) == 0; }
+
+bool string_equali(const char *str0, const char *str1) { return strncmpi(str0, str1, U32_MAX) == 0; }
+
+char *string_format(const char *format, ...) {
+	if (!format) {
+		return 0;
+	}
+	__builtin_va_list arg_ptr;
+	va_start(arg_ptr, format);
+	char *result = string_format_v(format, arg_ptr);
+	va_end(arg_ptr);
+	return result;
 }
 
-bool string_equali(const char *str0, const char *str1) {
-    return strncmpi(str0, str1, U32_MAX) == 0;
-}
+char *string_format_v(const char *format, __builtin_va_list va_listp) {
+	if (!format) {
+		return 0;
+	}
 
-char* string_format(const char* format, ...) {
-    if (!format) {
-        return 0;
-    }
-    __builtin_va_list arg_ptr;
-    va_start(arg_ptr, format);
-    char* result = string_format_v(format, arg_ptr);
-    va_end(arg_ptr);
-    return result;
-}
-
-char* string_format_v(const char* format, __builtin_va_list va_listp) {
-    if (!format) {
-        return 0;
-    }
-
-    // Create a copy of the va_listp since vsnprintf can invalidate the elements of the list
-    // while finding the required buffer length.
-    va_list list_copy;
+	// Create a copy of the va_listp since vsnprintf can invalidate the elements of the list
+	// while finding the required buffer length.
+	va_list list_copy;
 #ifdef _MSC_VER
-    list_copy = va_listp;
+	list_copy = va_listp;
 #elif defined(SFPLATFORM_APPLE)
-    list_copy = va_listp;
+	list_copy = va_listp;
 #else
-    va_copy(list_copy, va_listp);
+	va_copy(list_copy, va_listp);
 #endif
-    i32 length = vsnprintf(0, 0, format, list_copy);
-    va_end(list_copy);
-    char* buffer = sfalloc(MEMORY_TAG_STRING, length + 1);
-    if (!buffer) {
-        return 0;
-    }
-    vsnprintf(buffer, length + 1, format, va_listp);
-    buffer[length] = 0;
-    return buffer;
+	i32 length = vsnprintf(0, 0, format, list_copy);
+	va_end(list_copy);
+	char *buffer = sfalloc(MEMORY_TAG_STRING, length + 1);
+	if (!buffer) {
+		return 0;
+	}
+	vsnprintf(buffer, length + 1, format, va_listp);
+	buffer[length] = 0;
+	return buffer;
 }

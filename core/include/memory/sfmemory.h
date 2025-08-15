@@ -8,9 +8,9 @@ extern "C" {
 
 // Interface for a frame allocator.
 typedef struct frame_allocator_int {
-    void* (*allocate)(u64 size);
-    void (*free)(void* block, u64 size);
-    void (*free_all)(void);
+	void *(*allocate)(u64 size);
+	void (*free)(void *block, u64 size);
+	void (*free_all)(void);
 } frame_allocator_int;
 
 typedef enum memory_tag {
@@ -96,7 +96,7 @@ COREAPI void sffree_aligned(void *block, u64 size, u16 alignment, memory_tag tag
  * @param tag Indicates the use of the allocated block.
  * @returns If successful, a pointer to a block of allocated memory; otherwise 0.
  */
-COREAPI void* sfrealloc(void* block, u64 old_size, u64 new_size, memory_tag tag);
+COREAPI void *sfrealloc(void *block, u64 old_size, u64 new_size, memory_tag tag);
 
 /**
  * @brief Performs a memory reallocation from the host of the given size and alignment, and also frees the
@@ -110,8 +110,7 @@ COREAPI void* sfrealloc(void* block, u64 old_size, u64 new_size, memory_tag tag)
  * @param tag Indicates the use of the allocated block.
  * @returns If successful, a pointer to a block of allocated memory; otherwise 0.
  */
-COREAPI void* sfrealloc_aligned(void* block, u64 old_size, u64 new_size, u16 alignment, memory_tag tag);
-
+COREAPI void *sfrealloc_aligned(void *block, u64 old_size, u64 new_size, u16 alignment, memory_tag tag);
 
 /**
  * @brief Obtains a string containing a "printout" of memory usage, categorized by
@@ -159,6 +158,15 @@ COREAPI void *sfmemset(void *dest, i32 value, u64 size);
  * @returns If successful, a pointer to a block of allocated memory; otherwise 0.
  */
 COREAPI void *sfalloc(memory_tag tag, u64 size);
+
+/**
+ * @brief Performs a memory allocation from the host of the given size and zeroes the allocated memory. The allocation
+ * is tracked for the provided tag.
+ * @param tag Indicates the use of the allocated block.
+ * @param size The size of the allocation.
+ * @returns If successful, a pointer to a block of allocated zeroed memory; otherwise 0.
+ */
+COREAPI void *sfcalloc(memory_tag tag, u64 size);
 
 /**
  * @brief Frees the given block, and untracks its size from the given tag.

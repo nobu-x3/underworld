@@ -271,4 +271,10 @@ void *sfmemset(void *dest, i32 value, u64 size) { return platform_set_memory(des
 
 void *sfalloc(memory_tag tag, u64 size) { return sfalloc_aligned(size, 1, tag); }
 
+void *sfcalloc(memory_tag tag, u64 size) {
+	void *block = sfalloc_aligned(size, 1, tag);
+	sfmemzero(block, size);
+	return block;
+}
+
 void sffree(void *block, memory_tag tag, u64 size) { sffree_aligned(block, size, 1, tag); }

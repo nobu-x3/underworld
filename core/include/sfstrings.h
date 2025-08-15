@@ -43,6 +43,8 @@ COREAPI void string_free(const char *str);
 
 COREAPI i64 sfstrncmp(const char *str0, const char *str1, u32 max_len);
 
+COREAPI i32 sfstrcmp(const char *str0, const char *str1);
+
 COREAPI i64 strncmpi(const char *str0, const char *str1, u32 max_len);
 
 /**
