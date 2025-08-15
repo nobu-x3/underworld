@@ -207,7 +207,13 @@ void SQStringEdit::deserialize(QDataStream &data_stream) {
 	QVector<char> buf;
 	buf.resize(size);
 	data_stream.readRawData(buf.data(), size);
-	QString value{buf.data()};
+	// This is dumb but I don't know how to do it otherwise. I'm getting garbage if I'm passing buf.data() to value constructor without size.
+	QVector<QChar> qchar_arr{};
+	qchar_arr.reserve(size);
+	for (char c : buf) {
+		qchar_arr.push_back(c);
+	}
+	QString value{qchar_arr.data(), static_cast<qsizetype>(size)};
 	set_value(value);
 	m_LineEdit->setText(value);
 	setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
@@ -223,6 +229,7 @@ SQDropdownField::SQDropdownField(QAbstractItemModel *model, bool is_readonly, QV
 		if (idx >= 0)
 			m_ComboBox->setCurrentIndex(idx);
 	}
+	set_value(init_value);
 	m_ComboBox->setEnabled(!is_readonly);
 	auto layout = new QHBoxLayout(this);
 	layout->setContentsMargins(0, 0, 0, 0);
@@ -235,7 +242,7 @@ SQDropdownField::SQDropdownField(QAbstractItemModel *model, bool is_readonly, QV
 void SQDropdownField::serialize(QDataStream &data_stream) const {
 	QString val = get_value().toString();
 	data_stream << static_cast<quint64>(val.size());
-	data_stream.writeRawData(val.toUtf8().data(), val.size());
+	data_stream.writeRawData(val.toUtf8().data(), val.toUtf8().size());
 }
 
 void SQDropdownField::deserialize(QDataStream &data_stream) {
@@ -244,9 +251,15 @@ void SQDropdownField::deserialize(QDataStream &data_stream) {
 	QVector<char> buf;
 	buf.resize(size);
 	data_stream.readRawData(buf.data(), size);
-	QString value{buf.data()};
+	// This is dumb but I don't know how to do it otherwise. I'm getting garbage if I'm passing buf.data() to value constructor without size.
+	QVector<QChar> qchar_arr{};
+	qchar_arr.reserve(size);
+	for (char c : buf) {
+		qchar_arr.push_back(c);
+	}
+	QString value{qchar_arr.data(), static_cast<qsizetype>(size)};
 	set_value(value);
-	int index = m_ComboBox->findData(value);
+	int index = m_ComboBox->findData(value, Qt::DisplayRole);
 	m_ComboBox->setCurrentIndex(index);
 	setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 }
