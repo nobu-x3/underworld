@@ -2,6 +2,7 @@
 
 #include "component_base.h"
 #include "entities/entity.h"
+#include <stdio.h>
 #include <types/mat3.h>
 #include <types/result.h>
 #include <types/vec2.h>
@@ -23,6 +24,7 @@ typedef struct {
 } transform2d_t;
 
 SF_DEF_COMPONENT_POOL(transform2d, transform2d_t);
+RESULT_TYPE(result_transform2d, transform2d_t, char *, NULL, string_free);
 
 /* local matrix = T * R * S (translate then rotate then scale) */
 GAMEAPI mat3 transform2d_local_mat(const transform2d_t *t);
@@ -49,6 +51,14 @@ GAMEAPI result transform2d_set_parent(entity_mgr *mgr, transform2d_pool *transfo
  * Computes by walking up parents and multiplying parent.world * local.
  */
 GAMEAPI result_mat3 transform2d_world(entity_mgr *mgr, transform2d_pool *tp, entity_t e);
+
+/**
+ * @brief Parses transform from the given file.
+ * @param file File handle that is set to the position we should be parsing from.
+ * @param uuid Uuid of the entity currently being parsed.
+ * */
+GAMEAPI result_transform2d transform2d_parse(FILE *file, u128 uuid);
+
 #ifdef __cplusplus
 }
 #endif

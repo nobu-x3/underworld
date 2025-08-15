@@ -2,6 +2,7 @@
 #include "containers/darray.h"
 #include "entities/components/transform2d.h"
 #include "entities/entity.h"
+#include "gamelib_util.h"
 #include "memory/sfmemory.h"
 #include "resources.h"
 #include "sfstrings.h"
@@ -134,16 +135,6 @@ typedef struct {
 	u32 layers_size;
 } SceneHeader;
 #pragma pack(pop)
-
-static double le64toh_double(double value) {
-	union {
-		double d;
-		uint64_t u;
-	} converter;
-	converter.d = value;
-	converter.u = le64toh(converter.u);
-	return converter.d;
-}
 
 static bool parse_tilemap_layer(FILE *file, int index, darray_tilemap *tilemaps) {
 	u16 len;
@@ -292,41 +283,11 @@ static result_entity parse_entity(FILE *file, entity_mgr *mgr, SceneComponentPoo
 		SFERROR("Failed to read transform component's type of entity with uuid %d - broken format.", uuid);
 		return result_entity_err("Failed to read name component's type of entity - broken format.");
 	}
-	u64 x = 0, y = 0;
-	if (fread(&x, sizeof(u64), 1, file) != 1) {
-		SFERROR("Failed to read entity's x position, uuid %d - broken format.", uuid);
-		return result_entity_err("Failed to read entity's position - broken format.");
+	result_transform2d transform_result = transform2d_parse(file, uuid);
+	if (!transform_result.ok) {
+		return result_entity_err(transform_result.error);
 	}
-	if (fread(&y, sizeof(u64), 1, file) != 1) {
-		SFERROR("Failed to read entity's y position, uuid %d - broken format.", uuid);
-		return result_entity_err("Failed to read entity's position - broken format.");
-	}
-	x = le64toh(x);
-	y = le64toh(y);
-	vec2 position = {0};
-	sfmemcpy(&position.x, &x, sizeof(f64));
-	sfmemcpy(&position.y, &y, sizeof(f64));
-	if (fread(&x, sizeof(u64), 1, file) != 1) {
-		SFERROR("Failed to read entity's x scale, uuid %d - broken format.", uuid);
-		return result_entity_err("Failed to read entity's scale - broken format.");
-	}
-	if (fread(&y, sizeof(u64), 1, file) != 1) {
-		SFERROR("Failed to read entity's y scale, uuid %d - broken format.", uuid);
-		return result_entity_err("Failed to read entity's scale - broken format.");
-	}
-	x = le64toh(x);
-	y = le64toh(y);
-	vec2 scale = {0};
-	sfmemcpy(&scale.x, &x, sizeof(f64));
-	sfmemcpy(&scale.y, &y, sizeof(f64));
-	if (fread(&x, sizeof(u64), 1, file) != 1) {
-		SFERROR("Failed to read entity's rotation, uuid %d - broken format.", uuid);
-		return result_entity_err("Failed to read entity's rotation - broken format.");
-	}
-	x = le64toh(x);
-	f64 rotation;
-	sfmemcpy(&rotation, &x, sizeof(f64));
-	transform2d_t transform = {position, scale, rotation};
+	transform2d_t transform = transform_result.value;
 	transform2d_add(&pools->transform_pool, this_entity, transform, alloc_fn, free_fn);
 	result res = transform2d_set_parent(mgr, &pools->transform_pool, this_entity, parent_entity);
 	if (!res.ok) {

@@ -1,7 +1,9 @@
 #include "entities/components/transform2d.h"
 #include "gamelib_defines.h"
-#include "types/mat3.h"
-#include "types/result.h"
+#include <endian.h>
+#include <logger.h>
+#include <types/mat3.h>
+#include <types/result.h>
 
 mat3 transform2d_local_mat(const transform2d_t *t) {
 	mat3 T = mat3_translate(t->position);
@@ -170,4 +172,43 @@ result_mat3 transform2d_world(entity_mgr *mgr, transform2d_pool *tp, entity_t e)
 	t->world = out;
 	t->world_dirty = 0;
 	return result_mat3_ok(out);
+}
+
+result_transform2d transform2d_parse(FILE *file, u128 uuid) {
+	u64 x = 0, y = 0;
+	if (fread(&x, sizeof(u64), 1, file) != 1) {
+		SFERROR("Failed to read entity's x position, uuid %d - broken format.", uuid);
+		return result_transform2d_err("Failed to read entity's position - broken format.");
+	}
+	if (fread(&y, sizeof(u64), 1, file) != 1) {
+		SFERROR("Failed to read entity's y position, uuid %d - broken format.", uuid);
+		return result_transform2d_err("Failed to read entity's position - broken format.");
+	}
+	x = le64toh(x);
+	y = le64toh(y);
+	vec2 position = {0};
+	sfmemcpy(&position.x, &x, sizeof(f64));
+	sfmemcpy(&position.y, &y, sizeof(f64));
+	if (fread(&x, sizeof(u64), 1, file) != 1) {
+		SFERROR("Failed to read entity's x scale, uuid %d - broken format.", uuid);
+		return result_transform2d_err("Failed to read entity's scale - broken format.");
+	}
+	if (fread(&y, sizeof(u64), 1, file) != 1) {
+		SFERROR("Failed to read entity's y scale, uuid %d - broken format.", uuid);
+		return result_transform2d_err("Failed to read entity's scale - broken format.");
+	}
+	x = le64toh(x);
+	y = le64toh(y);
+	vec2 scale = {0};
+	sfmemcpy(&scale.x, &x, sizeof(f64));
+	sfmemcpy(&scale.y, &y, sizeof(f64));
+	if (fread(&x, sizeof(u64), 1, file) != 1) {
+		SFERROR("Failed to read entity's rotation, uuid %d - broken format.", uuid);
+		return result_transform2d_err("Failed to read entity's rotation - broken format.");
+	}
+	x = le64toh(x);
+	f64 rotation;
+	sfmemcpy(&rotation, &x, sizeof(f64));
+	transform2d_t transform = {position, scale, rotation};
+	return result_transform2d_ok(transform);
 }
