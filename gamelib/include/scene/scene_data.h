@@ -3,6 +3,7 @@
 #include "entities/components/transform2d.h"
 #include "entities/entity.h"
 #include "gamelib_defines.h"
+#include "resources/atlas.h"
 #include <containers/darray.h>
 #include <render_platform.h>
 #include <types/rect.h>
@@ -12,20 +13,7 @@ extern "C" {
 #endif
 
 typedef struct {
-	Image *img;
-	darray_irect subtexture_rects;
-} Atlas;
-
-GAMEAPI void atlas_deinit(Atlas *atlas);
-
-typedef struct {
-	rect position;
-	u32 subtexture_index;
-} TextureRef;
-DARRAY_TYPE_NAMED(TextureRef, texture_ref)
-
-typedef struct {
-	Atlas atlas;
+	atlas_t atlas;
 	darray_texture_ref texture_refs;
 } TilemapLayer;
 DARRAY_TYPE_NAMED(TilemapLayer, tilemap);

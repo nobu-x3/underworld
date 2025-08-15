@@ -19,6 +19,8 @@ set(GAMELIB_FILES
     src/scene/scene_data.c
     src/entities/entity.c
     src/entities/components/transform2d.c
+    src/entities/components/spritebook.c
+    src/resources/atlas.c
 )
 
 add_library(${LIB_NAME}

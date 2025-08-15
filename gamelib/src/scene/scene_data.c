@@ -1,10 +1,11 @@
 #include "scene/scene_data.h"
 #include "containers/darray.h"
+#include "entities/components/component_base.h"
+#include "entities/components/spritebook.h"
 #include "entities/components/transform2d.h"
 #include "entities/entity.h"
 #include "gamelib_util.h"
 #include "memory/sfmemory.h"
-#include "resources.h"
 #include "sfstrings.h"
 #include <endian.h>
 #include <limits.h>
@@ -17,116 +18,6 @@
 #define CURRENT_FILE_VERSION 1
 #define ATLAS_MAGIC 0x41544C53; // "ATLS"
 #define ATLAS_VERSION 1;
-
-#pragma pack(push, 1)
-typedef struct {
-	u32 magic;
-	u16 version;
-	u16 texture_count;
-	u32 rect_count;
-	u32 png_size;
-} AtlasFileHeader;
-#pragma pack(pop)
-
-bool atlas_load(const char *path, Atlas *out_atlas) {
-	FILE *file = fopen(path, "rb");
-	if (!file) {
-		SFERROR("Failed to open atlas file with given path: %s", path);
-		return false;
-	}
-	defer { fclose(file); };
-	AtlasFileHeader atlas_header;
-	if (fread(&atlas_header, sizeof(AtlasFileHeader), 1, file) != 1) {
-		SFERROR("Failed to read the atlas header.");
-		return false;
-	}
-	atlas_header.magic = le32toh(atlas_header.magic);
-	atlas_header.version = le16toh(atlas_header.version);
-	atlas_header.texture_count = le16toh(atlas_header.texture_count);
-	atlas_header.rect_count = le32toh(atlas_header.rect_count);
-	atlas_header.png_size = le32toh(atlas_header.png_size);
-	for (u32 i = 0; i < atlas_header.texture_count; ++i) {
-		u16 len;
-		if (fread(&len, sizeof(u16), 1, file) != 1) {
-			SFERROR("Failed to read texture length.");
-			return false;
-		}
-		len = le16toh(len);
-		// NOTE: I actually don't need add nullchar here because I don't use the relative path at all. I just do it for symmetry with other string reads.
-		char *texture_relative_path = alloca(sizeof(char) * (len + 1));
-		if (fread(texture_relative_path, sizeof(char), len, file) != len) {
-			SFERROR("Count not read atlas path at index %d.", i);
-			return false;
-		}
-		texture_relative_path[len + 1] = '\0';
-	}
-	darray_irect rects = darray_irect_reserve(atlas_header.rect_count);
-	for (u32 i = 0; i < atlas_header.rect_count; ++i) {
-		// u32 x, y, width, height;
-		// if (fread(&x, sizeof(u32), 1, file) != 1) {
-		// 	SFERROR("Failed to read x of rect number %d.", i);
-		// 	darray_irect_destroy(&rects);
-		// 	return NULL;
-		// }
-		// x = le32toh(x);
-		// if (fread(&y, sizeof(u32), 1, file) != 1) {
-		// 	SFERROR("Failed to read y of rect number %d.", i);
-		// 	darray_irect_destroy(&rects);
-		// 	return NULL;
-		// }
-		// y = le32toh(y);
-		// if (fread(&width, sizeof(u32), 1, file) != 1) {
-		// 	SFERROR("Failed to read width of rect number %d.", i);
-		// 	darray_irect_destroy(&rects);
-		// 	return NULL;
-		// }
-		// width = le32toh(width);
-		// if (fread(&height, sizeof(u32), 1, file) != 1) {
-		// 	SFERROR("Failed to read height of rect number %d.", i);
-		// 	darray_irect_destroy(&rects);
-		// 	return NULL;
-		// }
-		// height = le32toh(height);
-		irect rect;
-		if (fread(&rect, sizeof(irect), 1, file) != 1) {
-			SFERROR("Failed to read rect data at index %d", i);
-			darray_irect_destroy(&rects);
-			return false;
-		}
-		rect.x = le32toh(rect.x);
-		rect.y = le32toh(rect.y);
-		rect.width = le32toh(rect.width);
-		rect.height = le32toh(rect.height);
-		darray_irect_push(&rects, rect);
-	}
-	Image *atlas_img = NULL;
-	if (atlas_header.png_size > 0) {
-		char *img_buffer = alloca(sizeof(char) * atlas_header.png_size);
-		if (fread(img_buffer, sizeof(char), atlas_header.png_size, file) != atlas_header.png_size) {
-			SFERROR("Failed to read image data of atlas at path %s", path);
-			darray_irect_destroy(&rects);
-			return false;
-		}
-		atlas_img = renderapi_load_image_from_buffer(img_buffer, atlas_header.png_size, 4);
-		if (!atlas_img) {
-			darray_irect_destroy(&rects);
-			return false;
-		}
-	}
-	out_atlas->img = atlas_img;
-	out_atlas->subtexture_rects = rects;
-	return true;
-}
-
-void atlas_deinit(Atlas *atlas) {
-	if (!atlas)
-		return;
-	if (atlas->img) {
-		renderapi_free_image(atlas->img);
-		atlas->img = NULL;
-	}
-	darray_irect_destroy(&atlas->subtexture_rects);
-}
 
 #pragma pack(push, 1)
 typedef struct {
@@ -156,11 +47,13 @@ static bool parse_tilemap_layer(FILE *file, int index, darray_tilemap *tilemaps)
 		SFERROR("Atlas with path %s (index %d) does not exist.", atlas_full_path, index);
 		return false;
 	}
-	Atlas atlas;
-	if (!atlas_load(atlas_full_path, &atlas)) {
+	result_atlas atlas_result = atlas_load(atlas_full_path);
+	if (!atlas_result.ok) {
+		SFERROR(atlas_result.error);
 		SFERROR("Scene will not be loaded because one of the layers (at index %d) failed to load.", index);
 		return false;
 	}
+	atlas_t atlas = atlas_result.value;
 	u32 ref_count;
 	if (fread(&ref_count, sizeof(u32), 1, file) != 1) {
 		SFERROR("Count not read texture reference count of layer at index %d.", index);
@@ -224,7 +117,7 @@ static bool parse_tilemap_layer(FILE *file, int index, darray_tilemap *tilemaps)
 		w = le64toh_double(w);
 		h = le64toh_double(h);
 		rect ref_rect = {x, y, w, h};
-		TextureRef ref = {ref_rect, texture_index};
+		texture_ref_t ref = {ref_rect, texture_index};
 		darray_texture_ref_push(&texture_refs, ref);
 	}
 	TilemapLayer layer = {atlas, texture_refs};
@@ -253,6 +146,7 @@ void tilemap_deinit(TilemapLayer *tilemap) {
 
 typedef struct {
 	transform2d_pool transform_pool;
+	spritebook_pool spritebook_pool;
 } SceneComponentPools;
 
 static result_entity parse_entity(FILE *file, entity_mgr *mgr, SceneComponentPools *pools, void *(*alloc_fn)(u64), void (*free_fn)(void *, u64), entity_t parent_entity) {
@@ -300,6 +194,28 @@ static result_entity parse_entity(FILE *file, entity_mgr *mgr, SceneComponentPoo
 	}
 	components_size = le64toh(components_size);
 	for (u64 i = 0; i < components_size; ++i) {
+		u32 component_type = 0;
+		if (fread(&component_type, sizeof(u32), 1, file) != 1) {
+			SFERROR("Failed to read entity's component type, uuid %d - broken format.", uuid);
+			return result_entity_err("Failed to read entity's component type - broken format.");
+		}
+		component_type = le32toh(component_type);
+		switch (component_type) {
+		case COMPONENTTYPE_TRANSFORM:
+			SFFATAL("Entity with uuid %d has more than one transform - should not be possible.", uuid);
+			return result_entity_err("Entity has more than one transform - should not be possible.");
+			break;
+		case COMPONENTTYPE_SPRITEBOOK: {
+			result_spritebook_t spritebook_result = spritebook_parse(file, uuid);
+			if (!spritebook_result.ok) {
+				return result_entity_err(spritebook_result.error);
+			}
+			spritebook_add(&pools->spritebook_pool, this_entity, spritebook_result.value, entity_alloc_fn, entity_free_fn);
+		} break;
+		default:
+			return result_entity_err("Unknown component type.");
+			break;
+		}
 		// parse other component types
 	}
 	u64 children_count = 0;
