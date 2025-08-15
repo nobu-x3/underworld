@@ -5,8 +5,6 @@
 #include <QObject>
 #include <QPixmap>
 
-class SQFileSystemModel;
-
 struct SAtlasMeta {
 	QString base_path = "";
 	int textures_count = 0;
@@ -30,17 +28,15 @@ class SEditorAtlasManager : public QObject {
 	SEditorAtlasManager();
 	~SEditorAtlasManager();
 	static SEditorAtlasManager &instance();
-	void init(SQFileSystemModel *model);
+	void init();
 	SAtlas *get_atlas_from_model_row(int row);
 	void change_atlas_textures(const QString &atlas_full_path, const QStringList &textures_full_path);
 	SAtlas *create_new_empty_atlas(const QString &atlas_full_path);
 	SAtlas *get_atlas(const QString &atlas_full_path);
 
   private:
-	void init_impl(SQFileSystemModel *model);
 	void create_atlas_cache();
 
   private:
-	SQFileSystemModel *m_Model;
 	QMap<QString, SAtlas> m_AtlasCache;
 };

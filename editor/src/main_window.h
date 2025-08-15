@@ -25,7 +25,6 @@ class SQMainWindow : public QMainWindow {
 	void write_settings();
 
   private:
-	SQFileSystemModel *m_FSModel{nullptr};
 	SQAssetBrowserDock *m_AssetBrowser{nullptr};
 	SQAtlasEditorDock *m_AtlasEditor{nullptr};
 	SQSceneEditorDock *m_SceneEditor{nullptr};

@@ -11,9 +11,9 @@ typedef struct sf_dense_header {
 	u32 entity_index;
 } sf_dense_header;
 
-typedef enum EComponentType {
+typedef enum ComponentType {
 	COMPONENTTYPE_TRANSFORM,
-} EComponentType;
+} ComponentType;
 
 /* NAME = pool name prefix (e.g. health), ctype = component struct type */
 #define SF_DEF_COMPONENT_POOL(NAME, ctype)                                                                                                                                         \

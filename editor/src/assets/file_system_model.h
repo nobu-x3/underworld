@@ -10,7 +10,7 @@ enum class EAssetType {
 	Texture,
 	Atlas,
 	Shader,
-    Scene,
+	Scene,
 };
 
 namespace EFileModelField {
@@ -35,6 +35,7 @@ class SQFileSystemModel : public QAbstractItemModel {
 		RawDataRole = Qt::UserRole + 2,
 	};
 
+	static SQFileSystemModel &instance();
 	explicit SQFileSystemModel(QObject *parent = nullptr);
 	~SQFileSystemModel();
 	int columnCount(const QModelIndex &parent = QModelIndex()) const override;

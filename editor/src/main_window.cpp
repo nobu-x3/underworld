@@ -31,10 +31,9 @@ SQMainWindow::SQMainWindow(QWidget *parent, Qt::WindowFlags flags) : QMainWindow
 		SFFATAL("Failed to initialize memory system.");
 		exit(1);
 	}
-	m_FSModel = new SQFileSystemModel(this);
-	m_FSModel->init_model(get_project_full_path());
-	SEditorAtlasManager::instance().init(m_FSModel);
-	SEditorSceneManager::instance().init(m_FSModel);
+	SQFileSystemModel::instance().init_model(get_project_full_path());
+	SEditorAtlasManager::instance().init();
+	SEditorSceneManager::instance().init();
 	init_docks();
 	create_menus();
 	read_settings();
@@ -46,15 +45,16 @@ SQMainWindow::~SQMainWindow() {
 }
 
 void SQMainWindow::init_docks() {
-	m_AssetBrowser = new SQAssetBrowserDock(m_FSModel, this);
+	auto *fs_model = &SQFileSystemModel::instance();
+	m_AssetBrowser = new SQAssetBrowserDock(fs_model, this);
 	addDockWidget(Qt::BottomDockWidgetArea, m_AssetBrowser);
-	m_AtlasEditor = new SQAtlasEditorDock(m_FSModel, this);
+	m_AtlasEditor = new SQAtlasEditorDock(fs_model, this);
 	addDockWidget(Qt::RightDockWidgetArea, m_AtlasEditor);
-	m_SceneEditor = new SQSceneEditorDock(m_FSModel, this);
+	m_SceneEditor = new SQSceneEditorDock(fs_model, this);
 	addDockWidget(Qt::TopDockWidgetArea, m_SceneEditor);
-	m_SceneLayerEditor = new SQSceneLayerEditorDock(m_FSModel, this);
+	m_SceneLayerEditor = new SQSceneLayerEditorDock(fs_model, this);
 	addDockWidget(Qt::RightDockWidgetArea, m_SceneLayerEditor);
-	m_AtlasBrushPicker = new SQAtlasBrushPickerDock(m_FSModel, this);
+	m_AtlasBrushPicker = new SQAtlasBrushPickerDock(fs_model, this);
 	addDockWidget(Qt::RightDockWidgetArea, m_AtlasBrushPicker);
 	connect(m_AtlasBrushPicker->editor(), &SQAtlasBrushPicker::brush_changed, m_SceneEditor->editor(), &SQSceneEditor::on_brush_changed);
 	connect(m_SceneEditor->editor(), &SQSceneEditor::scene_selected, m_SceneLayerEditor->editor(), &SQSceneLayerEditor::on_new_scene_selected);

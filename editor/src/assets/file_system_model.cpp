@@ -10,6 +10,11 @@
 #include <qnamespace.h>
 #include <qvariant.h>
 
+SQFileSystemModel &SQFileSystemModel::instance() {
+	static SQFileSystemModel model{};
+	return model;
+}
+
 EAssetType get_assetpath_from_path(const QString &path) {
 	if (path.endsWith(".jpg") || path.endsWith(".png") || path.endsWith(".dds") || path.endsWith(".bmp"))
 		return EAssetType::Texture;

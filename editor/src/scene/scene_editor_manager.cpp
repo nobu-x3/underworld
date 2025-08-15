@@ -1,6 +1,5 @@
 #include "scene_editor_manager.h"
 #include "../assets/file_system_model.h"
-#include "../editor_file_system.h"
 #include <logger.h>
 
 static SEditorSceneManager mgr{};
@@ -11,11 +10,11 @@ SEditorSceneManager::SEditorSceneManager() {}
 
 SEditorSceneManager::~SEditorSceneManager() {}
 
-void SEditorSceneManager::init(SQFileSystemModel *model) {
-	if (model->is_loaded())
-		init_impl(model);
+void SEditorSceneManager::init() {
+	if (SQFileSystemModel::instance().is_loaded())
+		create_scene_cache();
 	else
-		connect(model, &SQFileSystemModel::loading_finished, this, [=]() { init_impl(model); });
+		connect(&SQFileSystemModel::instance(), &SQFileSystemModel::loading_finished, this, [=]() { create_scene_cache(); });
 }
 
 void SEditorSceneManager::change_atlases(const QString &scene_full_path, const QStringList &atlas_full_paths) {
@@ -60,7 +59,7 @@ SSceneData *SEditorSceneManager::create_new_empty_scene(const QString &scene_ful
 	SSceneData scene_data{};
 	scene_data.save(scene_full_path);
 	m_SceneCache[scene_full_path] = std::move(scene_data);
-	m_Model->import_asset(scene_full_path);
+	SQFileSystemModel::instance().import_asset(scene_full_path);
 	return &m_SceneCache[scene_full_path];
 }
 
@@ -70,14 +69,9 @@ SSceneData *SEditorSceneManager::get_scene(const QString &scene_full_path) {
 	return &m_SceneCache[scene_full_path];
 }
 
-void SEditorSceneManager::init_impl(SQFileSystemModel *model) {
-	m_Model = model;
-	create_scene_cache();
-}
-
 void SEditorSceneManager::create_scene_cache() {
-	for (int i = 0; i < m_Model->rowCount(); ++i) {
-		QModelIndex type_index = m_Model->index(i, EFileModelField::TYPE);
+	for (int i = 0; i < SQFileSystemModel::instance().rowCount(); ++i) {
+		QModelIndex type_index = SQFileSystemModel::instance().index(i, EFileModelField::TYPE);
 		if (!type_index.isValid()) {
 			SFERROR("SSceneEditorManager::create_scene_cache - there was an error with the model while getting asset type.");
 			continue;
@@ -85,7 +79,7 @@ void SEditorSceneManager::create_scene_cache() {
 		EAssetType asset_type = type_index.data(SQFileSystemModel::RawDataRole).value<EAssetType>();
 		if (asset_type != EAssetType::Scene)
 			continue;
-		QModelIndex full_path_index = m_Model->index(i, EFileModelField::PATH);
+		QModelIndex full_path_index = SQFileSystemModel::instance().index(i, EFileModelField::PATH);
 		if (!full_path_index.isValid()) {
 			SFERROR("SSceneEditorManager::create_scene_cache - there was an error with the model while getting atlas' full path.");
 			continue;

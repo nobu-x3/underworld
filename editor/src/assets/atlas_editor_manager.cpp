@@ -133,16 +133,11 @@ SEditorAtlasManager::SEditorAtlasManager() {}
 
 SEditorAtlasManager::~SEditorAtlasManager() {}
 
-void SEditorAtlasManager::init(SQFileSystemModel *model) {
-	if (model->is_loaded())
-		init_impl(model);
+void SEditorAtlasManager::init() {
+	if (SQFileSystemModel::instance().is_loaded())
+		create_atlas_cache();
 	else
-		connect(model, &SQFileSystemModel::loading_finished, this, [=]() { init_impl(model); });
-}
-
-void SEditorAtlasManager::init_impl(SQFileSystemModel *model) {
-	m_Model = model;
-	create_atlas_cache();
+		connect(&SQFileSystemModel::instance(), &SQFileSystemModel::loading_finished, this, [=]() { create_atlas_cache(); });
 }
 
 #pragma pack(push, 1)
@@ -160,8 +155,8 @@ constexpr quint16 ATLAS_VERSION = 1;
 
 // TODO: make this multithreaded
 void SEditorAtlasManager::create_atlas_cache() {
-	for (int i = 0; i < m_Model->rowCount(); ++i) {
-		QModelIndex type_index = m_Model->index(i, EFileModelField::TYPE);
+	for (int i = 0; i < SQFileSystemModel::instance().rowCount(); ++i) {
+		QModelIndex type_index = SQFileSystemModel::instance().index(i, EFileModelField::TYPE);
 		if (!type_index.isValid()) {
 			SFERROR("SEditorAtlasManager::create_atlas_cache - error getting asset type.");
 			continue;
@@ -169,7 +164,7 @@ void SEditorAtlasManager::create_atlas_cache() {
 		EAssetType asset_type = type_index.data(SQFileSystemModel::RawDataRole).value<EAssetType>();
 		if (asset_type != EAssetType::Atlas)
 			continue;
-		QModelIndex full_path_index = m_Model->index(i, EFileModelField::PATH);
+		QModelIndex full_path_index = SQFileSystemModel::instance().index(i, EFileModelField::PATH);
 		if (!full_path_index.isValid()) {
 			SFERROR("SEditorAtlasManager::create_atlas_cache - error getting atlas path.");
 			continue;
@@ -306,7 +301,7 @@ void SEditorAtlasManager::change_atlas_textures(const QString &atlas_full_path, 
 }
 
 SAtlas *SEditorAtlasManager::get_atlas_from_model_row(int row) {
-	QModelIndex index = m_Model->index(row, EFileModelField::META_PATH);
+	QModelIndex index = SQFileSystemModel::instance().index(row, EFileModelField::META_PATH);
 	QString meta_path = index.data().toString();
 	return &m_AtlasCache[meta_path];
 }
@@ -316,7 +311,7 @@ SAtlas *SEditorAtlasManager::create_new_empty_atlas(const QString &atlas_full_pa
 	atlas.meta.base_path = get_base_path_from_abs(atlas_full_path);
 	atlas.save(atlas_full_path);
 	m_AtlasCache.insert(atlas_full_path, std::move(atlas));
-	m_Model->import_asset(std::move(atlas_full_path));
+	SQFileSystemModel::instance().import_asset(std::move(atlas_full_path));
 	return &m_AtlasCache[atlas_full_path];
 }
 
