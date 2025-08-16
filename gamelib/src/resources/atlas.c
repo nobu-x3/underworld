@@ -3,6 +3,9 @@
 #include <resources.h>
 #include <stdio.h>
 
+#define ATLAS_MAGIC 0x41544C53; // "ATLS"
+#define ATLAS_VERSION 1;
+
 #pragma pack(push, 1)
 typedef struct {
 	u32 magic;

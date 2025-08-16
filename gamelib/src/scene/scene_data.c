@@ -1,11 +1,13 @@
 #include "scene/scene_data.h"
 #include "containers/darray.h"
+#include "containers/hashmap.h"
 #include "entities/components/component_base.h"
 #include "entities/components/spritebook.h"
 #include "entities/components/transform2d.h"
 #include "entities/entity.h"
 #include "gamelib_util.h"
 #include "memory/sfmemory.h"
+#include "resources/atlas.h"
 #include "sfstrings.h"
 #include <endian.h>
 #include <limits.h>
@@ -16,8 +18,6 @@
 
 #define LVLE_MAGIC 0x4C564C45 // u32
 #define CURRENT_FILE_VERSION 1
-#define ATLAS_MAGIC 0x41544C53; // "ATLS"
-#define ATLAS_VERSION 1;
 
 #pragma pack(push, 1)
 typedef struct {
@@ -27,7 +27,7 @@ typedef struct {
 } SceneHeader;
 #pragma pack(pop)
 
-static bool parse_tilemap_layer(FILE *file, int index, darray_tilemap *tilemaps) {
+static bool parse_tilemap_layer(FILE *file, int index, darray_tilemap *tilemaps, atlas_registry *atlas_reg) {
 	u16 len;
 	if (fread(&len, sizeof(u16), 1, file) != 1) {
 		SFERROR("Could not read length of string at index %d.", index);
@@ -47,17 +47,22 @@ static bool parse_tilemap_layer(FILE *file, int index, darray_tilemap *tilemaps)
 		SFERROR("Atlas with path %s (index %d) does not exist.", atlas_full_path, index);
 		return false;
 	}
-	result_atlas atlas_result = atlas_load(atlas_full_path);
-	if (!atlas_result.ok) {
-		SFERROR(atlas_result.error);
-		SFERROR("Scene will not be loaded because one of the layers (at index %d) failed to load.", index);
-		return false;
+	u64 atlas_full_path_hash = hashmap_default_hash_str(atlas_full_path);
+	if (!hashmap_atlas_contains(&atlas_reg->map, &atlas_full_path_hash)) {
+		result_atlas atlas_result = atlas_load(atlas_full_path);
+		if (!atlas_result.ok) {
+			SFERROR(atlas_result.error);
+			SFERROR("Scene will not be loaded because one of the layers (at index %d) failed to load.", index);
+			return false;
+		}
+		atlas_t atlas = atlas_result.value;
+		hashmap_atlas_insert(&atlas_reg->map, atlas_full_path_hash, atlas);
 	}
-	atlas_t atlas = atlas_result.value;
+	atlas_t *atlas = hashmap_atlas_get(&atlas_reg->map, &atlas_full_path_hash);
 	u32 ref_count;
 	if (fread(&ref_count, sizeof(u32), 1, file) != 1) {
 		SFERROR("Count not read texture reference count of layer at index %d.", index);
-		atlas_deinit(&atlas);
+		hashmap_atlas_remove(&atlas_reg->map, &atlas_full_path_hash);
 		return false;
 	}
 	ref_count = le32toh(ref_count);
@@ -66,7 +71,7 @@ static bool parse_tilemap_layer(FILE *file, int index, darray_tilemap *tilemaps)
 		u16 size;
 		if (fread(&size, sizeof(u16), 1, file) != 1) {
 			SFERROR("Count not read texture reference's path size count at path %d of layer at index %d.", j, index);
-			atlas_deinit(&atlas);
+			hashmap_atlas_remove(&atlas_reg->map, &atlas_full_path_hash);
 			darray_texture_ref_destroy(&texture_refs);
 			return false;
 		}
@@ -74,7 +79,7 @@ static bool parse_tilemap_layer(FILE *file, int index, darray_tilemap *tilemaps)
 		char *atlas_path = alloca(sizeof(char) * (size + 1));
 		if (fread(atlas_path, sizeof(char), size, file) != size) {
 			SFERROR("Count not read texture reference's path at index %d of layer at index %d.", j, index);
-			atlas_deinit(&atlas);
+			hashmap_atlas_remove(&atlas_reg->map, &atlas_full_path_hash);
 			darray_texture_ref_destroy(&texture_refs);
 			return false;
 		}
@@ -82,7 +87,7 @@ static bool parse_tilemap_layer(FILE *file, int index, darray_tilemap *tilemaps)
 		u32 texture_index;
 		if (fread(&texture_index, sizeof(u32), 1, file) != 1) {
 			SFERROR("Count not read texture reference's texture index at index %d of layer at index %d.", j, index);
-			atlas_deinit(&atlas);
+			hashmap_atlas_remove(&atlas_reg->map, &atlas_full_path_hash);
 			darray_texture_ref_destroy(&texture_refs);
 			return false;
 		}
@@ -90,25 +95,25 @@ static bool parse_tilemap_layer(FILE *file, int index, darray_tilemap *tilemaps)
 		f64 x, y, w, h;
 		if (fread(&x, sizeof(f64), 1, file) != 1) {
 			SFERROR("Count not read texture reference rect's x component at index %d of layer at index %d.", j, index);
-			atlas_deinit(&atlas);
+			hashmap_atlas_remove(&atlas_reg->map, &atlas_full_path_hash);
 			darray_texture_ref_destroy(&texture_refs);
 			return false;
 		}
 		if (fread(&y, sizeof(f64), 1, file) != 1) {
 			SFERROR("Count not read texture reference rect's y component at index %d of layer at index %d.", j, index);
-			atlas_deinit(&atlas);
+			hashmap_atlas_remove(&atlas_reg->map, &atlas_full_path_hash);
 			darray_texture_ref_destroy(&texture_refs);
 			return false;
 		}
 		if (fread(&w, sizeof(f64), 1, file) != 1) {
 			SFERROR("Count not read texture reference rect's width at index %d of layer at index %d.", j, index);
-			atlas_deinit(&atlas);
+			hashmap_atlas_remove(&atlas_reg->map, &atlas_full_path_hash);
 			darray_texture_ref_destroy(&texture_refs);
 			return false;
 		}
 		if (fread(&h, sizeof(f64), 1, file) != 1) {
 			SFERROR("Count not read texture reference rect's height component at index %d of layer at index %d.", j, index);
-			atlas_deinit(&atlas);
+			hashmap_atlas_remove(&atlas_reg->map, &atlas_full_path_hash);
 			darray_texture_ref_destroy(&texture_refs);
 			return false;
 		}
@@ -120,7 +125,7 @@ static bool parse_tilemap_layer(FILE *file, int index, darray_tilemap *tilemaps)
 		texture_ref_t ref = {ref_rect, texture_index};
 		darray_texture_ref_push(&texture_refs, ref);
 	}
-	TilemapLayer layer = {atlas, texture_refs};
+	TilemapLayer layer = {atlas_full_path_hash, texture_refs};
 	darray_tilemap_push(tilemaps, layer);
 	return true;
 }
@@ -137,10 +142,12 @@ void logic_layer_deinit(LogicLayer *layer) {
 	darray_entity_t_destroy(&layer->root_entities);
 }
 
-void tilemap_deinit(TilemapLayer *tilemap) {
+void tilemap_deinit(TilemapLayer *tilemap, atlas_registry *reg) {
 	if (!tilemap)
 		return;
-	atlas_deinit(&tilemap->atlas);
+	if (hashmap_atlas_contains(&reg->map, &tilemap->atlas_hash)) {
+		hashmap_atlas_remove(&reg->map, &tilemap->atlas_hash);
+	}
 	darray_texture_ref_destroy(&tilemap->texture_refs);
 }
 
@@ -295,6 +302,8 @@ bool scene_load(const char *path, Scene *out_scene) {
 		darray_tilemap graphic_layers = darray_tilemap_create();
 		darray_logic_layer logic_layers = darray_logic_layer_create();
 		darray_layer_index layer_indices = darray_layer_index_reserve(scene_header.layers_size);
+		atlas_registry atlas_reg = {0};
+		hashmap_atlas_init(&atlas_reg.map);
 		for (int i = 0; i < scene_header.layers_size; ++i) {
 			u32 type;
 			if (fread(&type, sizeof(u32), 1, file) != 1) {
@@ -304,7 +313,7 @@ bool scene_load(const char *path, Scene *out_scene) {
 				}
 				darray_logic_layer_destroy(&logic_layers);
 				for (u32 i = 0; i < graphic_layers.base.length; ++i) {
-					tilemap_deinit(&graphic_layers.data[i]);
+					tilemap_deinit(&graphic_layers.data[i], &atlas_reg);
 				}
 				darray_layer_index_destroy(&layer_indices);
 				darray_tilemap_destroy(&graphic_layers);
@@ -319,7 +328,7 @@ bool scene_load(const char *path, Scene *out_scene) {
 					}
 					darray_logic_layer_destroy(&logic_layers);
 					for (u32 i = 0; i < graphic_layers.base.length; ++i) {
-						tilemap_deinit(&graphic_layers.data[i]);
+						tilemap_deinit(&graphic_layers.data[i], &atlas_reg);
 					}
 					darray_layer_index_destroy(&layer_indices);
 					darray_tilemap_destroy(&graphic_layers);
@@ -327,13 +336,13 @@ bool scene_load(const char *path, Scene *out_scene) {
 				}
 				break;
 			case LAYERTYPE_TILEMAP:
-				if (!parse_tilemap_layer(file, i, &graphic_layers)) {
+				if (!parse_tilemap_layer(file, i, &graphic_layers, &atlas_reg)) {
 					for (u32 i = 0; i < logic_layers.base.length; ++i) {
 						logic_layer_deinit(&logic_layers.data[i]);
 					}
 					darray_logic_layer_destroy(&logic_layers);
 					for (u32 i = 0; i < graphic_layers.base.length; ++i) {
-						tilemap_deinit(&graphic_layers.data[i]);
+						tilemap_deinit(&graphic_layers.data[i], &atlas_reg);
 					}
 					darray_layer_index_destroy(&layer_indices);
 					darray_tilemap_destroy(&graphic_layers);
@@ -346,6 +355,7 @@ bool scene_load(const char *path, Scene *out_scene) {
 		out_scene->tilemaps = graphic_layers;
 		out_scene->layers = layer_indices;
 		out_scene->logic_layers = logic_layers;
+		out_scene->atlas_reg = atlas_reg;
 	}
 	return true;
 }

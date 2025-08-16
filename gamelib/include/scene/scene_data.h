@@ -13,12 +13,12 @@ extern "C" {
 #endif
 
 typedef struct {
-	atlas_t atlas;
+	u64 atlas_hash;
 	darray_texture_ref texture_refs;
 } TilemapLayer;
 DARRAY_TYPE_NAMED(TilemapLayer, tilemap);
 
-GAMEAPI void tilemap_deinit(TilemapLayer *tilemap);
+GAMEAPI void tilemap_deinit(TilemapLayer *tilemap, atlas_registry *reg);
 
 typedef struct {
 	entity_mgr mgr;
@@ -41,6 +41,7 @@ typedef struct {
 DARRAY_TYPE_NAMED(LayerIndex, layer_index);
 
 typedef struct {
+	atlas_registry atlas_reg;
 	darray_tilemap tilemaps;
 	darray_logic_layer logic_layers;
 	darray_layer_index layers;
