@@ -112,7 +112,9 @@ class SQStringEdit : public SQComponentField {
 class SQDropdownField : public SQComponentField {
 	Q_OBJECT
   public:
-	explicit SQDropdownField(QAbstractItemModel *model, bool is_readonly = false, QVariant init_value = QString(""), QWidget *parent = nullptr);
+	enum class SerializationMode { BasePath, FullPath, Raw };
+	explicit SQDropdownField(QAbstractItemModel *model, SerializationMode serialization_mode = SerializationMode::Raw, bool is_readonly = false, QVariant init_value = QString(""),
+							 QWidget *parent = nullptr);
 	void serialize(QDataStream &data_stream) const override;
 	void deserialize(QDataStream &data_stream) override;
 
@@ -121,4 +123,5 @@ class SQDropdownField : public SQComponentField {
 
   private:
 	QComboBox *m_ComboBox;
+	SerializationMode m_SerializationMode;
 };

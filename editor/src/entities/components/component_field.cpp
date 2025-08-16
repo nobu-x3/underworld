@@ -1,4 +1,5 @@
 #include "component_field.h"
+#include "../../editor_file_system.h"
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QHBoxLayout>
@@ -221,8 +222,8 @@ void SQStringEdit::deserialize(QDataStream &data_stream) {
 
 void SQStringEdit::on_value_changed(const QString &val) { set_value(val); }
 
-SQDropdownField::SQDropdownField(QAbstractItemModel *model, bool is_readonly, QVariant init_value, QWidget *parent)
-	: SQComponentField(init_value, is_readonly, parent), m_ComboBox(new QComboBox) {
+SQDropdownField::SQDropdownField(QAbstractItemModel *model, SerializationMode mode, bool is_readonly, QVariant init_value, QWidget *parent)
+	: SQComponentField(init_value, is_readonly, parent), m_ComboBox(new QComboBox), m_SerializationMode(mode) {
 	m_ComboBox->setModel(model);
 	if (init_value.isValid() && !init_value.toString().isEmpty()) {
 		int idx = m_ComboBox->findText(init_value.toString());
@@ -241,6 +242,16 @@ SQDropdownField::SQDropdownField(QAbstractItemModel *model, bool is_readonly, QV
 
 void SQDropdownField::serialize(QDataStream &data_stream) const {
 	QString val = get_value().toString();
+	switch (m_SerializationMode) {
+	case SerializationMode::BasePath:
+		val = get_base_path_from_name(val);
+		break;
+	case SerializationMode::FullPath:
+		val = get_abs_path_from_base(get_base_path_from_name(val));
+		break;
+	case SerializationMode::Raw:
+		break;
+	}
 	data_stream << static_cast<quint64>(val.size());
 	data_stream.writeRawData(val.toUtf8().data(), val.toUtf8().size());
 }
@@ -258,6 +269,14 @@ void SQDropdownField::deserialize(QDataStream &data_stream) {
 		qchar_arr.push_back(c);
 	}
 	QString value{qchar_arr.data(), static_cast<qsizetype>(size)};
+	switch (m_SerializationMode) {
+	case SerializationMode::BasePath:
+	case SerializationMode::FullPath:
+		value = get_asset_name(value);
+		break;
+	case SerializationMode::Raw:
+		break;
+	}
 	set_value(value);
 	int index = m_ComboBox->findData(value, Qt::DisplayRole);
 	m_ComboBox->setCurrentIndex(index);

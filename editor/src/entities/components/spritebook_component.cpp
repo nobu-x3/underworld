@@ -9,7 +9,7 @@ SSpritebookComponent::SSpritebookComponent() : SComponent() {
 	SQAssetFilterProxyModel *filter_model = new SQAssetFilterProxyModel(&SQFileSystemModel::instance());
 	filter_model->set_asset_filter_type(EAssetFilterType::Atlas);
 	m_AtlasFilterModel = filter_model;
-	SQDropdownField *atlas_dropdown = new SQDropdownField(m_AtlasFilterModel);
+	SQDropdownField *atlas_dropdown = new SQDropdownField(m_AtlasFilterModel, SQDropdownField::SerializationMode::BasePath);
 	atlas_dropdown->setObjectName("Atlas");
 	m_ComponentFields.push_back(atlas_dropdown);
 	SQIntField *speed_input = new SQIntField(false, 0, 120, 1, 1);
