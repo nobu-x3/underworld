@@ -22,7 +22,6 @@ set(CORELIB_FILES
     src/memory/sfmemory.c
     src/containers/freelist.c
     src/containers/darray.c
-    src/containers/hashmap.c
     src/platform/platform_linux.c
     src/types/rect.c
     src/types/matrix.c
