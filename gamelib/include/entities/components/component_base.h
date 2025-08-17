@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core.h"
+#include "entities/entity.h"
 #include "memory/sfmemory.h"
 
 #ifdef __cplusplus
@@ -12,7 +13,9 @@ typedef struct sf_dense_header {
 } sf_dense_header;
 
 typedef enum ComponentType {
+	COMPONENTTYPE_NAME,
 	COMPONENTTYPE_TRANSFORM,
+	COMPONENTTYPE_SPRITEBOOK,
 } ComponentType;
 
 /* NAME = pool name prefix (e.g. health), ctype = component struct type */

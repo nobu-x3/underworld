@@ -154,6 +154,7 @@ void tilemap_deinit(TilemapLayer *tilemap, atlas_registry *reg) {
 typedef struct {
 	transform2d_pool transform_pool;
 	spritebook_pool spritebook_pool;
+	atlas_registry *atlas_reg;
 } SceneComponentPools;
 
 static result_entity parse_entity(FILE *file, entity_mgr *mgr, SceneComponentPools *pools, void *(*alloc_fn)(u64), void (*free_fn)(void *, u64), entity_t parent_entity) {
@@ -213,7 +214,7 @@ static result_entity parse_entity(FILE *file, entity_mgr *mgr, SceneComponentPoo
 			return result_entity_err("Entity has more than one transform - should not be possible.");
 			break;
 		case COMPONENTTYPE_SPRITEBOOK: {
-			result_spritebook_t spritebook_result = spritebook_parse(file, uuid);
+			result_spritebook_t spritebook_result = spritebook_parse(file, uuid, pools->atlas_reg);
 			if (!spritebook_result.ok) {
 				return result_entity_err(spritebook_result.error);
 			}
@@ -240,7 +241,7 @@ static result_entity parse_entity(FILE *file, entity_mgr *mgr, SceneComponentPoo
 	return result_entity_ok(this_entity);
 }
 
-static bool parse_logic_layer(FILE *file, u32 index, darray_logic_layer *logic_layers) {
+static bool parse_logic_layer(FILE *file, u32 index, darray_logic_layer *logic_layers, atlas_registry *atlas_reg) {
 	assert(file && logic_layers);
 	u64 total_entity_count;
 	if (fread(&total_entity_count, sizeof(u64), 1, file) != 1) {
@@ -260,6 +261,8 @@ static bool parse_logic_layer(FILE *file, u32 index, darray_logic_layer *logic_l
 	entity_mgr_init(&mgr, total_entity_count, entity_alloc_fn, entity_free_fn);
 	SceneComponentPools pools = {0};
 	transform2d_init(&pools.transform_pool, total_entity_count, total_entity_count, entity_alloc_fn);
+	spritebook_init(&pools.spritebook_pool, total_entity_count, total_entity_count, entity_alloc_fn);
+	pools.atlas_reg = atlas_reg;
 	logic_layer.root_entities = darray_entity_t_reserve(top_level_entities_size);
 	for (u64 i = 0; i < top_level_entities_size; ++i) {
 		result_entity parsed_entity_result = parse_entity(file, &mgr, &pools, entity_alloc_fn, entity_free_fn, root);
@@ -322,7 +325,7 @@ bool scene_load(const char *path, Scene *out_scene) {
 			ELayerType layer_type = (ELayerType)type;
 			switch (layer_type) {
 			case LAYERTYPE_LOGIC:
-				if (!parse_logic_layer(file, i, &logic_layers)) {
+				if (!parse_logic_layer(file, i, &logic_layers, &atlas_reg)) {
 					for (u32 i = 0; i < logic_layers.base.length; ++i) {
 						logic_layer_deinit(&logic_layers.data[i]);
 					}
