@@ -139,6 +139,7 @@ void logic_layer_deinit(LogicLayer *layer) {
 		return;
 	entity_mgr_shutdown(&layer->mgr, entity_free_fn);
 	transform2d_shutdown(&layer->transform_pool, entity_free_fn);
+	render_component_shutdown(&layer->render_components, entity_free_fn);
 	darray_entity_t_destroy(&layer->root_entities);
 }
 

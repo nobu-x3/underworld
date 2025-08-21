@@ -2,6 +2,7 @@
 #include "SDL3/SDL_events.h"
 #include "SDL3/SDL_video.h"
 #include "memory/sfmemory.h"
+#include "scene/scene_data.h"
 #include <SDL3/SDL.h>
 #include <render_platform.h>
 #include <renderapi.h>
@@ -105,6 +106,50 @@ int app_exec(AppContext *ctx) {
 	return 0;
 }
 
+static void upload_tilemap_layer(AppContext *ctx, GPUCommandBuffer *cmdbuf, mtx4x4 camera_matrix, GPULayerData gpu_data, LayerIndex layer_index) {
+	assert(ctx);
+	assert(ctx->current_scene);
+	assert(cmdbuf);
+	assert(layer_index.layer_type == LAYERTYPE_TILEMAP);
+	assert(layer_index.index < ctx->current_scene->tilemaps.base.length);
+	TilemapLayer cpu_layer_data = ctx->current_scene->tilemaps.data[layer_index.index];
+	int sprite_count = ctx->current_scene->tilemaps.data[layer_index.index].texture_refs.base.length;
+	atlas_t *atlas = hashmap_atlas_get(&ctx->current_scene->atlas_reg.map, &cpu_layer_data.atlas_hash);
+	SpriteInstance *data_ptr = renderapi_map_gpu_transfer_buffer(ctx->device, gpu_data.transform_transfer_data_buffer, false);
+	defer { renderapi_unmap_gpu_transfer_buffer(ctx->device, gpu_data.transform_transfer_data_buffer); };
+	for (int i = 0; i < cpu_layer_data.texture_refs.base.length; ++i) {
+		texture_ref_t texture_ref = cpu_layer_data.texture_refs.data[i];
+		irect rect = atlas->subtexture_rects.data[texture_ref.subtexture_index];
+		data_ptr[i].tex_w = rect.width / (float)atlas->img->w;
+		data_ptr[i].tex_h = rect.height / (float)atlas->img->h;
+		data_ptr[i].tex_u = rect.x / (float)atlas->img->w;
+		data_ptr[i].tex_v = rect.y / (float)atlas->img->h;
+		data_ptr[i].w = rect.width;
+		data_ptr[i].h = rect.height;
+		data_ptr[i].x = texture_ref.position.x;
+		data_ptr[i].y = texture_ref.position.y;
+		data_ptr[i].z = 0.f;
+		data_ptr[i].rotation = 0.f;
+		data_ptr[i].r = 1.0f;
+		data_ptr[i].g = 1.0f;
+		data_ptr[i].b = 1.0f;
+		data_ptr[i].a = 1.0f;
+	}
+	GPUCopyPass *copy_pass = renderapi_begin_copy_pass(cmdbuf);
+	defer { renderapi_end_copy_pass(copy_pass); };
+	renderapi_upload_to_gpu_buffer(copy_pass,
+								   &(GPUTransferBufferLocation){
+									   .transfer_buffer = gpu_data.transform_transfer_data_buffer,
+									   .offset = 0,
+								   },
+								   &(GPUBufferRegion){
+									   .buffer = gpu_data.transform_ro_buffer,
+									   .offset = 0,
+									   .size = sizeof(SpriteInstance) * sprite_count,
+								   },
+								   false);
+}
+
 AppResult app_draw(AppContext *ctx) {
 	GPUCommandBuffer *cmdbuf = renderapi_begin_cmdbuf(ctx->device);
 	defer { renderapi_submit_cmdbuf(cmdbuf); };
@@ -118,43 +163,15 @@ AppResult app_draw(AppContext *ctx) {
 	mtx4x4 camera_matrix = mtx4x4_create_ortho_off_center(0, 640, 480, 0, 0, -1);
 	if (swapchain_texture != NULL) {
 		for (int i = 0; i < ctx->current_scene_layers.base.length; ++i) {
-			int sprite_count = ctx->current_scene->tilemaps.data[i].texture_refs.base.length;
 			GPULayerData gpu_layer_data = ctx->current_scene_layers.data[i];
-			TilemapLayer cpu_layer_data = ctx->current_scene->tilemaps.data[i];
-			atlas_t *atlas = hashmap_atlas_get(&ctx->current_scene->atlas_reg.map, &cpu_layer_data.atlas_hash);
-			SpriteInstance *data_ptr = renderapi_map_gpu_transfer_buffer(ctx->device, gpu_layer_data.transform_transfer_data_buffer, false);
-			defer { renderapi_unmap_gpu_transfer_buffer(ctx->device, gpu_layer_data.transform_transfer_data_buffer); };
-			for (int i = 0; i < cpu_layer_data.texture_refs.base.length; ++i) {
-				texture_ref_t texture_ref = cpu_layer_data.texture_refs.data[i];
-				irect rect = atlas->subtexture_rects.data[texture_ref.subtexture_index];
-				data_ptr[i].tex_w = rect.width / (float)atlas->img->w;
-				data_ptr[i].tex_h = rect.height / (float)atlas->img->h;
-				data_ptr[i].tex_u = rect.x / (float)atlas->img->w;
-				data_ptr[i].tex_v = rect.y / (float)atlas->img->h;
-				data_ptr[i].w = rect.width;
-				data_ptr[i].h = rect.height;
-				data_ptr[i].x = texture_ref.position.x;
-				data_ptr[i].y = texture_ref.position.y;
-				data_ptr[i].z = 0.f;
-				data_ptr[i].rotation = 0.f;
-				data_ptr[i].r = 1.0f;
-				data_ptr[i].g = 1.0f;
-				data_ptr[i].b = 1.0f;
-				data_ptr[i].a = 1.0f;
+			LayerIndex layer_index = ctx->current_scene->layers.data[i];
+			switch (layer_index.layer_type) {
+			case LAYERTYPE_LOGIC:
+				break;
+			case LAYERTYPE_TILEMAP:
+				upload_tilemap_layer(ctx, cmdbuf, camera_matrix, gpu_layer_data, layer_index);
+				break;
 			}
-			GPUCopyPass *copy_pass = renderapi_begin_copy_pass(cmdbuf);
-			defer { renderapi_end_copy_pass(copy_pass); };
-			renderapi_upload_to_gpu_buffer(copy_pass,
-										   &(GPUTransferBufferLocation){
-											   .transfer_buffer = gpu_layer_data.transform_transfer_data_buffer,
-											   .offset = 0,
-										   },
-										   &(GPUBufferRegion){
-											   .buffer = gpu_layer_data.transform_ro_buffer,
-											   .offset = 0,
-											   .size = sizeof(SpriteInstance) * sprite_count,
-										   },
-										   false);
 		}
 		ColorTargetInfo color_target_info = renderapi_get_color_target_info(swapchain_texture, (Color){0.3f, 0.4f, 0.4f, 1.0f});
 		RenderPass *render_pass = renderapi_begin_render_pass(cmdbuf, &color_target_info, 1, NULL);
@@ -162,20 +179,20 @@ AppResult app_draw(AppContext *ctx) {
 		renderapi_set_viewport(render_pass, &ctx->viewport);
 		renderapi_bind_graphics_pipeline(render_pass, ctx->gfx_pipeline);
 		for (int i = 0; i < ctx->current_scene_layers.base.length; ++i) {
-			GPULayerData gpu_layer_data = ctx->current_scene_layers.data[i];
-			renderapi_bind_vertex_storage_buffer(render_pass, 0, &gpu_layer_data.transform_ro_buffer, 1);
+			GPULayerData gpu_data = ctx->current_scene_layers.data[i];
+			renderapi_bind_vertex_storage_buffer(render_pass, 0, &gpu_data.transform_ro_buffer, 1);
 			renderapi_bind_fragment_samplers(render_pass, 0,
 											 &(GPUTextureSamplerBinding){
-												 .sampler = gpu_layer_data.sampler,
-												 .texture = gpu_layer_data.texture,
+												 .sampler = gpu_data.sampler,
+												 .texture = gpu_data.texture,
 											 },
 											 1);
 			renderapi_push_vertex_uniform_data(cmdbuf, 0, &camera_matrix, sizeof(mtx4x4));
 			int sprite_count = ctx->current_scene->tilemaps.data[i].texture_refs.base.length;
 			renderapi_draw_gpu_primitives(render_pass, 6 * sprite_count, 1, 0, 0);
 		}
+		return APPRESULT_CONTINUE;
 	}
-	return APPRESULT_CONTINUE;
 }
 
 void app_quit(AppContext *ctx) {
