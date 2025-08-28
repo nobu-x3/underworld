@@ -24,7 +24,7 @@ set(CORELIB_FILES
     src/containers/darray.c
     src/platform/platform_linux.c
     src/types/rect.c
-    src/types/matrix.c
+    src/types/mat4.c
 )
 add_library(${LIB_NAME}
     ${CORELIB_FILES}

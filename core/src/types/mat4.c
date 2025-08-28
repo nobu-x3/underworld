@@ -1,35 +1,35 @@
-#include "types/matrix.h"
+#include "types/mat4.h"
 #include <math.h>
 
-mtx4x4 mtx4x4_create_ortho_off_center(f32 left, f32 right, f32 bottom, f32 top, f32 z_near, f32 z_far) {
-	return (mtx4x4){
+mat4 mat4_create_ortho_off_center(f32 left, f32 right, f32 bottom, f32 top, f32 z_near, f32 z_far) {
+	return (mat4){
 		2.0f / (right - left),	   0, 0, 0, 0, 2.0f / (top - bottom), 0, 0, 0, 0, 1.0f / (z_near - z_far), 0, (left + right) / (left - right), (top + bottom) / (bottom - top),
 		z_near / (z_near - z_far), 1,
 	};
 }
 
-mtx4x4 mtx4x4_create_perspective_fov(f32 fov, f32 aspect_ratio, f32 near_distance, f32 far_distance) {
+mat4 mat4_create_perspective_fov(f32 fov, f32 aspect_ratio, f32 near_distance, f32 far_distance) {
 	f32 num = 1.0f / ((f32)tan(fov * 0.5f));
-	return (mtx4x4){num / aspect_ratio,
-					0,
-					0,
-					0,
-					0,
-					num,
-					0,
-					0,
-					0,
-					0,
-					far_distance / (near_distance - far_distance),
-					-1,
-					0,
-					0,
-					(near_distance * far_distance) / (near_distance - far_distance),
-					0};
+	return (mat4){num / aspect_ratio,
+				  0,
+				  0,
+				  0,
+				  0,
+				  num,
+				  0,
+				  0,
+				  0,
+				  0,
+				  far_distance / (near_distance - far_distance),
+				  -1,
+				  0,
+				  0,
+				  (near_distance * far_distance) / (near_distance - far_distance),
+				  0};
 }
 
-mtx4x4 mtx4x4_multiply(mtx4x4 matrix1, mtx4x4 matrix2) {
-	mtx4x4 result;
+mat4 mat4_multiply(mat4 matrix1, mat4 matrix2) {
+	mat4 result;
 	result.m11 = ((matrix1.m11 * matrix2.m11) + (matrix1.m12 * matrix2.m21) + (matrix1.m13 * matrix2.m31) + (matrix1.m14 * matrix2.m41));
 	result.m12 = ((matrix1.m11 * matrix2.m12) + (matrix1.m12 * matrix2.m22) + (matrix1.m13 * matrix2.m32) + (matrix1.m14 * matrix2.m42));
 	result.m13 = ((matrix1.m11 * matrix2.m13) + (matrix1.m12 * matrix2.m23) + (matrix1.m13 * matrix2.m33) + (matrix1.m14 * matrix2.m43));
@@ -49,10 +49,10 @@ mtx4x4 mtx4x4_multiply(mtx4x4 matrix1, mtx4x4 matrix2) {
 	return result;
 }
 
-mtx4x4 mtx4x4_create_rotation_z(f32 radians) { return (mtx4x4){cosf(radians), sinf(radians), 0, 0, -sinf(radians), cosf(radians), 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}; }
+mat4 mat4_create_rotation_z(f32 radians) { return (mat4){cosf(radians), sinf(radians), 0, 0, -sinf(radians), cosf(radians), 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}; }
 
-mtx4x4 mtx4x4_create_translation(f32 x, f32 y, f32 z) {
-	return (mtx4x4){
+mat4 mat4_create_translation(f32 x, f32 y, f32 z) {
+	return (mat4){
 		1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1,
 	};
 }

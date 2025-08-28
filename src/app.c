@@ -7,11 +7,12 @@
 #include "memory/sfmemory.h"
 #include "resources/atlas.h"
 #include "scene/scene_data.h"
+#include "types/mat3.h"
 #include <SDL3/SDL.h>
 #include <render_platform.h>
 #include <renderapi.h>
 #include <resources.h>
-#include <types/matrix.h>
+#include <types/mat4.h>
 #include <types/sprites.h>
 
 static bool app_lifecycle_watcher(void *userdata, SDL_Event *event) {
@@ -130,7 +131,7 @@ int app_exec(AppContext *ctx) {
 	return 0;
 }
 
-static void upload_logic_layer(AppContext *ctx, GPUCommandBuffer *cmdbuf, mtx4x4 camera_matrix, GPULayerData gpu_data, LayerIndex layer_index) {
+static void upload_logic_layer(AppContext *ctx, GPUCommandBuffer *cmdbuf, mat4 camera_matrix, GPULayerData gpu_data, LayerIndex layer_index) {
 	assert(ctx);
 	assert(ctx->current_scene);
 	assert(cmdbuf);
@@ -179,7 +180,8 @@ static void upload_logic_layer(AppContext *ctx, GPUCommandBuffer *cmdbuf, mtx4x4
 									   false);
 	}
 }
-static void upload_tilemap_layer(AppContext *ctx, GPUCommandBuffer *cmdbuf, mtx4x4 camera_matrix, GPULayerData gpu_data, LayerIndex layer_index) {
+
+static void upload_tilemap_layer(AppContext *ctx, GPUCommandBuffer *cmdbuf, mat4 camera_matrix, GPULayerData gpu_data, LayerIndex layer_index) {
 	assert(ctx);
 	assert(ctx->current_scene);
 	assert(cmdbuf);
@@ -223,7 +225,7 @@ static void upload_tilemap_layer(AppContext *ctx, GPUCommandBuffer *cmdbuf, mtx4
 								   false);
 }
 
-static void upload_gpu_data(AppContext *ctx, mtx4x4 camera_matrix, GPUCommandBuffer *cmdbuf) {
+static void upload_gpu_data(AppContext *ctx, mat4 camera_matrix, GPUCommandBuffer *cmdbuf) {
 	for (int i = 0; i < ctx->current_scene_layers.base.length; ++i) {
 		GPULayerData gpu_layer_data = ctx->current_scene_layers.data[i];
 		LayerIndex layer_index = ctx->current_scene->layers.data[i];
@@ -248,8 +250,8 @@ AppResult app_draw(AppContext *ctx) {
 	if (!renderapi_acquire_texture_wait(cmdbuf, ctx->window, &swapchain_texture, NULL, NULL)) {
 		return fail("WaitAndAcquireGPUSwapchainTexture failed");
 	}
-	mtx4x4 camera_matrix = mtx4x4_create_ortho_off_center(0, 640, 480, 0, 0, -1);
-	for(int i = 0; i < ctx->current_scene->logic_layers.base.length; ++i) {
+	mat4 camera_matrix = mat4_create_ortho_off_center(0, 640, 480, 0, 0, -1);
+	for (int i = 0; i < ctx->current_scene->logic_layers.base.length; ++i) {
 		scene_logic_update(ctx->current_scene, 0.16f, i);
 	}
 	upload_gpu_data(ctx, camera_matrix, cmdbuf);
@@ -269,7 +271,7 @@ AppResult app_draw(AppContext *ctx) {
 												 .texture = gpu_data.texture,
 											 },
 											 1);
-			renderapi_push_vertex_uniform_data(cmdbuf, 0, &camera_matrix, sizeof(mtx4x4));
+			renderapi_push_vertex_uniform_data(cmdbuf, 0, &camera_matrix, sizeof(mat4));
 			int sprite_count = layer_index.layer_type == LAYERTYPE_TILEMAP ? ctx->current_scene->tilemaps.data[i].texture_refs.base.length : 1;
 			renderapi_draw_gpu_primitives(render_pass, 6 * sprite_count, 1, 0, 0);
 		}
