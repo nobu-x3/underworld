@@ -139,7 +139,7 @@ void logic_layer_deinit(LogicLayer *layer) {
 		return;
 	entity_mgr_shutdown(&layer->mgr, entity_free_fn);
 	transform2d_shutdown(&layer->transform_pool, entity_free_fn);
-	render_component_shutdown(&layer->render_components, entity_free_fn);
+	spritebook_shutdown(&layer->spritebook_pool, entity_free_fn);
 	darray_entity_t_destroy(&layer->root_entities);
 }
 
@@ -275,6 +275,7 @@ static bool parse_logic_layer(FILE *file, u32 index, darray_logic_layer *logic_l
 	}
 	logic_layer.mgr = mgr;
 	logic_layer.transform_pool = pools.transform_pool;
+	logic_layer.spritebook_pool = pools.spritebook_pool;
 	darray_logic_layer_push(logic_layers, logic_layer);
 	return true;
 }

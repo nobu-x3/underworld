@@ -1,5 +1,6 @@
 #pragma once
 
+#include "entities/components/spritebook.h"
 #include "entities/components/transform2d.h"
 #include "entities/entity.h"
 #include "gamelib_defines.h"
@@ -11,8 +12,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-SF_DEF_COMPONENT_POOL(render_component, u32);
 
 typedef struct {
 	u64 atlas_hash;
@@ -26,7 +25,7 @@ typedef struct {
 	entity_mgr mgr;
 	darray_entity_t root_entities;
 	transform2d_pool transform_pool;
-	render_component_pool render_components;
+	spritebook_pool spritebook_pool;
 } LogicLayer;
 DARRAY_TYPE_NAMED(LogicLayer, logic_layer);
 
