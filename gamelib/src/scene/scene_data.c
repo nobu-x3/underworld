@@ -364,3 +364,10 @@ bool scene_load(const char *path, Scene *out_scene) {
 	}
 	return true;
 }
+
+void scene_logic_update(Scene *scene, f32 delta_time, int index) {
+	LogicLayer layer = scene->logic_layers.data[index];
+	for (int i = 0; i < layer.spritebook_pool.dense_count; ++i) {
+		layer.spritebook_pool.data[i].accum += delta_time;
+	}
+}

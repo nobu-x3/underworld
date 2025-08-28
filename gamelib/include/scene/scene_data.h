@@ -50,6 +50,7 @@ typedef struct {
 } Scene;
 
 GAMEAPI bool scene_load(const char *full_path, Scene *out_scene);
+GAMEAPI void scene_logic_update(Scene* scene, f32 delta_time, int index);
 
 #ifdef __cplusplus
 }

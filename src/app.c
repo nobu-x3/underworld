@@ -223,6 +223,21 @@ static void upload_tilemap_layer(AppContext *ctx, GPUCommandBuffer *cmdbuf, mtx4
 								   false);
 }
 
+static void upload_gpu_data(AppContext *ctx, mtx4x4 camera_matrix, GPUCommandBuffer *cmdbuf) {
+	for (int i = 0; i < ctx->current_scene_layers.base.length; ++i) {
+		GPULayerData gpu_layer_data = ctx->current_scene_layers.data[i];
+		LayerIndex layer_index = ctx->current_scene->layers.data[i];
+		switch (layer_index.layer_type) {
+		case LAYERTYPE_LOGIC:
+			upload_logic_layer(ctx, cmdbuf, camera_matrix, gpu_layer_data, layer_index);
+			break;
+		case LAYERTYPE_TILEMAP:
+			upload_tilemap_layer(ctx, cmdbuf, camera_matrix, gpu_layer_data, layer_index);
+			break;
+		}
+	}
+}
+
 AppResult app_draw(AppContext *ctx) {
 	GPUCommandBuffer *cmdbuf = renderapi_begin_cmdbuf(ctx->device);
 	defer { renderapi_submit_cmdbuf(cmdbuf); };
@@ -234,19 +249,11 @@ AppResult app_draw(AppContext *ctx) {
 		return fail("WaitAndAcquireGPUSwapchainTexture failed");
 	}
 	mtx4x4 camera_matrix = mtx4x4_create_ortho_off_center(0, 640, 480, 0, 0, -1);
+	for(int i = 0; i < ctx->current_scene->logic_layers.base.length; ++i) {
+		scene_logic_update(ctx->current_scene, 0.16f, i);
+	}
+	upload_gpu_data(ctx, camera_matrix, cmdbuf);
 	if (swapchain_texture != NULL) {
-		for (int i = 0; i < ctx->current_scene_layers.base.length; ++i) {
-			GPULayerData gpu_layer_data = ctx->current_scene_layers.data[i];
-			LayerIndex layer_index = ctx->current_scene->layers.data[i];
-			switch (layer_index.layer_type) {
-			case LAYERTYPE_LOGIC:
-				upload_logic_layer(ctx, cmdbuf, camera_matrix, gpu_layer_data, layer_index);
-				break;
-			case LAYERTYPE_TILEMAP:
-				upload_tilemap_layer(ctx, cmdbuf, camera_matrix, gpu_layer_data, layer_index);
-				break;
-			}
-		}
 		ColorTargetInfo color_target_info = renderapi_get_color_target_info(swapchain_texture, (Color){0.3f, 0.4f, 0.4f, 1.0f});
 		RenderPass *render_pass = renderapi_begin_render_pass(cmdbuf, &color_target_info, 1, NULL);
 		defer { renderapi_end_render_pass(render_pass); };
