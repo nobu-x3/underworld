@@ -8,7 +8,9 @@
 #include <types/result.h>
 
 typedef struct {
-	atlas_t atlas;
+	u64 atlas_hash;
+	float rate;
+	float accum;
 } spritebook_t;
 
 RESULT_TYPE(result_spritebook_t, spritebook_t, char *, NULL, string_free);

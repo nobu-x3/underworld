@@ -5,7 +5,6 @@
 #include <limits.h>
 #include <logger.h>
 #include <platform/filesystem.h>
-#include <stdlib.h>
 
 result_spritebook_t spritebook_parse(FILE *file, u128 uuid, atlas_registry *reg) {
 	assert(file && reg);
@@ -38,7 +37,6 @@ result_spritebook_t spritebook_parse(FILE *file, u128 uuid, atlas_registry *reg)
 		atlas_t atlas = atlas_result.value;
 		hashmap_atlas_insert(&reg->map, atlas_full_path_hash, atlas);
 	}
-	atlas_t *atlas = hashmap_atlas_get(&reg->map, &atlas_full_path_hash);
-	SFINFO("path: %s, rate %d", path, rate);
-	return result_spritebook_t_err("not implemented yet.");
+	spritebook_t spritebook = {atlas_full_path_hash, rate, 0.f};
+	return result_spritebook_t_ok(spritebook);
 }
