@@ -3,8 +3,8 @@
 #include <QAbstractItemModel>
 #include <QItemSelectionModel>
 #include <QUuid>
+#include "../entities/entity.h"
 
-class SEntity;
 class TreeItem;
 
 class SQEntityTreeModel : public QAbstractItemModel {

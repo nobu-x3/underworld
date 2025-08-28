@@ -1,5 +1,4 @@
 #include "logic_layer_hierarchy.h"
-#include "../entities/entity.h"
 #include "logic_layer_model.h"
 #include "scene_data.h"
 #include <QMenu>

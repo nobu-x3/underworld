@@ -2,9 +2,9 @@
 
 #include "../editor_core.h"
 #include <QWidget>
+#include "../entities/entity.h"
 
 class QTreeView;
-class SEntity;
 class SQEntityTreeModel;
 class SLogicLayer;
 

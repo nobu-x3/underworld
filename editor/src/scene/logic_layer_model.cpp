@@ -1,5 +1,4 @@
 #include "logic_layer_model.h"
-#include "../entities/entity.h"
 #include <QList>
 
 SQEntitySelectionModel::SQEntitySelectionModel(SQEntityTreeModel *model, QObject *parent) : QItemSelectionModel(model, parent), m_Model(model) {
