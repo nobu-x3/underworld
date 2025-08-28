@@ -1,7 +1,11 @@
 #include "app.h"
 #include "SDL3/SDL_events.h"
 #include "SDL3/SDL_video.h"
+#include "entities/components/spritebook.h"
+#include "entities/components/transform2d.h"
+#include "entities/entity.h"
 #include "memory/sfmemory.h"
+#include "resources/atlas.h"
 #include "scene/scene_data.h"
 #include <SDL3/SDL.h>
 #include <render_platform.h>
@@ -76,14 +80,34 @@ AppResult app_init(AppContext *ctx, AppInitParams params) {
 	if (!scene_load("assets/scenes/test_scene.scene", ctx->current_scene)) {
 		return APPRESULT_FAILURE;
 	}
-	ctx->current_scene_layers = darray_gpu_layer_data_reserve(ctx->current_scene->tilemaps.base.length);
-	for (int i = 0; i < ctx->current_scene->tilemaps.base.length; ++i) {
-		int sprite_count = ctx->current_scene->tilemaps.data[i].texture_refs.base.length;
-		atlas_t *atlas = hashmap_atlas_get(&ctx->current_scene->atlas_reg.map, &ctx->current_scene->tilemaps.data[i].atlas_hash);
-		if (!renderapi_prepare_gpu_layer_data(ctx->device, atlas->img, TEXTUREFORMAT_R8G8B8A8_UNORM, sizeof(SpriteInstance) * sprite_count, &ctx->current_scene_layers.data[i])) {
-			return APPRESULT_FAILURE;
+	ctx->current_scene_layers = darray_gpu_layer_data_reserve(ctx->current_scene->layers.base.length);
+	for (int i = 0; i < ctx->current_scene->layers.base.length; ++i) {
+		LayerIndex layer_index = ctx->current_scene->layers.data[i];
+		switch (layer_index.layer_type) {
+		case LAYERTYPE_LOGIC: {
+			LogicLayer layer = ctx->current_scene->logic_layers.data[layer_index.index];
+			for (int e = 0; e < layer.root_entities.base.length; ++e) {
+				entity_t entity = layer.root_entities.data[e];
+				if (entity_mgr_valid(&layer.mgr, entity) && spritebook_has(&layer.spritebook_pool, entity)) {
+					spritebook_t *spritebook = spritebook_get(&layer.spritebook_pool, entity);
+					atlas_t *atlas = hashmap_atlas_get(&ctx->current_scene->atlas_reg.map, &spritebook->atlas_hash);
+					if (!renderapi_prepare_gpu_layer_data(ctx->device, atlas->img, TEXTUREFORMAT_R8G8B8A8_UNORM, sizeof(SpriteInstance), &ctx->current_scene_layers.data[i])) {
+						return APPRESULT_FAILURE;
+					}
+					++ctx->current_scene_layers.base.length;
+				}
+			}
+		} break;
+		case LAYERTYPE_TILEMAP: {
+			int sprite_count = ctx->current_scene->tilemaps.data[layer_index.index].texture_refs.base.length;
+			atlas_t *atlas = hashmap_atlas_get(&ctx->current_scene->atlas_reg.map, &ctx->current_scene->tilemaps.data[i].atlas_hash);
+			if (!renderapi_prepare_gpu_layer_data(ctx->device, atlas->img, TEXTUREFORMAT_R8G8B8A8_UNORM, sizeof(SpriteInstance) * sprite_count,
+												  &ctx->current_scene_layers.data[i])) {
+				return APPRESULT_FAILURE;
+			}
+			++ctx->current_scene_layers.base.length;
+		} break;
 		}
-		++ctx->current_scene_layers.base.length;
 	}
 	return APPRESULT_SUCCESS;
 }
@@ -106,6 +130,55 @@ int app_exec(AppContext *ctx) {
 	return 0;
 }
 
+static void upload_logic_layer(AppContext *ctx, GPUCommandBuffer *cmdbuf, mtx4x4 camera_matrix, GPULayerData gpu_data, LayerIndex layer_index) {
+	assert(ctx);
+	assert(ctx->current_scene);
+	assert(cmdbuf);
+	assert(layer_index.layer_type == LAYERTYPE_LOGIC);
+	assert(layer_index.index < ctx->current_scene->logic_layers.base.length);
+	LogicLayer layer = ctx->current_scene->logic_layers.data[layer_index.index];
+	for (int e = 0; e < layer.root_entities.base.length; ++e) {
+		entity_t entity = layer.root_entities.data[e];
+		if (!entity_mgr_valid(&layer.mgr, entity))
+			continue;
+		if (spritebook_has(&layer.spritebook_pool, entity)) {
+			spritebook_t *spritebook = spritebook_get(&layer.spritebook_pool, entity);
+			transform2d_t *transform = transform2d_get(&layer.transform_pool, entity);
+			atlas_t *atlas = hashmap_atlas_get(&ctx->current_scene->atlas_reg.map, &spritebook->atlas_hash);
+			SpriteInstance *data_ptr = renderapi_map_gpu_transfer_buffer(ctx->device, gpu_data.transform_transfer_data_buffer, false);
+			defer { renderapi_unmap_gpu_transfer_buffer(ctx->device, gpu_data.transform_transfer_data_buffer); };
+			u32 current_subtexture_index = ((u64)(spritebook->accum / spritebook->rate)) % atlas->subtexture_rects.base.length;
+			irect rect = atlas->subtexture_rects.data[current_subtexture_index];
+			data_ptr->tex_w = rect.width / (float)atlas->img->w;
+			data_ptr->tex_h = rect.height / (float)atlas->img->h;
+			data_ptr->tex_u = rect.x / (float)atlas->img->w;
+			data_ptr->tex_v = rect.y / (float)atlas->img->h;
+			data_ptr->w = rect.width;
+			data_ptr->h = rect.height;
+			data_ptr->x = transform->position.x;
+			data_ptr->y = transform->position.y;
+			data_ptr->z = 0.f;
+			data_ptr->rotation = transform->rotation;
+			data_ptr->r = 1.0f;
+			data_ptr->g = 1.0f;
+			data_ptr->b = 1.0f;
+			data_ptr->a = 1.0f;
+		}
+		GPUCopyPass *copy_pass = renderapi_begin_copy_pass(cmdbuf);
+		defer { renderapi_end_copy_pass(copy_pass); };
+		renderapi_upload_to_gpu_buffer(copy_pass,
+									   &(GPUTransferBufferLocation){
+										   .transfer_buffer = gpu_data.transform_transfer_data_buffer,
+										   .offset = 0,
+									   },
+									   &(GPUBufferRegion){
+										   .buffer = gpu_data.transform_ro_buffer,
+										   .offset = 0,
+										   .size = sizeof(SpriteInstance),
+									   },
+									   false);
+	}
+}
 static void upload_tilemap_layer(AppContext *ctx, GPUCommandBuffer *cmdbuf, mtx4x4 camera_matrix, GPULayerData gpu_data, LayerIndex layer_index) {
 	assert(ctx);
 	assert(ctx->current_scene);
@@ -167,6 +240,7 @@ AppResult app_draw(AppContext *ctx) {
 			LayerIndex layer_index = ctx->current_scene->layers.data[i];
 			switch (layer_index.layer_type) {
 			case LAYERTYPE_LOGIC:
+				upload_logic_layer(ctx, cmdbuf, camera_matrix, gpu_layer_data, layer_index);
 				break;
 			case LAYERTYPE_TILEMAP:
 				upload_tilemap_layer(ctx, cmdbuf, camera_matrix, gpu_layer_data, layer_index);
@@ -179,6 +253,7 @@ AppResult app_draw(AppContext *ctx) {
 		renderapi_set_viewport(render_pass, &ctx->viewport);
 		renderapi_bind_graphics_pipeline(render_pass, ctx->gfx_pipeline);
 		for (int i = 0; i < ctx->current_scene_layers.base.length; ++i) {
+			LayerIndex layer_index = ctx->current_scene->layers.data[i];
 			GPULayerData gpu_data = ctx->current_scene_layers.data[i];
 			renderapi_bind_vertex_storage_buffer(render_pass, 0, &gpu_data.transform_ro_buffer, 1);
 			renderapi_bind_fragment_samplers(render_pass, 0,
@@ -188,11 +263,11 @@ AppResult app_draw(AppContext *ctx) {
 											 },
 											 1);
 			renderapi_push_vertex_uniform_data(cmdbuf, 0, &camera_matrix, sizeof(mtx4x4));
-			int sprite_count = ctx->current_scene->tilemaps.data[i].texture_refs.base.length;
+			int sprite_count = layer_index.layer_type == LAYERTYPE_TILEMAP ? ctx->current_scene->tilemaps.data[i].texture_refs.base.length : 1;
 			renderapi_draw_gpu_primitives(render_pass, 6 * sprite_count, 1, 0, 0);
 		}
-		return APPRESULT_CONTINUE;
 	}
+	return APPRESULT_CONTINUE;
 }
 
 void app_quit(AppContext *ctx) {
