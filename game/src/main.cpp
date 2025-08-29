@@ -1,5 +1,5 @@
-import core;
 #include <iostream>
+import core;
 
 int main() {
 	std::cout << "Hello world " << PI << std::endl;
