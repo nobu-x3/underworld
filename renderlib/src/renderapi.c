@@ -234,4 +234,19 @@ bool renderapi_prepare_gpu_layer_data(RenderDevice *device, Image *img, EGPUText
 	return true;
 }
 
+bool renderapi_prepare_transform(RenderDevice *device, size_t transform_data_buffer_size, GPULayerData *out_upload_data) {
+	if (transform_data_buffer_size > 0) {
+		out_upload_data->transform_transfer_data_buffer = renderapi_create_gpu_transfer_buffer(device, TRANSFERBUFFERUSAGE_UPLOAD, transform_data_buffer_size);
+		if (!out_upload_data->transform_transfer_data_buffer) {
+			return false;
+		}
+		out_upload_data->transform_ro_buffer = renderapi_create_gpu_buffer(device, SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ, transform_data_buffer_size);
+		if (!out_upload_data->transform_ro_buffer) {
+			renderapi_release_gpu_transfer_buffer(device, out_upload_data->transform_transfer_data_buffer);
+			return false;
+		}
+	}
+	return true;
+}
+
 void renderapi_await_idle(RenderDevice *device) { SDL_WaitForGPUIdle(device); }

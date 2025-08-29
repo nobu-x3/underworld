@@ -81,7 +81,12 @@ AppResult app_init(AppContext *ctx, AppInitParams params) {
 	if (!scene_load("assets/scenes/test_scene.scene", ctx->current_scene)) {
 		return APPRESULT_FAILURE;
 	}
-	ctx->current_scene_layers = darray_gpu_layer_data_reserve(ctx->current_scene->layers.base.length);
+	if (ctx->current_scene->tilemaps.base.length) {
+		ctx->current_scene_tilemap_layers_gpu_data = darray_gpu_layer_data_reserve(ctx->current_scene->tilemaps.base.length);
+	}
+	if (ctx->current_scene->logic_layers.base.length) {
+		ctx->current_scene_logic_layers_gpu_data = darray_gpu_layer_data_reserve(ctx->current_scene->logic_layers.base.length);
+	}
 	for (int i = 0; i < ctx->current_scene->layers.base.length; ++i) {
 		LayerIndex layer_index = ctx->current_scene->layers.data[i];
 		switch (layer_index.layer_type) {
@@ -89,13 +94,16 @@ AppResult app_init(AppContext *ctx, AppInitParams params) {
 			LogicLayer layer = ctx->current_scene->logic_layers.data[layer_index.index];
 			for (int e = 0; e < layer.root_entities.base.length; ++e) {
 				entity_t entity = layer.root_entities.data[e];
+				// For now we're assuming unique atlases for spritebooks but obviously this will have to be improved
+				// TODO: Make it efficient by reusing atlases
 				if (entity_mgr_valid(&layer.mgr, entity) && spritebook_has(&layer.spritebook_pool, entity)) {
 					spritebook_t *spritebook = spritebook_get(&layer.spritebook_pool, entity);
 					atlas_t *atlas = hashmap_atlas_get(&ctx->current_scene->atlas_reg.map, &spritebook->atlas_hash);
-					if (!renderapi_prepare_gpu_layer_data(ctx->device, atlas->img, TEXTUREFORMAT_R8G8B8A8_UNORM, sizeof(SpriteInstance), &ctx->current_scene_layers.data[i])) {
+					if (!renderapi_prepare_gpu_layer_data(ctx->device, atlas->img, TEXTUREFORMAT_R8G8B8A8_UNORM, sizeof(SpriteInstance),
+														  &ctx->current_scene_logic_layers_gpu_data.data[layer_index.index])) {
 						return APPRESULT_FAILURE;
 					}
-					++ctx->current_scene_layers.base.length;
+					++ctx->current_scene_logic_layers_gpu_data.base.length;
 				}
 			}
 		} break;
@@ -103,10 +111,10 @@ AppResult app_init(AppContext *ctx, AppInitParams params) {
 			int sprite_count = ctx->current_scene->tilemaps.data[layer_index.index].texture_refs.base.length;
 			atlas_t *atlas = hashmap_atlas_get(&ctx->current_scene->atlas_reg.map, &ctx->current_scene->tilemaps.data[i].atlas_hash);
 			if (!renderapi_prepare_gpu_layer_data(ctx->device, atlas->img, TEXTUREFORMAT_R8G8B8A8_UNORM, sizeof(SpriteInstance) * sprite_count,
-												  &ctx->current_scene_layers.data[i])) {
+												  &ctx->current_scene_tilemap_layers_gpu_data.data[i])) {
 				return APPRESULT_FAILURE;
 			}
-			++ctx->current_scene_layers.base.length;
+			++ctx->current_scene_tilemap_layers_gpu_data.base.length;
 		} break;
 		}
 	}
@@ -229,16 +237,18 @@ static void upload_tilemap_layer(AppContext *ctx, GPUCommandBuffer *cmdbuf, mat4
 }
 
 static void upload_gpu_data(AppContext *ctx, mat4 camera_matrix, GPUCommandBuffer *cmdbuf) {
-	for (int i = 0; i < ctx->current_scene_layers.base.length; ++i) {
-		GPULayerData gpu_layer_data = ctx->current_scene_layers.data[i];
+	for (int i = 0; i < ctx->current_scene_tilemap_layers_gpu_data.base.length; ++i) {
 		LayerIndex layer_index = ctx->current_scene->layers.data[i];
 		switch (layer_index.layer_type) {
-		case LAYERTYPE_LOGIC:
+		case LAYERTYPE_LOGIC: {
+			GPULayerData gpu_layer_data = ctx->current_scene_logic_layers_gpu_data.data[i];
 			upload_logic_layer(ctx, cmdbuf, camera_matrix, gpu_layer_data, layer_index);
-			break;
-		case LAYERTYPE_TILEMAP:
+		} break;
+		case LAYERTYPE_TILEMAP: {
+			GPULayerData gpu_layer_data = ctx->current_scene_tilemap_layers_gpu_data.data[i];
 			upload_tilemap_layer(ctx, cmdbuf, camera_matrix, gpu_layer_data, layer_index);
 			break;
+		}
 		}
 	}
 }
@@ -264,9 +274,10 @@ AppResult app_draw(AppContext *ctx) {
 		defer { renderapi_end_render_pass(render_pass); };
 		renderapi_set_viewport(render_pass, &ctx->viewport);
 		renderapi_bind_graphics_pipeline(render_pass, ctx->gfx_pipeline);
-		for (int i = 0; i < ctx->current_scene_layers.base.length; ++i) {
+		for (int i = 0; i < ctx->current_scene->layers.base.length; ++i) {
 			LayerIndex layer_index = ctx->current_scene->layers.data[i];
-			GPULayerData gpu_data = ctx->current_scene_layers.data[i];
+			GPULayerData gpu_data = layer_index.layer_type == LAYERTYPE_TILEMAP ? ctx->current_scene_tilemap_layers_gpu_data.data[layer_index.index]
+																				: ctx->current_scene_logic_layers_gpu_data.data[layer_index.index];
 			renderapi_bind_vertex_storage_buffer(render_pass, 0, &gpu_data.transform_ro_buffer, 1);
 			renderapi_bind_fragment_samplers(render_pass, 0,
 											 &(GPUTextureSamplerBinding){
@@ -288,14 +299,14 @@ void app_quit(AppContext *ctx) {
 	SDL_ReleaseWindowFromGPUDevice(ctx->device, ctx->window);
 	SDL_DestroyWindow(ctx->window);
 	renderapi_destroy_graphics_pipeline(ctx->device, ctx->gfx_pipeline);
-	for (int i = 0; i < ctx->current_scene_layers.base.length; ++i) {
-		renderapi_release_gpu_transfer_buffer(ctx->device, ctx->current_scene_layers.data[i].transform_transfer_data_buffer);
-		renderapi_release_gpu_buffer(ctx->device, ctx->current_scene_layers.data[i].transform_ro_buffer);
-		renderapi_release_sampler(ctx->device, ctx->current_scene_layers.data[i].sampler);
-		renderapi_release_gpu_texture(ctx->device, ctx->current_scene_layers.data[i].texture);
+	for (int i = 0; i < ctx->current_scene_tilemap_layers_gpu_data.base.length; ++i) {
+		renderapi_release_gpu_transfer_buffer(ctx->device, ctx->current_scene_tilemap_layers_gpu_data.data[i].transform_transfer_data_buffer);
+		renderapi_release_gpu_buffer(ctx->device, ctx->current_scene_tilemap_layers_gpu_data.data[i].transform_ro_buffer);
+		renderapi_release_sampler(ctx->device, ctx->current_scene_tilemap_layers_gpu_data.data[i].sampler);
+		renderapi_release_gpu_texture(ctx->device, ctx->current_scene_tilemap_layers_gpu_data.data[i].texture);
 	}
 	renderapi_await_idle(ctx->device);
-	darray_gpu_layer_data_destroy(&ctx->current_scene_layers);
+	darray_gpu_layer_data_destroy(&ctx->current_scene_tilemap_layers_gpu_data);
 	sffree(ctx->current_scene, MEMORY_TAG_SCENE, sizeof(Scene));
 	SDL_DestroyGPUDevice(ctx->device);
 }

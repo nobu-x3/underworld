@@ -18,7 +18,8 @@ typedef struct AppContext {
 	GraphicsPipeline *gfx_pipeline;
 	Viewport viewport;
 	RenderDevice *device;
-	darray_gpu_layer_data current_scene_layers;
+	darray_gpu_layer_data current_scene_tilemap_layers_gpu_data;
+	darray_gpu_layer_data current_scene_logic_layers_gpu_data;
 } AppContext;
 
 AppResult app_init(AppContext *out_app, AppInitParams params);

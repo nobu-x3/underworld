@@ -383,6 +383,8 @@ RENDERAPI void renderapi_release_sampler(RenderDevice *device, Sampler *sampler)
  */
 RENDERAPI bool renderapi_prepare_gpu_layer_data(RenderDevice *device, Image *img, EGPUTextureFormat format, size_t transform_data_buffer_size, GPULayerData *out_upload_data);
 
+RENDERAPI bool renderapi_prepare_transform(RenderDevice* device, size_t transform_data_buffer_size, GPULayerData* out_upload_data);
+
 /**
  * @brief Blocks the thread until the GPU is completely idle.
  * @param device a GPU context.
