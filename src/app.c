@@ -131,6 +131,38 @@ int app_exec(AppContext *ctx) {
 	return 0;
 }
 
+static void upload_spritebook_data(LogicLayer *layer, entity_t entity, AppContext *ctx, GPULayerData gpu_data) {
+	assert(layer);
+	assert(ctx);
+	if (!entity_mgr_valid(&layer->mgr, entity))
+		return;
+	transform2d_t *transform = transform2d_get(&layer->transform_pool, entity);
+	if (spritebook_has(&layer->spritebook_pool, entity)) {
+		spritebook_t *spritebook = spritebook_get(&layer->spritebook_pool, entity);
+		atlas_t *atlas = hashmap_atlas_get(&ctx->current_scene->atlas_reg.map, &spritebook->atlas_hash);
+		SpriteInstance *data_ptr = renderapi_map_gpu_transfer_buffer(ctx->device, gpu_data.transform_transfer_data_buffer, false);
+		defer { renderapi_unmap_gpu_transfer_buffer(ctx->device, gpu_data.transform_transfer_data_buffer); };
+		u32 current_subtexture_index = ((u64)(spritebook->accum / spritebook->rate)) % atlas->subtexture_rects.base.length;
+		irect rect = atlas->subtexture_rects.data[current_subtexture_index];
+		result_mat3 tr_res = transform2d_world(&layer->mgr, &layer->transform_pool, entity);
+		mat3 scale_mat = mat3_scale((vec2){rect.width, rect.height});
+		mat3 scaled_transform = mat3_mul(scale_mat, tr_res.value);
+		data_ptr->tex_w = rect.width / (float)atlas->img->w;
+		data_ptr->tex_h = rect.height / (float)atlas->img->h;
+		data_ptr->tex_u = rect.x / (float)atlas->img->w;
+		data_ptr->tex_v = rect.y / (float)atlas->img->h;
+		data_ptr->transform = scaled_transform;
+		data_ptr->r = 1.0f;
+		data_ptr->g = 1.0f;
+		data_ptr->b = 1.0f;
+		data_ptr->a = 1.0f;
+	}
+	entity_t child = transform->first_child;
+	upload_spritebook_data(layer, child, ctx, gpu_data);
+	entity_t sibling = transform->next_sibling;
+	upload_spritebook_data(layer, sibling, ctx, gpu_data);
+}
+
 static void upload_logic_layer(AppContext *ctx, GPUCommandBuffer *cmdbuf, mat4 camera_matrix, GPULayerData gpu_data, LayerIndex layer_index) {
 	assert(ctx);
 	assert(ctx->current_scene);
@@ -140,43 +172,21 @@ static void upload_logic_layer(AppContext *ctx, GPUCommandBuffer *cmdbuf, mat4 c
 	LogicLayer layer = ctx->current_scene->logic_layers.data[layer_index.index];
 	for (int e = 0; e < layer.root_entities.base.length; ++e) {
 		entity_t entity = layer.root_entities.data[e];
-		if (!entity_mgr_valid(&layer.mgr, entity))
-			continue;
-		if (spritebook_has(&layer.spritebook_pool, entity)) {
-			spritebook_t *spritebook = spritebook_get(&layer.spritebook_pool, entity);
-			transform2d_t *transform = transform2d_get(&layer.transform_pool, entity);
-			atlas_t *atlas = hashmap_atlas_get(&ctx->current_scene->atlas_reg.map, &spritebook->atlas_hash);
-			SpriteInstance *data_ptr = renderapi_map_gpu_transfer_buffer(ctx->device, gpu_data.transform_transfer_data_buffer, false);
-			defer { renderapi_unmap_gpu_transfer_buffer(ctx->device, gpu_data.transform_transfer_data_buffer); };
-			u32 current_subtexture_index = ((u64)(spritebook->accum / spritebook->rate)) % atlas->subtexture_rects.base.length;
-			irect rect = atlas->subtexture_rects.data[current_subtexture_index];
-			result_mat3 tr_res = transform2d_world(&layer.mgr, &layer.transform_pool, entity);
-			mat3 scale_mat = mat3_scale((vec2){rect.width, rect.height});
-			mat3 scaled_transform = mat3_mul(scale_mat, tr_res.value);
-			data_ptr->tex_w = rect.width / (float)atlas->img->w;
-			data_ptr->tex_h = rect.height / (float)atlas->img->h;
-			data_ptr->tex_u = rect.x / (float)atlas->img->w;
-			data_ptr->tex_v = rect.y / (float)atlas->img->h;
-			data_ptr->transform = scaled_transform;
-			data_ptr->r = 1.0f;
-			data_ptr->g = 1.0f;
-			data_ptr->b = 1.0f;
-			data_ptr->a = 1.0f;
-		}
-		GPUCopyPass *copy_pass = renderapi_begin_copy_pass(cmdbuf);
-		defer { renderapi_end_copy_pass(copy_pass); };
-		renderapi_upload_to_gpu_buffer(copy_pass,
-									   &(GPUTransferBufferLocation){
-										   .transfer_buffer = gpu_data.transform_transfer_data_buffer,
-										   .offset = 0,
-									   },
-									   &(GPUBufferRegion){
-										   .buffer = gpu_data.transform_ro_buffer,
-										   .offset = 0,
-										   .size = sizeof(SpriteInstance),
-									   },
-									   false);
+		upload_spritebook_data(&layer, entity, ctx, gpu_data);
 	}
+	GPUCopyPass *copy_pass = renderapi_begin_copy_pass(cmdbuf);
+	defer { renderapi_end_copy_pass(copy_pass); };
+	renderapi_upload_to_gpu_buffer(copy_pass,
+								   &(GPUTransferBufferLocation){
+									   .transfer_buffer = gpu_data.transform_transfer_data_buffer,
+									   .offset = 0,
+								   },
+								   &(GPUBufferRegion){
+									   .buffer = gpu_data.transform_ro_buffer,
+									   .offset = 0,
+									   .size = sizeof(SpriteInstance),
+								   },
+								   false);
 }
 
 static void upload_tilemap_layer(AppContext *ctx, GPUCommandBuffer *cmdbuf, mat4 camera_matrix, GPULayerData gpu_data, LayerIndex layer_index) {
