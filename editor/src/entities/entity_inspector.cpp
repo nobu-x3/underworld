@@ -58,7 +58,10 @@ result<> SQEntityInspector::set_entity(SEntity *entity) {
 }
 
 void SQEntityInspector::set_entities(const QVector<SEntity *> &entities) {
-	SEntity *entity = entities.first();
+	SEntity *entity = nullptr;
+	if (entities.size() > 0) {
+		entity = entities.first();
+	}
 	set_entity(entity);
 }
 

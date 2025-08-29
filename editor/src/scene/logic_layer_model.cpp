@@ -6,7 +6,7 @@ SQEntitySelectionModel::SQEntitySelectionModel(SQEntityTreeModel *model, QObject
 }
 
 void SQEntitySelectionModel::on_selection_changed(const QItemSelection &selected, const QItemSelection &) {
-	QVector<SEntity *> entities;
+	QVector<SEntity *> entities{};
 	for (const QModelIndex &index : selected.indexes()) {
 		if (auto entity = m_Model->entity(index)) {
 			entities.append(entity);
