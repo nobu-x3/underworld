@@ -131,6 +131,10 @@ static void defer_cleanup(void *ptr) {
 
 #endif
 
+#define PI 3.14159265358979323846f
+#define TO_RAD(deg) deg *(PI / 180.f)
+#define TO_DEG(rad) rad * (180.f / PI)
+
 #ifdef __cplusplus
 }
 #endif

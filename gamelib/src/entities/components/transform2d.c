@@ -6,12 +6,13 @@
 #include <types/result.h>
 
 mat3 transform2d_local_mat(const transform2d_t *t) {
-	mat3 T = mat3_translate(t->position);
-	mat3 R = mat3_rotate(t->rotation);
-	mat3 S = mat3_scale(t->scale);
-	mat3 TR = mat3_mul(T, R);
-	mat3 TRS = mat3_mul(TR, S);
-	return TRS;
+	return mat3_from_trs(t->position, TO_RAD(t->rotation), t->scale);
+	/* mat3 T = mat3_translate(t->position); */
+	/* mat3 R = mat3_rotate(t->rotation); */
+	/* mat3 S = mat3_scale(t->scale); */
+	/* mat3 TR = mat3_mul(T, R); */
+	/* mat3 TRS = mat3_mul(TR, S); */
+	/* return TRS; */
 }
 
 result transform2d_mark_subtree_dirty(transform2d_pool *pool_data, entity_t root) {

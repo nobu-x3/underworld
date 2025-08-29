@@ -1,9 +1,7 @@
+#pragma pack_matrix(column_major)
 struct SpriteData
 {
-    float3 Position;
-    float Rotation;
-    float2 Scale;
-    float2 Padding;
+    float Transform[9];
     float TexU, TexV, TexW, TexH;
     float4 Color;
 };
@@ -11,7 +9,7 @@ struct SpriteData
 struct Output
 {
     float2 Texcoord : TEXCOORD0;
-    float4 Color : TEXCOORD1;
+    float4 Color    : TEXCOORD1;
     float4 Position : SV_Position;
 };
 
@@ -34,6 +32,7 @@ Output main(uint id : SV_VertexID)
 {
     uint spriteIndex = id / 6;
     uint vert = triangleIndices[id % 6];
+
     SpriteData sprite = DataBuffer[spriteIndex];
 
     float2 texcoord[4] = {
@@ -43,21 +42,17 @@ Output main(uint id : SV_VertexID)
         {sprite.TexU + sprite.TexW, sprite.TexV + sprite.TexH}
     };
 
-    float c = cos(sprite.Rotation);
-    float s = sin(sprite.Rotation);
+    float2 local = vertexPos[vert];
 
-    float2 coord = vertexPos[vert];
-    coord *= sprite.Scale;
-    float2x2 rotation = {c, s, -s, c};
-    coord = mul(coord, rotation);
-
-    float3 coordWithDepth = float3(coord + sprite.Position.xy, sprite.Position.z);
-
-    Output output;
-
-    output.Position = mul(ViewProjectionMatrix, float4(coordWithDepth, 1.0f));
-    output.Texcoord = texcoord[vert];
-    output.Color = sprite.Color;
-
-    return output;
+    float3x3 mat = float3x3(
+            sprite.Transform[0], sprite.Transform[3], sprite.Transform[6], // Col 0
+            sprite.Transform[1], sprite.Transform[4], sprite.Transform[7], // Col 1
+            sprite.Transform[2], sprite.Transform[5], sprite.Transform[8]  // Col 2
+            );
+    float3 transformed = mul(mat, float3(local, 1.0f));
+    Output o;
+    o.Position = mul(ViewProjectionMatrix, float4(transformed, 1.0f));
+    o.Texcoord = texcoord[vert];
+    o.Color = sprite.Color;
+    return o;
 }
