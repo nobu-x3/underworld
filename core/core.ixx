@@ -4,3 +4,4 @@ export import :utils;
 export import :memory;
 export import :allocators;
 export import :stl;
+export import :input;

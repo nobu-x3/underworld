@@ -6,13 +6,17 @@ target_sources(core
     core.ixx
     types.ixx
     utils.ixx
+    input.ixx
     memory/memory.ixx
     memory/allocators.ixx
     stl.ixx
     PRIVATE
+    src/input.cpp
     src/memory/memory.cpp
     src/memory/linear_allocator.cpp
     src/memory/fixed_block_pool.cpp
 )
+
+target_link_libraries(core PUBLIC SDL3::SDL3)
 
 target_compile_features(core PUBLIC cxx_std_23)
