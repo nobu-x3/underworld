@@ -9,7 +9,10 @@ target_sources(core
     input.ixx
     memory/memory.ixx
     memory/allocators.ixx
-    stl.ixx
+    stl/list.ixx
+    stl/string.ixx
+    stl/vector.ixx
+    stl/unordered_map.ixx
     PRIVATE
     src/input.cpp
     src/memory/memory.cpp
