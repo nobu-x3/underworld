@@ -1,4 +1,6 @@
 add_library(core)
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 target_sources(core
     PUBLIC
@@ -7,6 +9,7 @@ target_sources(core
     types.ixx
     utils.ixx
     input.ixx
+    logger.ixx
     memory/memory.ixx
     memory/allocators.ixx
     stl/list.ixx
@@ -16,6 +19,7 @@ target_sources(core
     stl/result.ixx
     PRIVATE
     src/input.cpp
+    src/logger.cpp
     src/memory/memory.cpp
     src/memory/linear_allocator.cpp
     src/memory/fixed_block_pool.cpp

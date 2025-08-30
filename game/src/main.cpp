@@ -2,6 +2,7 @@
 import core;
 
 int main() {
+	Logger::Trace("Initializing...");
 	mem::Budgets mem_budget{};
 	mem::MemoryManager mem_mgr{mem_budget};
 	stl::tvector<int> vec = stl::make_vector<int>(mem_mgr, mem::MemTag::Logic);
