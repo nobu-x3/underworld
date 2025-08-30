@@ -8,19 +8,18 @@ import :memory;
 namespace mem {
 
 MemoryManager::MemoryManager(Budgets budgets) {
-	const size_t sum = budgets.render + budgets.logic + budgets.physics;
-	backing_.resize(sum);
+	backing_.resize(budgets.total());
 	byte *base = backing_.data();
-	arenas_[static_cast<int>(MemTag::Render)].reset_to(base, budgets.render);
+	arenas_[static_cast<i32>(MemTag::Render)].reset_to(base, budgets.render);
 	base += budgets.render;
-	arenas_[static_cast<int>(MemTag::Logic)].reset_to(base, budgets.logic);
+	arenas_[static_cast<i32>(MemTag::Logic)].reset_to(base, budgets.logic);
 	base += budgets.logic;
-	arenas_[static_cast<int>(MemTag::Physics)].reset_to(base, budgets.physics);
+	arenas_[static_cast<i32>(MemTag::Physics)].reset_to(base, budgets.physics);
 }
 
 void MemoryManager::report(std::ostream &os) const {
 	auto print = [&](MemTag t, const char *name) {
-		auto &a = arenas_[static_cast<int>(t)];
+		auto &a = arenas_[static_cast<i32>(t)];
 		os << name << " cap=" << a.capacity() << " used=" << a.used() << " peak=" << a.peak() << " alloc_calls=" << a.alloc_calls() << '\n';
 	};
 	print(MemTag::Render, "Render ");
@@ -28,7 +27,7 @@ void MemoryManager::report(std::ostream &os) const {
 	print(MemTag::Physics, "Physics");
 }
 
-void MemoryManager::reset(MemTag tag) { arenas_[static_cast<int>(tag)].reset(); }
+void MemoryManager::reset(MemTag tag) { arenas_[static_cast<i32>(tag)].reset(); }
 
 void MemoryManager::reset_all() {
 	for (auto &a : arenas_)

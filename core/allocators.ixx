@@ -1,3 +1,8 @@
+module;
+#include <cassert>
+#include <new>
+#include <type_traits>
+
 export module core:allocators;
 
 import :types;
@@ -55,6 +60,93 @@ class FixedBlockPool {
 	size_t per_chunk_{0};
 	Node *free_{nullptr};
 	size_t chunks_allocated_{0};
+};
+
+// ---------- STL allocator: Linear / bump ----------
+template <class T>
+class LinearTaggedAllocator {
+public:
+    using value_type = T;
+    using propagate_on_container_copy_assignment = std::true_type;
+    using propagate_on_container_move_assignment = std::true_type;
+    using propagate_on_container_swap            = std::true_type;
+
+    LinearTaggedAllocator() noexcept : arena_(nullptr) {}
+    explicit LinearTaggedAllocator(LinearArena* a) noexcept : arena_(a) {}
+
+    template<class U> LinearTaggedAllocator(const LinearTaggedAllocator<U>& other) noexcept
+        : arena_(other.arena_) {}
+
+    T* allocate(std::size_t n) {
+        void* p = arena_->allocate(n * sizeof(T), alignof(T));
+        return static_cast<T*>(p);
+    }
+
+    void deallocate(T*, std::size_t) noexcept {
+        // no-op; reclaimed when arena is reset/destroyed
+    }
+
+    template<class U> struct rebind { using other = LinearTaggedAllocator<U>; };
+    template<class U> friend class LinearTaggedAllocator;
+
+    LinearArena* arena() const noexcept { return arena_; }
+
+    bool operator==(const LinearTaggedAllocator& rhs) const noexcept { return arena_ == rhs.arena_; }
+    bool operator!=(const LinearTaggedAllocator& rhs) const noexcept { return !(*this == rhs); }
+
+private:
+    LinearArena* arena_;
+};
+
+// ---------- STL allocator: Fixed-block pool (supports deallocate) ----------
+template <class T>
+class PoolTaggedAllocator {
+public:
+    using value_type = T;
+    using propagate_on_container_copy_assignment = std::true_type;
+    using propagate_on_container_move_assignment = std::true_type;
+    using propagate_on_container_swap            = std::true_type;
+
+    PoolTaggedAllocator() noexcept : arena_(nullptr), pool_(nullptr) {}
+    explicit PoolTaggedAllocator(LinearArena* a) : arena_(a), pool_(nullptr) {}
+
+    template<class U> PoolTaggedAllocator(const PoolTaggedAllocator<U>& other) noexcept
+        : arena_(other.arena_), pool_(reinterpret_cast<FixedBlockPool*>(other.pool_)) {}
+
+    T* allocate(std::size_t n) {
+        assert(n == 1 && "PoolTaggedAllocator expects single-object allocations");
+        ensure_pool_for(sizeof(T), alignof(T));
+        void* p = pool_->allocate();
+        return static_cast<T*>(p);
+    }
+
+    void deallocate(T* p, std::size_t n) noexcept {
+        (void)n;
+        pool_->deallocate(p);
+    }
+
+    template<class U> struct rebind { using other = PoolTaggedAllocator<U>; };
+    template<class U> friend class PoolTaggedAllocator;
+
+    // expose for debugging
+    FixedBlockPool* pool() const noexcept { return pool_; }
+    LinearArena* arena() const noexcept { return arena_; }
+
+    bool operator==(const PoolTaggedAllocator& rhs) const noexcept {
+        return arena_ == rhs.arena_ && pool_ == rhs.pool_;
+    }
+    bool operator!=(const PoolTaggedAllocator& rhs) const noexcept { return !(*this == rhs); }
+
+private:
+    void ensure_pool_for(std::size_t sz, std::size_t /*align*/) {
+        if (pool_) return;
+        // allocate the FixedBlockPool object itself from the arena (keeps it inside budget)
+        void* mem = arena_->allocate(sizeof(FixedBlockPool), alignof(FixedBlockPool));
+        pool_ = new (mem) FixedBlockPool(arena_, sz);
+    }
+
+    LinearArena* arena_;
+    FixedBlockPool* pool_;
 };
 
 } // namespace mem

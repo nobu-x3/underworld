@@ -5,6 +5,7 @@ module;
 export module core:memory;
 import :types;
 import :allocators;
+import :utils;
 
 export namespace mem {
 enum class MemTag : u8 { Render, Logic, Physics, Count };
@@ -23,9 +24,10 @@ inline constexpr size_t align_up(size_t x, size_t a) {
 }
 
 struct Budgets {
-	size_t render;
-	size_t logic;
-	size_t physics;
+	size_t render = mebibytes(300);
+	size_t logic = mebibytes(400);
+	size_t physics = mebibytes(400);
+	inline size_t total() const { return render + logic + physics; }
 };
 
 class MemoryManager {

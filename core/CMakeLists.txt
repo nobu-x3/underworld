@@ -8,6 +8,7 @@ target_sources(core
     memory.ixx
     allocators.ixx
     utils.ixx
+    stl.ixx
     PRIVATE
     src/memory.cpp
     src/linear_allocator.cpp
