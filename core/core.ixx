@@ -10,3 +10,5 @@ export import :unordered_map;
 export import :result;
 export import :input;
 export import :logger;
+export import :platform;
+export import :window;

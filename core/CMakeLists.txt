@@ -12,6 +12,8 @@ target_sources(core
     logger.ixx
     memory/memory.ixx
     memory/allocators.ixx
+    platform/platform.ixx
+    platform/window.ixx
     stl/list.ixx
     stl/string.ixx
     stl/vector.ixx
@@ -20,6 +22,8 @@ target_sources(core
     PRIVATE
     src/input.cpp
     src/logger.cpp
+    src/platform/platform.cpp
+    src/platform/window.cpp
     src/memory/memory.cpp
     src/memory/linear_allocator.cpp
     src/memory/fixed_block_pool.cpp
