@@ -1,4 +1,5 @@
 module;
+#include <cstdint>
 #include <new>
 
 module core;
@@ -18,9 +19,20 @@ void LinearArena::reset_to(void *mem, size_t bytes) {
 }
 
 void *LinearArena::allocate(size_t bytes, size_t align) {
-	byte *p = reinterpret_cast<byte *>(align_up(reinterpret_cast<size_t>(cur_), align));
-	if (p + bytes > end_)
+	if (bytes == 0)
+		return nullptr;
+
+	size_t cur_addr = reinterpret_cast<size_t>(cur_);
+	if (cur_addr > SIZE_MAX - align) {
 		throw std::bad_alloc();
+	}
+
+	// Align the current pointer up to the requested boundary
+	byte *p = reinterpret_cast<byte *>(align_up(cur_addr, align));
+
+	if (p > end_ || p + bytes > end_ || p + bytes < p)
+		throw std::bad_alloc();
+
 	cur_ = p + bytes;
 	size_t used_now = static_cast<size_t>(cur_ - begin_);
 	if (used_now > used_peak_)

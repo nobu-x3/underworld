@@ -1,14 +1,13 @@
 module;
+#include <cassert>
 #include <string>
 #include <utility>
-#include <cassert>
 
 export module core:result;
 
-import :string;
+export import :string;
 
 export namespace stl {
-using std::move;
 
 struct success_tag_t {
 	explicit constexpr success_tag_t() noexcept = default;
@@ -184,15 +183,14 @@ template <typename T = uint32_t, typename Et = std::string> class result {
 	value_type &operator*() & { return value(); }
 	const value_type &operator*() const & { return value(); }
 
-	// ---------- emplace helpers ----------
 	template <typename... Args> void emplace_value(Args &&...args) {
 		if (_is_ok) {
 			if constexpr (!std::is_trivially_destructible_v<value_type>)
-				value_ptr()->~T();
+				value_ptr()->~value_type();
 			::new (value_ptr()) value_type(std::forward<Args>(args)...);
 		} else {
 			if constexpr (!std::is_trivially_destructible_v<error_type>)
-				error_ptr()->~E();
+				error_ptr()->~error_type();
 			::new (value_ptr()) value_type(std::forward<Args>(args)...);
 			_is_ok = true;
 		}
@@ -201,11 +199,11 @@ template <typename T = uint32_t, typename Et = std::string> class result {
 	template <typename... Args> void emplace_error(Args &&...args) {
 		if (!_is_ok) {
 			if constexpr (!std::is_trivially_destructible_v<error_type>)
-				error_ptr()->~E();
+				error_ptr()->~error_type();
 			::new (error_ptr()) error_type(std::forward<Args>(args)...);
 		} else {
 			if constexpr (!std::is_trivially_destructible_v<value_type>)
-				value_ptr()->~T();
+				value_ptr()->~value_type();
 			::new (error_ptr()) error_type(std::forward<Args>(args)...);
 			_is_ok = false;
 		}

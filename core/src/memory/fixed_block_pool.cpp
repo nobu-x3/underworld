@@ -1,33 +1,33 @@
 module;
+#include <algorithm>
+#include <cassert>
 #include <cstddef>
+#include <limits>
 
 module core;
 import :allocators;
 
 namespace mem {
 FixedBlockPool::FixedBlockPool(LinearArena *arena, size_t block_size, size_t blocks_per_chunk)
-	: arena_(arena), blk_size_(static_cast<size_t>(align_up(block_size, alignof(std::max_align_t)))), per_chunk_(blocks_per_chunk), free_(nullptr), chunks_allocated_(0) {}
-
-void *FixedBlockPool::allocate() {
-	if (!free_)
-		add_chunk();
-	Node *n = free_;
-	free_ = free_->next;
-	return n;
-}
-
-void FixedBlockPool::deallocate(void *p) noexcept {
-	Node *n = static_cast<Node *>(p);
-	n->next = free_;
-	free_ = n;
+	: arena_(arena), blk_size_(std::max(static_cast<size_t>(align_up(block_size, alignof(std::max_align_t))), sizeof(Node))), per_chunk_(blocks_per_chunk), free_(nullptr),
+	  chunks_allocated_(0) {
+	assert(arena_ != nullptr);
+	assert(per_chunk_ > 0);
 }
 
 void FixedBlockPool::add_chunk() {
+	assert(per_chunk_ > 0);
+	assert(arena_ != nullptr);
+	assert(per_chunk_ > 0);
+	assert(blk_size_ >= sizeof(Node));									  // each block must hold a freelist node
+	assert(blk_size_ <= std::numeric_limits<size_t>::max() / per_chunk_); // no overflow
 	const size_t bytes = blk_size_ * per_chunk_;
 	void *mem = arena_->allocate(bytes, alignof(std::max_align_t));
-	++chunks_allocated_;
+	assert(mem != nullptr);
 	// carve free list
 	std::byte *base = static_cast<std::byte *>(mem);
+	if (!base)
+		return;
 	free_ = reinterpret_cast<Node *>(base);
 	Node *cur = free_;
 	for (size_t i = 1; i < per_chunk_; ++i) {
@@ -36,5 +36,6 @@ void FixedBlockPool::add_chunk() {
 		cur = nxt;
 	}
 	cur->next = nullptr;
+	++chunks_allocated_;
 }
 } // namespace mem

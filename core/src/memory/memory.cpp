@@ -1,5 +1,6 @@
 module;
 #include <iostream>
+#include <cassert>
 
 module core;
 
@@ -27,7 +28,11 @@ void MemoryManager::report(std::ostream &os) const {
 	print(MemTag::Physics, "Physics");
 }
 
-void MemoryManager::reset(MemTag tag) { arenas_[static_cast<i32>(tag)].reset(); }
+void MemoryManager::reset(MemTag tag) {
+  const auto idx = static_cast<size_t>(tag);
+  assert(idx < static_cast<size_t>(MemTag::Count));
+  arenas_[idx].reset();
+}
 
 void MemoryManager::reset_all() {
 	for (auto &a : arenas_)

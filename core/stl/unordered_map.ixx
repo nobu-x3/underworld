@@ -3,8 +3,8 @@ module;
 
 export module core:unordered_map;
 
-import :allocators;
-import :memory;
+export import :allocators;
+export import :memory;
 
 export namespace stl {
 

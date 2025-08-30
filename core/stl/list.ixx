@@ -3,8 +3,8 @@ module;
 
 export module core:list;
 
-import :allocators;
-import :memory;
+export import :allocators;
+export import :memory;
 
 export namespace stl {
 

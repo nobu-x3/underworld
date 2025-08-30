@@ -1,4 +1,5 @@
 module;
+#include <cassert>
 #include <iostream>
 #include <vector>
 
@@ -19,6 +20,7 @@ inline constexpr tag_t<MemTag::Logic> logic_tag{};
 inline constexpr tag_t<MemTag::Physics> physics_tag{};
 
 inline constexpr size_t align_up(size_t x, size_t a) {
+	assert((a & (a - 1)) == 0 && "Alignment must be a power of two");
 	const size_t mask = a - 1;
 	return (x + mask) & ~mask;
 }
@@ -33,8 +35,16 @@ struct Budgets {
 class MemoryManager {
   public:
 	explicit MemoryManager(Budgets budgets);
-	inline LinearArena &arena(MemTag tag) { return arenas_[static_cast<i32>(tag)]; }
-	inline const LinearArena &arena(MemTag tag) const { return arenas_[static_cast<i32>(tag)]; };
+	inline LinearArena &arena(MemTag tag) {
+		const auto index = static_cast<i32>(tag);
+		assert(index >= 0 && index < static_cast<i32>(MemTag::Count));
+		return arenas_[index];
+	}
+	inline const LinearArena &arena(MemTag tag) const {
+		const auto index = static_cast<i32>(tag);
+		assert(index >= 0 && index < static_cast<i32>(MemTag::Count));
+		return arenas_[index];
+	}
 	void report(std::ostream &os) const;
 	void reset(MemTag tag);
 	void reset_all();
