@@ -13,6 +13,7 @@ target_sources(core
     stl/string.ixx
     stl/vector.ixx
     stl/unordered_map.ixx
+    stl/result.ixx
     PRIVATE
     src/input.cpp
     src/memory/memory.cpp

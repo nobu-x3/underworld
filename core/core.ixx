@@ -7,4 +7,5 @@ export import :vector;
 export import :string;
 export import :list;
 export import :unordered_map;
+export import :result;
 export import :input;
