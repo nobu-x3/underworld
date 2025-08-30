@@ -120,7 +120,7 @@ template <class T> class PoolTaggedAllocator {
 	PoolTaggedAllocator() noexcept : arena_(nullptr), pool_(nullptr) {}
 	explicit PoolTaggedAllocator(LinearArena *a) : arena_(a), pool_(nullptr) {}
 
-	template <class U> PoolTaggedAllocator(const PoolTaggedAllocator<U> &other) noexcept : arena_(other.arena_), pool_(reinterpret_cast<FixedBlockPool *>(other.pool_)) {}
+	template <class U> PoolTaggedAllocator(const PoolTaggedAllocator<U> &other) noexcept : arena_(other.arena_), pool_(nullptr) {}
 
 	T *allocate(std::size_t n) {
 		assert(n == 1 && "PoolTaggedAllocator expects single-object allocations");
@@ -131,7 +131,8 @@ template <class T> class PoolTaggedAllocator {
 
 	void deallocate(T *p, std::size_t n) noexcept {
 		(void)n;
-		pool_->deallocate(p);
+		if (pool_)
+			pool_->deallocate(p);
 	}
 
 	template <class U> struct rebind {
@@ -152,6 +153,9 @@ template <class T> class PoolTaggedAllocator {
 			return;
 		// allocate the FixedBlockPool object itself from the arena (keeps it inside budget)
 		void *mem = arena_->allocate(sizeof(FixedBlockPool), alignof(FixedBlockPool));
+		if (mem == nullptr) [[unlikely]] {
+			throw std::bad_alloc();
+		}
 		pool_ = new (mem) FixedBlockPool(arena_, sz);
 	}
 

@@ -23,11 +23,12 @@ void FixedBlockPool::add_chunk() {
 	assert(blk_size_ <= std::numeric_limits<size_t>::max() / per_chunk_); // no overflow
 	const size_t bytes = blk_size_ * per_chunk_;
 	void *mem = arena_->allocate(bytes, alignof(std::max_align_t));
-	assert(mem != nullptr);
+	if (!mem) return;
 	// carve free list
 	std::byte *base = static_cast<std::byte *>(mem);
-	if (!base)
-		return;
+	// Preserve the old free‐list head
+	Node* old = free_;
+	// Point free_ at the start of the newly allocated chunk
 	free_ = reinterpret_cast<Node *>(base);
 	Node *cur = free_;
 	for (size_t i = 1; i < per_chunk_; ++i) {
@@ -35,7 +36,8 @@ void FixedBlockPool::add_chunk() {
 		cur->next = nxt;
 		cur = nxt;
 	}
-	cur->next = nullptr;
+	// Link the tail of the new chunk to the previous free‐list
+	cur->next = old;
 	++chunks_allocated_;
 }
 } // namespace mem
