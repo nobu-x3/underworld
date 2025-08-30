@@ -25,7 +25,7 @@ template <typename T = uint32_t, typename Et = std::string> class result {
 	using error_type = Et;
 
   private:
-	bool _is_ok;
+	bool _is_ok{false};
 	union storage_union {
 		value_type value;
 		error_type error;
