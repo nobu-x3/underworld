@@ -15,3 +15,4 @@ export import :platform;
 export import :window;
 export import :events;
 export import :render_context;
+export import :shader;

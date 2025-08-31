@@ -10,6 +10,7 @@ target_sources(core
     utils.ixx
     input.ixx
     logger.ixx
+    assets/shader.ixx
     memory/memory.ixx
     memory/allocators.ixx
     platform/platform.ixx
@@ -25,6 +26,7 @@ target_sources(core
     PRIVATE
     src/input.cpp
     src/logger.cpp
+    src/assets/shader.cpp
     src/platform/platform.cpp
     src/platform/window.cpp
     src/rendering/render_context.cpp
