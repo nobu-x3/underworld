@@ -37,8 +37,8 @@ RenderContext::RenderContext(Window *window)
 
 RenderContext::~RenderContext() {
 	if (m_Device) {
-		SDL_ReleaseWindowFromGPUDevice(m_Device, m_Window);
 		SDL_WaitForGPUIdle(m_Device);
+		SDL_ReleaseWindowFromGPUDevice(m_Device, m_Window);
 		SDL_DestroyGPUDevice(m_Device);
 		m_Device = nullptr;
 	}

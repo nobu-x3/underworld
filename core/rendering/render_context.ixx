@@ -23,6 +23,8 @@ class RenderContext {
   public:
 	RenderContext(Window *window);
 	~RenderContext();
+	inline SDL_GPUDevice *device() { return m_Device; }
+	inline const SDL_GPUDevice *device() const { return m_Device; }
 	stl::result<> rebuild_viewport();
 	stl::result<> draw();
 
