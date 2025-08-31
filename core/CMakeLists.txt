@@ -14,12 +14,14 @@ target_sources(core
     memory/allocators.ixx
     platform/platform.ixx
     platform/window.ixx
+    platform/events.ixx
     rendering/render_context.ixx
     stl/list.ixx
     stl/string.ixx
     stl/vector.ixx
     stl/unordered_map.ixx
     stl/result.ixx
+    stl/functional.ixx
     PRIVATE
     src/input.cpp
     src/logger.cpp

@@ -1,13 +1,26 @@
+module;
+#include <functional>
+
 export module core:platform;
 
+import :events;
+import :functional;
+export import :result;
+
 export namespace core {
+
+using EventFnCallback = stl::function<void(Event &e)>;
+
 class PlatformSubsystem {
   public:
-	PlatformSubsystem();
+	PlatformSubsystem(EventFnCallback callback);
 	~PlatformSubsystem();
 
-	// returns true if should quit
-	// @TODO: obv temporary until I set up an event system;
-	bool pump_events();
+	void register_event_watcher(EventFnCallback callback);
+
+	stl::result<> pump_events();
+
+  private:
+	EventFnCallback m_EventCallback;
 };
 } // namespace core
