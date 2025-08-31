@@ -1,6 +1,7 @@
 #include "scene_editor_manager.h"
 #include "../assets/file_system_model.h"
-#include <logger.h>
+
+import core;
 
 static SEditorSceneManager mgr{};
 
@@ -19,7 +20,7 @@ void SEditorSceneManager::init() {
 
 void SEditorSceneManager::change_atlases(const QString &scene_full_path, const QStringList &atlas_full_paths) {
 	// if (!m_SceneCache.contains(scene_full_path)) {
-	// 	SFERROR("Trying to change atlases in scene that is not in cache, path: %s", scene_full_path.toLocal8Bit().data());
+	// 	core::Logger::Error("Trying to change atlases in scene that is not in cache, path: %s", scene_full_path.toLocal8Bit().data());
 	// 	return;
 	// }
 	// SSceneData &scene_data = m_SceneCache[scene_full_path];
@@ -73,7 +74,7 @@ void SEditorSceneManager::create_scene_cache() {
 	for (int i = 0; i < SQFileSystemModel::instance().rowCount(); ++i) {
 		QModelIndex type_index = SQFileSystemModel::instance().index(i, EFileModelField::TYPE);
 		if (!type_index.isValid()) {
-			SFERROR("SSceneEditorManager::create_scene_cache - there was an error with the model while getting asset type.");
+			core::Logger::Error("SSceneEditorManager::create_scene_cache - there was an error with the model while getting asset type.");
 			continue;
 		}
 		EAssetType asset_type = type_index.data(SQFileSystemModel::RawDataRole).value<EAssetType>();
@@ -81,17 +82,17 @@ void SEditorSceneManager::create_scene_cache() {
 			continue;
 		QModelIndex full_path_index = SQFileSystemModel::instance().index(i, EFileModelField::PATH);
 		if (!full_path_index.isValid()) {
-			SFERROR("SSceneEditorManager::create_scene_cache - there was an error with the model while getting atlas' full path.");
+			core::Logger::Error("SSceneEditorManager::create_scene_cache - there was an error with the model while getting atlas' full path.");
 			continue;
 		}
 		QString full_path = full_path_index.data().toString();
 		if (full_path.isEmpty()) {
-			SFERROR("SSceneEditorManager::create_scene_cache - corrupted model - empty atlas path.");
+			core::Logger::Error("SSceneEditorManager::create_scene_cache - corrupted model - empty atlas path.");
 			continue;
 		}
 		std::optional<SSceneData> scene_data = SSceneData::load_from_path(full_path);
 		if (!scene_data) {
-			SFERROR("SSceneEditorManager::create_scene_cache - failed to load scene at path %s.", full_path.toLocal8Bit().data());
+			core::Logger::Error("SSceneEditorManager::create_scene_cache - failed to load scene at path ", full_path.toLocal8Bit().data(), ".");
 			continue;
 		}
 		m_SceneCache[full_path] = std::move(*scene_data);

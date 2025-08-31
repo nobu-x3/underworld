@@ -1,5 +1,4 @@
 #include "file_system_model.h"
-#include "logger.h"
 #include <QApplication>
 #include <QDirIterator>
 #include <QFileInfo>
@@ -9,6 +8,8 @@
 #include <QThreadPool>
 #include <qnamespace.h>
 #include <qvariant.h>
+
+import core;
 
 SQFileSystemModel &SQFileSystemModel::instance() {
 	static SQFileSystemModel model{};
@@ -195,7 +196,7 @@ bool SQFileSystemModel::import_asset(const QString &path) {
 	result &= setData(meta_path_id, meta_path);
 	if (!result) {
 		removeRow(row);
-		SFERROR("Failed to import asset at path %s", fi.absoluteFilePath().data());
+		core::Logger::Error("Failed to import asset at path", fi.absoluteFilePath().data());
 		return false;
 	}
 	return true;

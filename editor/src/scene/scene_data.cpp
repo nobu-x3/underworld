@@ -4,7 +4,8 @@
 #include <QDataStream>
 #include <QDebug>
 #include <QFile>
-#include <logger.h>
+
+import core;
 
 void STilemapLayer::serialize(QDataStream &stream) const {
 	stream << layer_type();
@@ -96,7 +97,7 @@ SSceneData &SSceneData::operator=(const SSceneData &other) {
 
 void SSceneData::add_texture(int layer_index, const SSceneTextureReference &ref) {
 	if (layer_index < 0 || layer_index >= m_Layers.size()) {
-		SFWARN("Check layer index. Given index: %d, size: %d", layer_index, m_Layers.size());
+		core::Logger::Warning("Check layer index. Given index: %d, size: %d", layer_index, m_Layers.size());
 		return;
 	}
 	if (m_Layers[layer_index]->layer_type() != ELayerType::Tilemap)
@@ -110,7 +111,7 @@ void SSceneData::add_texture(int layer_index, const SSceneTextureReference &ref)
 
 void SSceneData::remove_texture(int layer_index, const QPointF &position) {
 	if (layer_index < 0 || layer_index >= m_Layers.size()) {
-		SFWARN("Check layer index. Given index: %d, size: %d", layer_index, m_Layers.size());
+		core::Logger::Warning("Check layer index. Given index: %d, size: %d", layer_index, m_Layers.size());
 		return;
 	}
 	if (m_Layers[layer_index]->layer_type() != ELayerType::Tilemap)
@@ -123,7 +124,7 @@ void SSceneData::remove_texture(int layer_index, const QPointF &position) {
 
 void SSceneData::remove_texture(int layer_index, const SSceneTextureReference &ref_to_remove) {
 	if (layer_index < 0 || layer_index >= m_Layers.size()) {
-		SFWARN("Check layer index. Given index: %d, size: %d", layer_index, m_Layers.size());
+		core::Logger::Warning("Check layer index. Given index: %d, size: %d", layer_index, m_Layers.size());
 		return;
 	}
 	if (m_Layers[layer_index]->layer_type() != ELayerType::Tilemap)
@@ -177,7 +178,7 @@ std::optional<SSceneData> SSceneData::load_from_path(const QString &file_path) {
 bool SSceneData::load(const QString &file_path) {
 	QFile file(file_path);
 	if (!file.open(QIODevice::ReadOnly)) {
-		SFWARN("Could not open level file: %s", file_path.data());
+		core::Logger::Warning("Could not open level file: %s", file_path.data());
 		return false;
 	}
 	QDataStream in(&file);
@@ -186,11 +187,11 @@ bool SSceneData::load(const QString &file_path) {
 	SceneHeader header;
 	in.readRawData(reinterpret_cast<char *>(&header), sizeof(SceneHeader));
 	if (header.magic != 0x4C564C45) { // "LVLE"
-		SFWARN("Invalid level file format: %s", file_path.data());
+		core::Logger::Warning("Invalid level file format: %s", file_path.data());
 		return false;
 	}
 	if (header.version != 1) {
-		SFWARN("Unsupported level version: %d", header.version);
+		core::Logger::Warning("Unsupported level version: %d", header.version);
 		return false;
 	}
 	m_Layers.clear();

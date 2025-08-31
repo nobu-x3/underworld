@@ -62,5 +62,10 @@ get_filename_component(SDL_IMAGE_LIB_PATH "vendor/SDL_image" ABSOLUTE)
 set(SDL_LIB_NAME SDL3::SDL3)
 set(SDL_IMAGE_LIB_NAME SDL3_image::SDL3_image)
 
-add_subdirectory(core)
-add_subdirectory(game)
+
+if(BUILD_EDITOR)
+    add_subdirectory(editor)
+else()
+    add_subdirectory(core)
+    add_subdirectory(game)
+endif()

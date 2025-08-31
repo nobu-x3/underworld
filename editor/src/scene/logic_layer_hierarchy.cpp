@@ -29,7 +29,7 @@ result<> SQLogicLayerSceneHierarchy::set_layer_data(SLogicLayer *layer) {
 		delete old_model;
 	if (old_selection_model)
 		delete old_selection_model;
-	return result<>::success;
+	return result_success();
 }
 
 SQLogicLayerSceneHierarchy::~SQLogicLayerSceneHierarchy() {}

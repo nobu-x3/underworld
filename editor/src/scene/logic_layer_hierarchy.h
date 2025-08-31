@@ -1,8 +1,8 @@
 #pragma once
 
 #include "../editor_core.h"
-#include <QWidget>
 #include "../entities/entity.h"
+#include <QWidget>
 
 class QTreeView;
 class SQEntityTreeModel;

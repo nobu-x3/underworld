@@ -1,13 +1,6 @@
-cmake_minimum_required(VERSION 3.25)
-
-project(editor C CXX)
-
 set(EDITOR_EXECUTABLE_NAME editor)
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets Gui)
-
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(CMAKE_AUTORCC ON)
 
@@ -51,6 +44,8 @@ qt_wrap_cpp(MOC_SOURCES
     src/entities/components/spritebook_component.h
 )
 
+add_subdirectory(${CMAKE_SOURCE_DIR}/core ${CMAKE_BINARY_DIR}/core)
+
 add_executable(${EDITOR_EXECUTABLE_NAME}
     src/main.cpp
     src/main_window.cpp
@@ -90,19 +85,10 @@ add_executable(${EDITOR_EXECUTABLE_NAME}
     src/resources/qdarkstyle/dark/darkstyle.qrc
 )
 
-target_include_directories(${EDITOR_EXECUTABLE_NAME}
-
-    # ${CMAKE_SOURCE_DIR}/include
-    PRIVATE
-    ${UNDERWORLD_CMAKE_SOURCE_DIR}/core/include
-    ${UNDERWORLD_CMAKE_SOURCE_DIR}/renderlib/include
-    ${UNDERWORLD_CMAKE_SOURCE_DIR}/gamelib/include
-)
+target_compile_features(editor PUBLIC cxx_std_23)
 
 target_link_libraries(${EDITOR_EXECUTABLE_NAME} PRIVATE
     Qt6::Widgets
     SDL3::SDL3
-    sapfire_core
-    renderlib
-    gamelib
+    core
 )

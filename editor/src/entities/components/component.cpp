@@ -1,13 +1,10 @@
 #include "component.h"
-#include "../../assets/atlas_editor_manager.h"
-#include "../../assets/file_system_model.h"
-#include "component_field.h"
-#include "entities/components/component_base.h"
-#include "logger.h"
 #include "name_component.h"
 #include "spritebook_component.h"
 #include "transform_component.h"
 #include <QTreeWidget>
+
+import core;
 
 SComponent::SComponent() : m_Layout(new QGridLayout) {}
 
@@ -42,7 +39,7 @@ std::unique_ptr<SComponent> SComponent::factory(EComponentType type, QDataStream
 		return std::move(spritebook);
 	} break;
 	default:
-		SFFATAL("Unknown component type.");
+		core::Logger::Fatal("Unknown component type.");
 		return nullptr;
 	}
 }

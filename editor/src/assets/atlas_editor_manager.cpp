@@ -1,7 +1,6 @@
 #include "atlas_editor_manager.h"
 #include "../editor_file_system.h"
 #include "file_system_model.h"
-#include "memory/sfmemory.h"
 #include <QBuffer>
 #include <QColor>
 #include <QFile>
@@ -10,7 +9,8 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
-#include <logger.h>
+
+import core;
 
 bool SAtlas::generate_atlas() {
 	constexpr int MAX_SIZE = 4096;
@@ -59,7 +59,7 @@ bool SAtlas::generate_atlas() {
 			currx = 0;
 			curr_row_height = 0;
 			if (curry > MAX_SIZE) {
-				SFERROR("Atlas size cannot exceed maximum size (%d).", MAX_SIZE);
+				core::Logger::Error("Atlas size cannot exceed maximum size (%d).", MAX_SIZE);
 				return false;
 			}
 		}
@@ -77,7 +77,7 @@ bool SAtlas::generate_atlas() {
 		for (int y = 0; y < img.height(); ++y) { // copy img content
 			const uchar *src = img.constScanLine(y);
 			uchar *dst = atlas_image.scanLine(rect.y() + y) + rect.x() * 4;
-			sfmemcpy(dst, src, img.bytesPerLine());
+			std::memcpy(dst, src, img.bytesPerLine());
 		}
 		// create padding with boundary checks
 		int minX = rect.x();
@@ -158,7 +158,7 @@ void SEditorAtlasManager::create_atlas_cache() {
 	for (int i = 0; i < SQFileSystemModel::instance().rowCount(); ++i) {
 		QModelIndex type_index = SQFileSystemModel::instance().index(i, EFileModelField::TYPE);
 		if (!type_index.isValid()) {
-			SFERROR("SEditorAtlasManager::create_atlas_cache - error getting asset type.");
+			core::Logger::Error("SEditorAtlasManager::create_atlas_cache - error getting asset type.");
 			continue;
 		}
 		EAssetType asset_type = type_index.data(SQFileSystemModel::RawDataRole).value<EAssetType>();
@@ -166,18 +166,18 @@ void SEditorAtlasManager::create_atlas_cache() {
 			continue;
 		QModelIndex full_path_index = SQFileSystemModel::instance().index(i, EFileModelField::PATH);
 		if (!full_path_index.isValid()) {
-			SFERROR("SEditorAtlasManager::create_atlas_cache - error getting atlas path.");
+			core::Logger::Error("SEditorAtlasManager::create_atlas_cache - error getting atlas path.");
 			continue;
 		}
 		QString full_path = full_path_index.data().toString();
 		if (full_path.isEmpty()) {
-			SFERROR("SEditorAtlasManager::create_atlas_cache - empty atlas path.");
+			core::Logger::Error("SEditorAtlasManager::create_atlas_cache - empty atlas path.");
 			continue;
 		}
 		// Load atlas using new serialization format
 		std::optional<SAtlas> loaded_atlas = SAtlas::load(full_path);
 		if (!loaded_atlas) {
-			SFERROR("SEditorAtlasManager::create_atlas_cache - error loading atlas: %s", full_path.toLocal8Bit().data());
+			core::Logger::Error("SEditorAtlasManager::create_atlas_cache - error loading atlas: %s", full_path.toLocal8Bit().data());
 			continue;
 		}
 		m_AtlasCache.insert(full_path, std::move(*loaded_atlas));
@@ -208,31 +208,31 @@ void SEditorAtlasManager::change_atlas_textures(const QString &atlas_full_path, 
 	for (auto &&dep : deps_to_remove) {
 		QFile tex_meta_file{dep};
 		if (!tex_meta_file.exists()) {
-			SFERROR("Given texture does not have meta file - given path %s", dep.toLocal8Bit().data());
+			core::Logger::Error("Given texture does not have meta file - given path %s", dep.toLocal8Bit().data());
 			return;
 		}
 		if (!tex_meta_file.open(QFile::OpenModeFlag::ReadOnly)) {
-			SFERROR("Could not open meta file at path %s.", dep.toLocal8Bit().data());
+			core::Logger::Error("Could not open meta file at path %s.", dep.toLocal8Bit().data());
 			return;
 		}
 		QByteArray meta_contents = tex_meta_file.readAll();
 		tex_meta_file.close();
 		QJsonDocument meta_json_doc = QJsonDocument::fromJson(meta_contents);
 		if (meta_json_doc.isNull()) {
-			SFERROR("Corrupted meta file, could not convert to JSON at path %s.", dep.toLocal8Bit().data());
+			core::Logger::Error("Corrupted meta file, could not convert to JSON at path %s.", dep.toLocal8Bit().data());
 			return;
 		}
 		QJsonObject meta_json = meta_json_doc.object();
 		QJsonValue tex_deps_json_val = meta_json["deps"];
 		if (!tex_deps_json_val.isArray()) {
-			SFERROR("\"deps\" in meta file must be an array! %s.", dep.data());
+			core::Logger::Error("\"deps\" in meta file must be an array! %s.", dep.data());
 			return;
 		}
 		QJsonArray texture_metas_json_array = tex_deps_json_val.toArray();
 		auto &&it = std::find(texture_metas_json_array.begin(), texture_metas_json_array.end(), atlas_base_path);
 		if (it == texture_metas_json_array.end()) {
-			SFWARN("You most likely manually removed the dependency in texture meta at path %s to atlas at path %s.", dep.toLocal8Bit().data(),
-				   atlas_full_path.toLocal8Bit().data());
+			core::Logger::Warning("You most likely manually removed the dependency in texture meta at path %s to atlas at path %s.", dep.toLocal8Bit().data(),
+								  atlas_full_path.toLocal8Bit().data());
 			continue;
 		}
 		texture_metas_json_array.erase(it);
@@ -249,31 +249,31 @@ void SEditorAtlasManager::change_atlas_textures(const QString &atlas_full_path, 
 	for (auto &&texture_full_path : textures_full_path) {
 		const QImage texture_image{texture_full_path};
 		if (texture_image.isNull()) {
-			SFERROR("Cannot add empty texture to atlas - given path %s", texture_full_path.toLocal8Bit().data());
+			core::Logger::Error("Cannot add empty texture to atlas - given path %s", texture_full_path.toLocal8Bit().data());
 			return;
 		}
 		// Add the basename of atlas to dependencies of this texture
 		const QString tex_meta_full_path = QString("%1.meta").arg(texture_full_path);
 		QFile tex_meta_file{tex_meta_full_path};
 		if (!tex_meta_file.exists()) {
-			SFERROR("Given texture does not have meta file - given path %s", tex_meta_full_path.toLocal8Bit().data());
+			core::Logger::Error("Given texture does not have meta file - given path %s", tex_meta_full_path.toLocal8Bit().data());
 			return;
 		}
 		if (!tex_meta_file.open(QFile::OpenModeFlag::ReadOnly)) {
-			SFERROR("Could not open meta file at path %s.", tex_meta_full_path.toLocal8Bit().data());
+			core::Logger::Error("Could not open meta file at path %s.", tex_meta_full_path.toLocal8Bit().data());
 			return;
 		}
 		QByteArray meta_contents = tex_meta_file.readAll();
 		tex_meta_file.close();
 		QJsonDocument meta_json_doc = QJsonDocument::fromJson(meta_contents);
 		if (meta_json_doc.isNull()) {
-			SFERROR("Corrupted meta file, could not convert to JSON at path %s.", tex_meta_full_path.toLocal8Bit().data());
+			core::Logger::Error("Corrupted meta file, could not convert to JSON at path %s.", tex_meta_full_path.toLocal8Bit().data());
 			return;
 		}
 		QJsonObject meta_json = meta_json_doc.object();
 		QJsonValue tex_deps_json_val = meta_json["deps"];
 		if (!tex_deps_json_val.isArray()) {
-			SFERROR("\"deps\" in meta file must be an array! %s.", tex_meta_full_path.toLocal8Bit().data());
+			core::Logger::Error("\"deps\" in meta file must be an array! %s.", tex_meta_full_path.toLocal8Bit().data());
 			return;
 		}
 		QJsonArray texture_metas_json_array = tex_deps_json_val.toArray();
@@ -285,9 +285,10 @@ void SEditorAtlasManager::change_atlas_textures(const QString &atlas_full_path, 
 			tex_meta_file.write(QJsonDocument(meta_json).toJson());
 			tex_meta_file.close();
 		} else {
-			SFWARN("You most likely manually edited texture meta at path %s to add dependency to atlas at path %s. We'll proceed with the change but we no longer guarantee "
-				   "correctness - it's undefined behaviour, please fix it asap.",
-				   tex_meta_full_path.toLocal8Bit().data(), atlas_full_path.toLocal8Bit().data());
+			core::Logger::Warning(
+				"You most likely manually edited texture meta at path %s to add dependency to atlas at path %s. We'll proceed with the change but we no longer guarantee "
+				"correctness - it's undefined behaviour, please fix it asap.",
+				tex_meta_full_path.toLocal8Bit().data(), atlas_full_path.toLocal8Bit().data());
 		}
 		// Add texture to atlas meta
 		const QString tex_meta_base_path = get_base_path_from_abs(tex_meta_full_path);
@@ -325,7 +326,7 @@ SAtlas *SEditorAtlasManager::get_atlas(const QString &atlas_base_path) {
 bool SAtlas::save(const QString &path) const {
 	QFile file(path);
 	if (!file.open(QIODevice::WriteOnly)) {
-		SFERROR("Failed to open atlas file for writing: %s", path.toLocal8Bit().data());
+		core::Logger::Error("Failed to open atlas file for writing: %s", path.toLocal8Bit().data());
 		return false;
 	}
 	QDataStream out(&file);
@@ -356,7 +357,7 @@ bool SAtlas::save(const QString &path) const {
 std::optional<SAtlas> SAtlas::load(const QString &path) {
 	QFile file(path);
 	if (!file.open(QIODevice::ReadOnly)) {
-		SFERROR("Failed to open atlas file: %s", path.toLocal8Bit().data());
+		core::Logger::Error("Failed to open atlas file: %s", path.toLocal8Bit().data());
 		return std::nullopt;
 	}
 	QDataStream in(&file);
@@ -366,17 +367,17 @@ std::optional<SAtlas> SAtlas::load(const QString &path) {
 	int len = sizeof(header);
 	int bytes_read = in.readRawData(reinterpret_cast<char *>(&header), sizeof(header));
 	if (bytes_read != len) {
-		SFERROR("Invalid atlas header size: %s", path.toLocal8Bit().data());
+		core::Logger::Error("Invalid atlas header size: %s", path.toLocal8Bit().data());
 		file.close();
 		return std::nullopt;
 	}
 	if (header.magic != ATLAS_MAGIC) {
-		SFERROR("Invalid atlas magic number: %s", path.toLocal8Bit().data());
+		core::Logger::Error("Invalid atlas magic number: %s", path.toLocal8Bit().data());
 		file.close();
 		return std::nullopt;
 	}
 	if (header.version != ATLAS_VERSION) {
-		SFERROR("Unsupported atlas version: %d in %s", header.version, path.toLocal8Bit().data());
+		core::Logger::Error("Unsupported atlas version: %d in %s", header.version, path.toLocal8Bit().data());
 		file.close();
 		return std::nullopt;
 	}
@@ -388,7 +389,7 @@ std::optional<SAtlas> SAtlas::load(const QString &path) {
 		in >> len;
 		QByteArray buffer(len, Qt::Uninitialized);
 		if (in.readRawData(buffer.data(), len) != len) {
-			SFERROR("Failed to read texture path: %s", path.toLocal8Bit().data());
+			core::Logger::Error("Failed to read texture path: %s", path.toLocal8Bit().data());
 			file.close();
 			return std::nullopt;
 		}
@@ -397,7 +398,7 @@ std::optional<SAtlas> SAtlas::load(const QString &path) {
 		texture_full_path.remove(".meta");
 		QImage img{texture_full_path};
 		if (img.isNull()) {
-			SFERROR("Image at path %s is null.", texture_full_path.toLocal8Bit().data());
+			core::Logger::Error("Image at path ", texture_full_path.toLocal8Bit().data(), " is null.");
 			continue;
 		}
 		atlas.meta.texture_metas.append(std::move(texture_meta_path));
@@ -412,14 +413,14 @@ std::optional<SAtlas> SAtlas::load(const QString &path) {
 	QByteArray png_data(header.png_size, Qt::Uninitialized);
 	int read_png_bytes = in.readRawData(png_data.data(), header.png_size);
 	if (read_png_bytes != static_cast<int>(header.png_size)) {
-		SFERROR("Failed to read PNG data: %s", path.toLocal8Bit().data());
+		core::Logger::Error("Failed to read PNG data: %s", path.toLocal8Bit().data());
 		file.close();
 		return std::nullopt;
 	}
 	if (header.png_size > 0) {
 		atlas.atlas.loadFromData(png_data, "PNG");
 		if (atlas.atlas.isNull()) {
-			SFERROR("Failed to load atlas image: %s", path.toLocal8Bit().data());
+			core::Logger::Error("Failed to load atlas image: %s", path.toLocal8Bit().data());
 			file.close();
 			return std::nullopt;
 		}

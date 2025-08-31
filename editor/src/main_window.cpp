@@ -17,20 +17,14 @@
 #include <QResizeEvent>
 #include <QSettings>
 #include <QTimer>
-#include <logger.h>
-#include <memory/sfmemory.h>
-#include <qnamespace.h>
+
+import core;
 
 constexpr auto SETTINGS_MAINWINDOW_GEOMETRY = "mainWindow/geometry";
 constexpr auto SETTINGS_MAINWINDOW_STATE = "mainWindow/state";
 
 SQMainWindow::SQMainWindow(QWidget *parent, Qt::WindowFlags flags) : QMainWindow(parent, flags) {
-	memory_system_config mem_cfg = {MEGABYTES(256)};
-	SFTRACE("Main window");
-	if (!sfmem_initialize_system(mem_cfg)) {
-		SFFATAL("Failed to initialize memory system.");
-		exit(1);
-	}
+	core::Logger::Trace("Main window");
 	SQFileSystemModel::instance().init_model(get_project_full_path());
 	SEditorAtlasManager::instance().init();
 	SEditorSceneManager::instance().init();
@@ -39,10 +33,7 @@ SQMainWindow::SQMainWindow(QWidget *parent, Qt::WindowFlags flags) : QMainWindow
 	read_settings();
 }
 
-SQMainWindow::~SQMainWindow() {
-	write_settings();
-	sfmem_shutdown_system();
-}
+SQMainWindow::~SQMainWindow() { write_settings(); }
 
 void SQMainWindow::init_docks() {
 	auto *fs_model = &SQFileSystemModel::instance();

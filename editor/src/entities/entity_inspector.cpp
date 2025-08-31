@@ -54,7 +54,7 @@ result<> SQEntityInspector::set_entity(SEntity *entity) {
 	layout()->addWidget(component_tree);
 	layout()->addWidget(m_AddComponentButton);
 	component_tree->expandAll();
-	return result<>::success;
+	return result_success();
 }
 
 void SQEntityInspector::set_entities(const QVector<SEntity *> &entities) {

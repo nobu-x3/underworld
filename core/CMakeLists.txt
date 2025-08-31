@@ -1,6 +1,4 @@
 add_library(core)
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 target_sources(core
     PUBLIC
