@@ -32,6 +32,7 @@ RenderContext::RenderContext(Window *window)
 		present_mode = SDL_GPU_PRESENTMODE_MAILBOX;
 	}
 	SDL_SetGPUSwapchainParameters(m_Device, m_Window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, present_mode);
+	rebuild_viewport();
 }
 
 RenderContext::~RenderContext() {
@@ -56,7 +57,7 @@ stl::result<> RenderContext::rebuild_viewport() {
 	if (!SDL_GetWindowPosition(m_Window, &x, &y)) {
 		return stl::make_error("Failed to retrieve window position.");
 	}
-	m_Viewport = {static_cast<f32>(x), static_cast<f32>(y), static_cast<f32>(w), static_cast<f32>(h), -1.f, 1.f};
+	m_Viewport = {static_cast<f32>(x), static_cast<f32>(y), static_cast<f32>(w), static_cast<f32>(h), 0.f, 1.f};
 	return stl::result_success();
 }
 

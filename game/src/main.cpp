@@ -3,18 +3,48 @@ import core;
 
 class App {
   public:
-	App() : m_Window({"Game", 800, 600}), m_RenderContext(&m_Window) {}
+	App() : m_Window({"Game", 800, 600}), m_RenderContext(&m_Window), m_Platform(core::BIND_EVENT_FN(this, &App::on_event)) {}
 	void exec() {
-		while (!m_Platform.pump_events()) {
+		while (m_Running) {
+			stl::result ev_res = m_Platform.pump_events();
+			if (!ev_res) {
+				core::Logger::Fatal(ev_res.error());
+				return;
+			}
+
 			if (!m_RenderContext.draw())
 				return;
 		}
 	}
 
+	void on_event(core::Event &e) {
+		core::EventDispatcher dispatcher(e);
+		dispatcher.dispatch<core::WindowCloseEvent>(BIND_EVENT_FN(this, &App::on_window_close));
+		dispatcher.dispatch<core::WindowResizeEvent>(BIND_EVENT_FN(this, &App::on_window_resize));
+		dispatcher.dispatch<core::WindowResizeFinishedEvent>(BIND_EVENT_FN(this, &App::on_window_resize_finished));
+		dispatcher.dispatch<core::MouseMovedEvent>(BIND_EVENT_FN(this, &App::on_mouse_moved));
+		dispatcher.dispatch<core::MouseButtonEvent>(BIND_EVENT_FN(this, &App::on_mouse_button));
+		dispatcher.dispatch<core::KeyPressedEvent>(BIND_EVENT_FN(this, &App::on_key_pressed));
+		dispatcher.dispatch<core::KeyReleasedEvent>(BIND_EVENT_FN(this, &App::on_key_released));
+	}
+
   private:
-	core::PlatformSubsystem m_Platform{};
+	bool on_window_close(core::WindowCloseEvent &e) {
+		m_Running = false;
+		return true;
+	}
+	bool on_window_resize(core::WindowResizeEvent &e) { return true; }
+	bool on_window_resize_finished(core::WindowResizeFinishedEvent &e) { return true; }
+	bool on_mouse_button(core::MouseButtonEvent &e) { return true; }
+	bool on_mouse_moved(core::MouseMovedEvent &e) { return true; }
+	bool on_key_pressed(core::KeyPressedEvent &e) { return true; }
+	bool on_key_released(core::KeyReleasedEvent &e) { return true; }
+
+  private:
+	core::PlatformSubsystem m_Platform;
 	core::Window m_Window;
 	core::render::RenderContext m_RenderContext;
+	bool m_Running = true;
 };
 
 int main() {
