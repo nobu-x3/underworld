@@ -4,16 +4,31 @@ struct SDL_Window;
 
 export module core:render_context;
 
-import :window;
+export import :window;
+export import :types;
+export import :result;
 
 export namespace render {
+
+struct Viewport {
+	f32 x;		   /**< The left offset of the viewport. */
+	f32 y;		   /**< The top offset of the viewport. */
+	f32 w;		   /**< The width of the viewport. */
+	f32 h;		   /**< The height of the viewport. */
+	f32 min_depth; /**< The minimum depth of the viewport. */
+	f32 max_depth; /**< The maximum depth of the viewport. */
+};
+
 class RenderContext {
   public:
 	RenderContext(Window *window);
 	~RenderContext();
+	stl::result<> rebuild_viewport();
+	stl::result<> draw();
 
   private:
 	SDL_Window *m_Window;
 	SDL_GPUDevice *m_Device;
+	Viewport m_Viewport;
 };
 } // namespace render

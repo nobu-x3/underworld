@@ -4,7 +4,12 @@ import core;
 class App {
   public:
 	App() : m_Window({"Game", 800, 600}), m_RenderContext(&m_Window) {}
-	void draw() {}
+	void exec() {
+		while (!m_Platform.pump_events()) {
+			if (!m_RenderContext.draw())
+				return;
+		}
+	}
 
   private:
 	PlatformSubsystem m_Platform{};
@@ -24,6 +29,7 @@ int main() {
 	}
 	std::cout << "Hello world " << PI << " " << vec.size() << std::endl;
 	mem_mgr.report(std::cout);
+	app.exec();
 
 	return 0;
 }
