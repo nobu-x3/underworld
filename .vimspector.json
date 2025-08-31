@@ -4,7 +4,7 @@
             "adapter": "CodeLLDB",
             "configuration": {
                 "request": "launch",
-                "program": "${workspaceFolder}/bin/Debug/underworld",
+                "program": "${workspaceFolder}/bin/Debug/Game",
                 "args": [],
                 "cwd": "${workspaceFolder}/bin/Debug",
                 "environment": [],
