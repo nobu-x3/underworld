@@ -7,7 +7,7 @@ module;
 module core;
 import :allocators;
 
-namespace mem {
+namespace core::mem {
 FixedBlockPool::FixedBlockPool(LinearArena *arena, size_t block_size, size_t blocks_per_chunk)
 	: arena_(arena), blk_size_(std::max(static_cast<size_t>(align_up(block_size, alignof(std::max_align_t))), sizeof(Node))), per_chunk_(blocks_per_chunk), free_(nullptr),
 	  chunks_allocated_(0) {
@@ -23,11 +23,12 @@ void FixedBlockPool::add_chunk() {
 	assert(blk_size_ <= std::numeric_limits<size_t>::max() / per_chunk_); // no overflow
 	const size_t bytes = blk_size_ * per_chunk_;
 	void *mem = arena_->allocate(bytes, alignof(std::max_align_t));
-	if (!mem) return;
+	if (!mem)
+		return;
 	// carve free list
 	std::byte *base = static_cast<std::byte *>(mem);
 	// Preserve the old free‐list head
-	Node* old = free_;
+	Node *old = free_;
 	// Point free_ at the start of the newly allocated chunk
 	free_ = reinterpret_cast<Node *>(base);
 	Node *cur = free_;
@@ -40,4 +41,4 @@ void FixedBlockPool::add_chunk() {
 	cur->next = old;
 	++chunks_allocated_;
 }
-} // namespace mem
+} // namespace core::mem

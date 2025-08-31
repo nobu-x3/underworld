@@ -8,7 +8,7 @@ import :types;
 import :allocators;
 import :utils;
 
-export namespace mem {
+export namespace core::mem {
 enum class MemTag : u8 { Render, Logic, Physics, Count };
 
 // compile-time tag tokens (for zero-overhead factories)
@@ -54,4 +54,4 @@ class MemoryManager {
 	LinearArena arenas_[static_cast<i32>(MemTag::Count)];
 };
 
-} // namespace mem
+} // namespace core::mem

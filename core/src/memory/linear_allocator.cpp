@@ -5,7 +5,7 @@ module;
 module core;
 import :allocators;
 
-namespace mem {
+namespace core::mem {
 LinearArena::LinearArena() : begin_(nullptr), cur_(nullptr), end_(nullptr), used_peak_(0), alloc_calls_(0) {}
 
 LinearArena::LinearArena(void *mem, size_t bytes) { reset_to(mem, bytes); }
@@ -40,4 +40,4 @@ void *LinearArena::allocate(size_t bytes, size_t align) {
 	++alloc_calls_;
 	return p;
 }
-} // namespace mem
+} // namespace core::mem

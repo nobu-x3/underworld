@@ -5,7 +5,7 @@ module;
 module core;
 import :input;
 
-namespace input {
+namespace core::input {
 
 PollResult InputSystem::poll_events() {
 	PollResult result;
@@ -35,4 +35,4 @@ MouseState InputSystem::mouse_state() {
 void InputSystem::set_window_grab(SDL_Window *window, bool value) { SDL_SetWindowMouseGrab(window, value); }
 
 void InputSystem::show_cursor(bool value) { value ? SDL_ShowCursor() : SDL_HideCursor(); }
-} // namespace input
+} // namespace core::input

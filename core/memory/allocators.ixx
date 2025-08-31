@@ -8,7 +8,7 @@ export module core:allocators;
 
 import :types;
 
-export namespace mem {
+export namespace core::mem {
 class LinearArena {
   public:
 	LinearArena();
@@ -163,4 +163,4 @@ template <class T> class PoolTaggedAllocator {
 	FixedBlockPool *pool_;
 };
 
-} // namespace mem
+} // namespace core::mem

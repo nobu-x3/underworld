@@ -10,8 +10,8 @@ export namespace stl {
 
 using std::list;
 
-template <class T> using tlist = std::list<T, mem::PoolTaggedAllocator<T>>;
+template <class T> using tlist = std::list<T, core::mem::PoolTaggedAllocator<T>>;
 
-template <class T> tlist<T> make_list(mem::MemoryManager &mm, mem::MemTag tag) { return tlist<T>(mem::PoolTaggedAllocator<T>(&mm.arena(tag))); }
+template <class T> tlist<T> make_list(core::mem::MemoryManager &mm, core::mem::MemTag tag) { return tlist<T>(core::mem::PoolTaggedAllocator<T>(&mm.arena(tag))); }
 
 } // namespace stl

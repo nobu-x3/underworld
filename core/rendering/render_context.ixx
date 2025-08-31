@@ -8,7 +8,7 @@ export import :window;
 export import :types;
 export import :result;
 
-export namespace render {
+export namespace core::render {
 
 struct Viewport {
 	f32 x;		   /**< The left offset of the viewport. */
@@ -31,4 +31,4 @@ class RenderContext {
 	SDL_GPUDevice *m_Device;
 	Viewport m_Viewport;
 };
-} // namespace render
+} // namespace core::render

@@ -6,6 +6,7 @@ module core;
 
 import :window;
 
+namespace core {
 Window::Window(WindowConfig config) : m_Window(SDL_CreateWindow(config.title, config.width, config.height, SDL_WINDOW_RESIZABLE)) {}
 
 Window::~Window() {
@@ -22,3 +23,4 @@ Window &Window::operator=(Window &&other) noexcept {
 	other.m_Window = nullptr;
 	return *this;
 }
+} // namespace core

@@ -12,22 +12,22 @@ class App {
 	}
 
   private:
-	PlatformSubsystem m_Platform{};
-	Window m_Window;
-	render::RenderContext m_RenderContext;
+	core::PlatformSubsystem m_Platform{};
+	core::Window m_Window;
+	core::render::RenderContext m_RenderContext;
 };
 
 int main() {
-	Logger::Trace("Initializing...");
+	core::Logger::Trace("Initializing...");
 	App app{};
-	mem::Budgets mem_budget{};
-	mem::MemoryManager mem_mgr{mem_budget};
-	stl::tvector<int> vec = stl::make_vector<int>(mem_mgr, mem::MemTag::Logic);
+	core::mem::Budgets mem_budget{};
+	core::mem::MemoryManager mem_mgr{mem_budget};
+	stl::tvector<int> vec = stl::make_vector<int>(mem_mgr, core::mem::MemTag::Logic);
 	vec.reserve(1000);
 	for (int i = 0; i < 1000; ++i) {
 		vec.push_back(i);
 	}
-	std::cout << "Hello world " << PI << " " << vec.size() << std::endl;
+	std::cout << "Hello world " << core::PI << " " << vec.size() << std::endl;
 	mem_mgr.report(std::cout);
 	app.exec();
 

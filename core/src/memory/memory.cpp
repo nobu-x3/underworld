@@ -1,12 +1,12 @@
 module;
-#include <iostream>
 #include <cassert>
+#include <iostream>
 
 module core;
 
 import :memory;
 
-namespace mem {
+namespace core::mem {
 
 MemoryManager::MemoryManager(Budgets budgets) {
 	backing_.resize(budgets.total());
@@ -29,9 +29,9 @@ void MemoryManager::report(std::ostream &os) const {
 }
 
 void MemoryManager::reset(MemTag tag) {
-  const auto idx = static_cast<size_t>(tag);
-  assert(idx < static_cast<size_t>(MemTag::Count));
-  arenas_[idx].reset();
+	const auto idx = static_cast<size_t>(tag);
+	assert(idx < static_cast<size_t>(MemTag::Count));
+	arenas_[idx].reset();
 }
 
 void MemoryManager::reset_all() {
@@ -39,4 +39,4 @@ void MemoryManager::reset_all() {
 		a.reset();
 }
 
-} // namespace mem
+} // namespace core::mem

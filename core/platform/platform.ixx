@@ -1,6 +1,7 @@
 export module core:platform;
 
-export class PlatformSubsystem {
+export namespace core {
+class PlatformSubsystem {
   public:
 	PlatformSubsystem();
 	~PlatformSubsystem();
@@ -9,3 +10,4 @@ export class PlatformSubsystem {
 	// @TODO: obv temporary until I set up an event system;
 	bool pump_events();
 };
+} // namespace core

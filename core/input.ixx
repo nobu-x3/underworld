@@ -6,7 +6,7 @@ struct SDL_Window;
 export module core:input;
 import :types;
 
-export namespace input {
+export namespace core::input {
 // Remove ScanCode::TYPE enum and use SDL_Scancode directly
 using ScanCode = SDL_Scancode;
 
@@ -31,4 +31,4 @@ class InputSystem {
 	static void set_window_grab(SDL_Window *window, bool value);
 	static void show_cursor(bool value);
 };
-} // namespace input
+} // namespace core::input

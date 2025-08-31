@@ -9,7 +9,7 @@ module core;
 import :render_context;
 import :logger;
 
-namespace render {
+namespace core::render {
 RenderContext::RenderContext(Window *window)
 	: m_Window(window->handle()), m_Device(SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXIL | SDL_GPU_SHADERFORMAT_MSL, true, NULL)) {
 	assert(window);
@@ -106,4 +106,4 @@ stl::result<> RenderContext::draw() {
 	return stl::result_success();
 }
 
-} // namespace render
+} // namespace core::render

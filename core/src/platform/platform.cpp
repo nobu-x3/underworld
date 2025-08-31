@@ -26,6 +26,7 @@ static bool app_lifecycle_watcher(void *userdata, SDL_Event *event) {
 	return false;
 }
 
+namespace core {
 PlatformSubsystem::PlatformSubsystem() {
 	SDL_Init(SDL_INIT_VIDEO);
 	SDL_AddEventWatch(app_lifecycle_watcher, nullptr);
@@ -42,3 +43,4 @@ bool PlatformSubsystem::pump_events() {
 }
 
 PlatformSubsystem::~PlatformSubsystem() { SDL_Quit(); }
+} // namespace core

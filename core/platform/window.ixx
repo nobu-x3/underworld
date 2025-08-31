@@ -4,12 +4,13 @@ struct SDL_Window;
 export module core:window;
 export import :types;
 
-export struct WindowConfig {
+export namespace core {
+struct WindowConfig {
 	const char *title = "Sapfire";
 	i32 width = 800, height = 600;
 };
 
-export class Window {
+class Window {
   public:
 	Window(WindowConfig config);
 	~Window();
@@ -23,3 +24,4 @@ export class Window {
   private:
 	SDL_Window *m_Window;
 };
+} // namespace core

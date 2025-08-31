@@ -12,7 +12,8 @@ module;
 
 export module core:logger;
 
-export class Logger {
+export namespace core {
+class Logger {
   public:
 	Logger();
 	~Logger();
@@ -58,3 +59,4 @@ export class Logger {
 		return ss.str();
 	}
 };
+} // namespace core
