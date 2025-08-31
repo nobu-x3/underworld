@@ -18,6 +18,8 @@ export class Window {
 	Window(Window &&other) noexcept;
 	Window &operator=(Window &&other) noexcept;
 
+	inline SDL_Window *handle() { return m_Window; }
+
   private:
 	SDL_Window *m_Window;
 };

@@ -12,3 +12,4 @@ export import :input;
 export import :logger;
 export import :platform;
 export import :window;
+export import :render_context;

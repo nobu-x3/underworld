@@ -1,10 +1,20 @@
 #include <iostream>
 import core;
 
+class App {
+  public:
+	App() : m_Window({"Game", 800, 600}), m_RenderContext(&m_Window) {}
+	void draw() {}
+
+  private:
+	PlatformSubsystem m_Platform{};
+	Window m_Window;
+	render::RenderContext m_RenderContext;
+};
+
 int main() {
 	Logger::Trace("Initializing...");
-	PlatformSubsystem platform{};
-	Window window{{"Game", 800, 600}};
+	App app{};
 	mem::Budgets mem_budget{};
 	mem::MemoryManager mem_mgr{mem_budget};
 	stl::tvector<int> vec = stl::make_vector<int>(mem_mgr, mem::MemTag::Logic);
@@ -14,5 +24,6 @@ int main() {
 	}
 	std::cout << "Hello world " << PI << " " << vec.size() << std::endl;
 	mem_mgr.report(std::cout);
+
 	return 0;
 }

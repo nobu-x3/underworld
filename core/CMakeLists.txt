@@ -14,6 +14,7 @@ target_sources(core
     memory/allocators.ixx
     platform/platform.ixx
     platform/window.ixx
+    rendering/render_context.ixx
     stl/list.ixx
     stl/string.ixx
     stl/vector.ixx
@@ -24,6 +25,7 @@ target_sources(core
     src/logger.cpp
     src/platform/platform.cpp
     src/platform/window.cpp
+    src/rendering/render_context.cpp
     src/memory/memory.cpp
     src/memory/linear_allocator.cpp
     src/memory/fixed_block_pool.cpp
