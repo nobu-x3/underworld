@@ -1,6 +1,8 @@
 module;
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_gpu.h>
+#include <cassert>
+#include <filesystem>
 
 module core;
 import :shader;
@@ -8,7 +10,31 @@ import :logger;
 
 namespace core::render {
 
-Shader::Shader(SDL_GPUDevice *device, const ShaderInputConfig &config) : m_Device(device) {
+Shader::Shader(SDL_GPUDevice *device, SDL_GPUShader *handle) : m_Device(device), m_Handle(handle) {}
+
+Shader::Shader(Shader &&other) noexcept : m_Device(other.m_Device), m_Handle(other.m_Handle) {
+	other.m_Device = nullptr;
+	other.m_Handle = nullptr;
+}
+
+Shader &Shader::operator=(Shader &&other) noexcept {
+	m_Device = other.m_Device;
+	m_Handle = other.m_Handle;
+	other.m_Device = nullptr;
+	other.m_Handle = nullptr;
+	return *this;
+}
+
+stl::result<Shader> Shader::load(SDL_GPUDevice *device, const ShaderInputConfig &config) {
+	assert(device);
+	if (!device) {
+		return stl::make_error<Shader>("Passed device is nullptr.");
+	}
+	if (!std::filesystem::exists(config.shader_fullpath.data())) {
+		char msg[256] = "";
+		sprintf(msg, "Shader at given path %s does not exist - ", config.shader_fullpath.data());
+		return stl::make_error<Shader>(msg);
+	}
 	SDL_GPUShaderFormat backend_formats = SDL_GetGPUShaderFormats(device);
 	const char *entrypoint;
 	switch (config.format) {
@@ -20,15 +46,15 @@ Shader::Shader(SDL_GPUDevice *device, const ShaderInputConfig &config) : m_Devic
 		entrypoint = "main0";
 		break;
 	default:
-		Logger::Error("Unknown shader format.");
-		return;
+		return stl::make_error<Shader>("Unknown shader format.");
 	}
 	size_t code_size;
 	// TODO: do this via temp allocator and our fs, so we don't have to use SDL stuff here and use our allocators
 	void *code = SDL_LoadFile(config.shader_fullpath.data(), &code_size);
 	if (code == NULL) {
-		Logger::Error("Failed to load shader from disk! ", config.shader_fullpath.data());
-		return;
+		char msg[256] = "";
+		sprintf(msg, "Failed to load shader at path %s from disk!", config.shader_fullpath.data());
+		return stl::make_error<Shader>(msg);
 	}
 	SDL_GPUShaderCreateInfo shader_info = {
 		.code_size = code_size,
@@ -41,12 +67,13 @@ Shader::Shader(SDL_GPUDevice *device, const ShaderInputConfig &config) : m_Devic
 		.num_storage_buffers = config.storage_buffer_count,
 		.num_uniform_buffers = config.uniform_buffer_count,
 	};
-	m_Handle = SDL_CreateGPUShader(device, &shader_info);
+	auto *handle = SDL_CreateGPUShader(device, &shader_info);
 	SDL_free(code);
-	if (m_Handle == NULL) {
-		Logger::Error("Failed to create shader!");
-		return;
+	if (handle == NULL) {
+		return stl::make_error<Shader>("Failed to create shader!");
 	}
+	Shader shader{device, handle};
+	return std::move(shader);
 }
 
 Shader::~Shader() {

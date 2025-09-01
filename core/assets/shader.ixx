@@ -6,6 +6,7 @@ struct SDL_GPUShader;
 
 export module core:shader;
 export import :types;
+export import :result;
 
 export namespace core::render {
 
@@ -21,10 +22,16 @@ struct ShaderInputConfig {
 
 class Shader {
   public:
-	Shader(SDL_GPUDevice *device, const ShaderInputConfig &config);
+	Shader(Shader &&other) noexcept;
+	Shader &operator=(Shader &&other) noexcept;
 	~Shader();
+	static stl::result<Shader> load(SDL_GPUDevice *device, const ShaderInputConfig &config);
 	inline SDL_GPUShader *handle() { return m_Handle; }
 	inline const SDL_GPUShader *handle() const { return m_Handle; }
+
+  private:
+	Shader();
+	Shader(SDL_GPUDevice *device, SDL_GPUShader *handle);
 
   private:
 	SDL_GPUShader *m_Handle{nullptr};
