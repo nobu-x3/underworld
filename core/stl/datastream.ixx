@@ -178,7 +178,7 @@ class datastream {
 			throw std::out_of_range("read_tstring overflow");
 		// construct a tstring using TempAllocator bound to the Temp arena
 		core::mem::TempAllocator<char> a(arena_);
-		stl::tstring out(a);
+		stl::tmp_tstring out(a);
 		out.assign(reinterpret_cast<const char *>(buffer_.data() + pos_), static_cast<size_t>(len));
 		pos_ += len;
 		return out;

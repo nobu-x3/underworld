@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.28)
 # set(CMAKE_CXX_SCAN_FOR_MODULES OFF CACHE BOOL "Disable C++ module import scanning" FORCE)
 
 project(underworld LANGUAGES CXX)
+
+option(BUILD_EDITOR "Turn this on to build editor only, builds game if off" Off)
 set(CMAKE_BINARY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/bin")
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
