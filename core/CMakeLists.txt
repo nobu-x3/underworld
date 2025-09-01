@@ -21,6 +21,7 @@ target_sources(core
     stl/unordered_map.ixx
     stl/result.ixx
     stl/functional.ixx
+    stl/datastream.ixx
     PRIVATE
     src/input.cpp
     src/logger.cpp
