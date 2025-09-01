@@ -8,13 +8,13 @@ target_sources(core
     utils.ixx
     input.ixx
     logger.ixx
-    assets/shader.ixx
     memory/memory.ixx
     memory/allocators.ixx
     platform/platform.ixx
     platform/window.ixx
     platform/events.ixx
     rendering/render_context.ixx
+    rendering/shader.ixx
     stl/list.ixx
     stl/string.ixx
     stl/vector.ixx
@@ -26,10 +26,10 @@ target_sources(core
     PRIVATE
     src/input.cpp
     src/logger.cpp
-    src/assets/shader.cpp
     src/platform/platform.cpp
     src/platform/window.cpp
     src/rendering/render_context.cpp
+    src/rendering/shader.cpp
     src/memory/memory.cpp
     src/memory/linear_allocator.cpp
     src/memory/fixed_block_pool.cpp

@@ -8,7 +8,13 @@ class App {
 	App() : m_Window({"Game", 800, 600}), m_RenderContext(&m_Window), m_Platform(core::BIND_EVENT_FN(this, &App::on_event)) {}
 	void exec() {
 		core::render::ShaderInputConfig cfg{"assets/shaders/SPIRV/pull_sprite_batch.vert.spv", SDL_GPU_SHADERSTAGE_VERTEX, SDL_GPU_SHADERFORMAT_SPIRV, 0, 1, 1, 0};
-		core::render::Shader shader{m_RenderContext.device(), cfg};
+		stl::result<core::render::Shader> shader_res = core::render::Shader::load(m_RenderContext.device(), cfg);
+		if (!shader_res) {
+			core::Logger::Error(shader_res.error());
+		}
+		stl::result<core::gameplay::Scene> scene_res = core::gameplay::Scene::deserialize("assets/scenes/test_scene.scene");
+		if (!scene_res)
+			core::Logger::Error(scene_res.error());
 		while (m_Running) {
 			stl::result ev_res = m_Platform.pump_events();
 			if (!ev_res) {
