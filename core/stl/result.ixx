@@ -211,8 +211,8 @@ template <typename T = uint32_t, typename Et = std::string> class result {
 	}
 };
 
-inline result<> make_error(std::string_view msg) { return result<>(error, msg); }
+[[nodiscard]] inline result<> make_error(std::string_view msg) { return result<>(error, msg); }
 
-template <typename... Args> inline result<> result_success(Args &&...args) { return result<>(success, std::forward(args)...); }
+template <typename... Args> [[nodiscard]] inline result<> result_success(Args &&...args) { return result<>(success, std::forward(args)...); }
 
 } // namespace stl
