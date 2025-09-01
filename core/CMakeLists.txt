@@ -22,6 +22,7 @@ target_sources(core
     stl/result.ixx
     stl/functional.ixx
     stl/datastream.ixx
+    gameplay/scene.ixx
     PRIVATE
     src/input.cpp
     src/logger.cpp
@@ -32,6 +33,7 @@ target_sources(core
     src/memory/memory.cpp
     src/memory/linear_allocator.cpp
     src/memory/fixed_block_pool.cpp
+    src/gameplay/scene.cpp
 )
 
 target_link_libraries(core PUBLIC SDL3::SDL3)
