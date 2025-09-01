@@ -16,6 +16,9 @@ MemoryManager::MemoryManager(Budgets budgets) {
 	arenas_[static_cast<i32>(MemTag::Logic)].reset_to(base, budgets.logic);
 	base += budgets.logic;
 	arenas_[static_cast<i32>(MemTag::Physics)].reset_to(base, budgets.physics);
+	base += budgets.physics;
+	arenas_[static_cast<int>(MemTag::Temp)].reset_to(base, budgets.temp);
+	g_instance = this;
 }
 
 void MemoryManager::report(std::ostream &os) const {
