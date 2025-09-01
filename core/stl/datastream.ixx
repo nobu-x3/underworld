@@ -1,8 +1,8 @@
 module;
 #include <bit>
 #include <cstring>
+#include <fstream>
 #include <istream>
-#include <optional>
 #include <ostream>
 #include <stdexcept>
 #include <string>
@@ -53,19 +53,37 @@ class datastream {
 		mode_ = mode::write;
 	}
 
-	// Construct from an existing MemoryManager (still uses Temp tag by default)
 	datastream(core::mem::MemoryManager &mm, Endian stream_endian = host_endian())
 		: mm_(&mm), tag_(core::mem::MemTag::Temp), arena_(&mm.arena(tag_)), endian_(stream_endian), pos_(0) {
 		buffer_ = tvector<u8, core::mem::TempAllocator<u8>>(core::mem::TempAllocator<u8>(arena_));
 		mode_ = mode::write;
 	}
 
-	// Construct by loading an istream (read mode) into the Temp-backed buffer
 	datastream(std::istream &is, core::mem::MemoryManager &mm, Endian stream_endian = host_endian())
 		: mm_(&mm), tag_(core::mem::MemTag::Temp), arena_(&mm.arena(tag_)), endian_(stream_endian), pos_(0) {
 		buffer_ = tvector<u8, core::mem::TempAllocator<u8>>(core::mem::TempAllocator<u8>(arena_));
 		mode_ = mode::read;
 		load_from_stream(is);
+	}
+
+	datastream(std::FILE *f, core::mem::MemoryManager &mm, Endian stream_endian = host_endian())
+		: mm_(&mm), tag_(core::mem::MemTag::Temp), arena_(&mm.arena(tag_)), endian_(stream_endian), pos_(0) {
+		if (!f) {
+			throw std::invalid_argument("datastream: null FILE*");
+		}
+		buffer_ = tvector<u8, core::mem::TempAllocator<u8>>(core::mem::TempAllocator<u8>(arena_));
+		mode_ = mode::read;
+		load_from_file(f);
+	}
+
+	datastream(std::fstream &fs, core::mem::MemoryManager &mm, Endian stream_endian = host_endian())
+		: mm_(&mm), tag_(core::mem::MemTag::Temp), arena_(&mm.arena(tag_)), endian_(stream_endian), pos_(0) {
+		if (!fs.is_open()) {
+			throw std::invalid_argument("datastream: unopened fstream");
+		}
+		buffer_ = tvector<u8, core::mem::TempAllocator<u8>>(core::mem::TempAllocator<u8>(arena_));
+		mode_ = mode::read;
+		load_from_fstream(fs);
 	}
 
 	// Seek / tell / size
@@ -96,7 +114,6 @@ class datastream {
 		pos_ += n;
 	}
 
-	// Flush to std::ostream
 	void flush_to_stream(std::ostream &os) {
 		ensure_write_mode();
 		if (!buffer_.empty()) {
@@ -106,7 +123,42 @@ class datastream {
 		}
 	}
 
-	// Load entire istream into buffer (read mode)
+	void load_from_file(std::FILE *f) {
+		constexpr size_t CHUNK = 1 << 16;
+		buffer_.clear();
+		std::vector<u8> tmp;
+		tmp.resize(CHUNK);
+		while (true) {
+			size_t got = std::fread(tmp.data(), 1, CHUNK, f);
+			if (got > 0) {
+				buffer_.insert(buffer_.end(), tmp.data(), tmp.data() + got);
+			}
+			if (got < CHUNK) {
+				if (std::feof(f))
+					break;
+				if (std::ferror(f)) {
+					throw std::runtime_error("datastream: file read error");
+				}
+			}
+		}
+		pos_ = 0;
+	}
+
+	void load_from_fstream(std::fstream &fs) {
+		constexpr size_t CHUNK = 1 << 16;
+		buffer_.clear();
+		std::vector<u8> tmp;
+		tmp.resize(CHUNK);
+		while (fs) {
+			fs.read(reinterpret_cast<char *>(tmp.data()), CHUNK);
+			std::streamsize got = fs.gcount();
+			if (got > 0) {
+				buffer_.insert(buffer_.end(), tmp.data(), tmp.data() + got);
+			}
+		}
+		pos_ = 0;
+	}
+
 	void load_from_stream(std::istream &is) {
 		constexpr size_t CHUNK = 1 << 16;
 		buffer_.clear();
@@ -169,14 +221,12 @@ class datastream {
 		return out;
 	}
 
-	// arena-allocated string (tstring using TempAllocator)
 	stl::tmp_tstring read_tstring() {
 		ensure_read_mode();
 		u32 len;
 		read_arith(len);
 		if (pos_ + len > buffer_.size())
 			throw std::out_of_range("read_tstring overflow");
-		// construct a tstring using TempAllocator bound to the Temp arena
 		core::mem::TempAllocator<char> a(arena_);
 		stl::tmp_tstring out(a);
 		out.assign(reinterpret_cast<const char *>(buffer_.data() + pos_), static_cast<size_t>(len));
@@ -184,7 +234,6 @@ class datastream {
 		return out;
 	}
 
-	// vector of trivially copyable items
 	template <typename T> datastream &write_vector(const std::vector<T> &v) {
 		static_assert(std::is_trivially_copyable_v<T>, "write_vector requires trivially-copyable T");
 		u64 len = static_cast<u64>(v.size());
@@ -212,7 +261,6 @@ class datastream {
 		return out;
 	}
 
-	// read into arena-allocated tvector (TempAllocator)
 	template <typename T> tvector<T> read_tvector() {
 		static_assert(std::is_trivially_copyable_v<T>, "read_tvector requires trivially-copyable T");
 		ensure_read_mode();
@@ -247,7 +295,6 @@ class datastream {
 			throw std::logic_error("datastream not opened for writing");
 	}
 
-	// members
 	core::mem::MemoryManager *mm_{nullptr};
 	core::mem::MemTag tag_;
 	core::mem::LinearArena *arena_{nullptr};
