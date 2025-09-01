@@ -7,6 +7,7 @@ module;
 export module core:result;
 
 export import :string;
+export import :types;
 
 export namespace stl {
 
@@ -20,7 +21,7 @@ struct error_tag_t {
 constexpr success_tag_t success{};
 constexpr error_tag_t error{};
 
-template <typename T = uint32_t, typename Et = std::string> class result {
+template <typename T = u32, typename Et = std::string> class result {
   public:
 	using value_type = T;
 	using error_type = Et;
@@ -80,6 +81,10 @@ template <typename T = uint32_t, typename Et = std::string> class result {
 	}
 
 	~result() noexcept { destroy_active(); }
+
+	// implicit conversions
+	result(const value_type &v) noexcept(std::is_nothrow_copy_constructible_v<value_type>) : _is_ok(true) { ::new (value_ptr()) value_type(v); }
+	result(value_type &&v) noexcept(std::is_nothrow_move_constructible_v<value_type>) : _is_ok(true) { ::new (value_ptr()) value_type(std::move(v)); }
 
 	template <typename TT = T, typename EE = error_type, typename = std::enable_if_t<std::is_copy_constructible_v<TT> && std::is_copy_constructible_v<EE>>>
 	result &operator=(const result &other) noexcept(std::is_nothrow_copy_constructible_v<value_type> && std::is_nothrow_copy_constructible_v<error_type>) {
@@ -211,7 +216,7 @@ template <typename T = uint32_t, typename Et = std::string> class result {
 	}
 };
 
-[[nodiscard]] inline result<> make_error(std::string_view msg) { return result<>(error, msg); }
+template <typename T = u32> [[nodiscard]] inline result<T> make_error(std::string_view msg) { return result<T>(error, msg); }
 
 template <typename... Args> [[nodiscard]] inline result<> result_success(Args &&...args) { return result<>(success, std::forward(args)...); }
 
