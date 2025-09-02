@@ -342,7 +342,7 @@ bool SAtlas::save(const QString &path) const {
 	out.writeRawData(reinterpret_cast<const char *>(&header), sizeof(header));
 	for (const QString &path : meta.texture_metas) {
 		QByteArray utf8 = path.toUtf8();
-		quint16 len = static_cast<quint16>(utf8.size());
+		quint32 len = static_cast<quint32>(utf8.size());
 		out << len;
 		out.writeRawData(utf8.constData(), len);
 	}
@@ -385,7 +385,7 @@ std::optional<SAtlas> SAtlas::load(const QString &path) {
 	atlas.meta.textures_count = header.texture_count;
 	atlas.meta.base_path = get_base_path_from_abs(path);
 	for (quint16 i = 0; i < header.texture_count; i++) {
-		quint16 len;
+		quint32 len;
 		in >> len;
 		QByteArray buffer(len, Qt::Uninitialized);
 		if (in.readRawData(buffer.data(), len) != len) {

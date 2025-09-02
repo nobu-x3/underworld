@@ -10,14 +10,14 @@ import core;
 void STilemapLayer::serialize(QDataStream &stream) const {
 	stream << layer_type();
 	QString atlas_base_path = get_base_path_from_abs(atlas_full_path);
-	quint16 len = static_cast<quint16>(atlas_base_path.size());
+	quint32 len = static_cast<quint32>(atlas_base_path.size());
 	stream << len;
 	QByteArray buffer{len, Qt::Uninitialized};
 	buffer.setRawData(atlas_base_path.toLocal8Bit().data(), len);
 	stream.writeRawData(buffer.data(), len);
 	stream << static_cast<quint32>(texture_references.size());
 	for (const auto &ref : texture_references) {
-		quint16 size = static_cast<quint16>(ref.atlas_path.size());
+		quint32 size = static_cast<quint32>(ref.atlas_path.size());
 		stream << size;
 		stream.writeRawData(ref.atlas_path.toLocal8Bit().data(), ref.atlas_path.size());
 		stream << static_cast<quint32>(ref.texture_index);
@@ -26,7 +26,7 @@ void STilemapLayer::serialize(QDataStream &stream) const {
 }
 
 void STilemapLayer::deserialize(QDataStream &stream) {
-	quint16 len;
+	quint32 len;
 	stream >> len;
 	QByteArray buffer{len, Qt::Uninitialized};
 	stream.readRawData(buffer.data(), len);
@@ -37,7 +37,7 @@ void STilemapLayer::deserialize(QDataStream &stream) {
 	texture_references.reserve(texture_count);
 	for (quint32 i = 0; i < texture_count; ++i) {
 		SSceneTextureReference ref;
-		quint16 size;
+		quint32 size;
 		stream >> size;
 		QByteArray atlas_path{size, Qt::Uninitialized};
 		stream.readRawData(atlas_path.data(), size);
