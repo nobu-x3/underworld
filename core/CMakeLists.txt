@@ -15,6 +15,7 @@ target_sources(core
     platform/events.ixx
     rendering/render_context.ixx
     rendering/shader.ixx
+    rendering/texture.ixx
     stl/list.ixx
     stl/string.ixx
     stl/vector.ixx
@@ -30,12 +31,13 @@ target_sources(core
     src/platform/window.cpp
     src/rendering/render_context.cpp
     src/rendering/shader.cpp
+    src/rendering/texture.cpp
     src/memory/memory.cpp
     src/memory/linear_allocator.cpp
     src/memory/fixed_block_pool.cpp
     src/gameplay/scene.cpp
 )
 
-target_link_libraries(core PUBLIC SDL3::SDL3)
+target_link_libraries(core PUBLIC ${SDL_LIB_NAME} ${SDL_IMAGE_LIB_NAME})
 
 target_compile_features(core PUBLIC cxx_std_23)

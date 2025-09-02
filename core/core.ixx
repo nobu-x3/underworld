@@ -18,3 +18,4 @@ export import :events;
 export import :render_context;
 export import :shader;
 export import :scene;
+export import :texture;
