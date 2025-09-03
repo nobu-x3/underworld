@@ -27,6 +27,7 @@ class App {
 
 			core::mem::MemoryManager::get()->reset(core::mem::MemTag::Temp);
 		}
+		core::mem::MemoryManager::get()->report(std::cout);
 	}
 
 	void on_event(core::Event &e) {
@@ -65,13 +66,6 @@ int main() {
 	core::mem::Budgets mem_budget;
 	core::mem::MemoryManager mem_mgr{mem_budget};
 	core::fs::Filesystem fs;
-	stl::tvector<int> vec = stl::make_vector<int>(core::mem::MemTag::Logic);
-	vec.reserve(1000);
-	for (int i = 0; i < 1000; ++i) {
-		vec.push_back(i);
-	}
-	std::cout << "Hello world " << core::PI << " " << vec.size() << std::endl;
-	mem_mgr.report(std::cout);
 	app.exec();
 
 	return 0;
