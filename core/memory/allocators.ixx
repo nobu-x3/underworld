@@ -123,16 +123,30 @@ template <class T> class PoolTaggedAllocator {
 	template <class U> PoolTaggedAllocator(const PoolTaggedAllocator<U> &other) noexcept : arena_(other.arena_), pool_(nullptr) {}
 
 	T *allocate(std::size_t n) {
-		assert(n == 1 && "PoolTaggedAllocator expects single-object allocations");
-		ensure_pool_for(sizeof(T), alignof(T));
-		void *p = pool_->allocate();
-		return static_cast<T *>(p);
+		if (n == 1) {
+			ensure_pool_for(sizeof(T), alignof(T));
+			void *p = pool_->allocate();
+			return static_cast<T *>(p);
+		} else {
+			// fallback for multi-object allocations
+			void *p = arena_->allocate(n * sizeof(T), alignof(T));
+			if (!p)
+				throw std::bad_alloc();
+			return static_cast<T *>(p);
+		}
 	}
 
 	void deallocate(T *p, std::size_t n) noexcept {
-		(void)n;
-		if (pool_)
+		if (p == nullptr || n == 0) {
+			return;
+		}
+		if (n == 1 && pool_) {
 			pool_->deallocate(p);
+		} else if (arena_) {
+			arena_->deallocate(p, n * sizeof(T), alignof(T));
+		} else {
+			assert(false && "PoolTaggedAllocator::deallocate: arena_ is null");
+		}
 	}
 
 	template <class U> struct rebind {

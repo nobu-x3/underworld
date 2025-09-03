@@ -16,14 +16,19 @@ FixedBlockPool::FixedBlockPool(LinearArena *arena, size_t block_size, size_t blo
 }
 
 void *FixedBlockPool::allocate() {
-	if (!free_)
+	if (!free_) {
 		add_chunk();
+		if (!free_)
+			return nullptr;
+	}
 	Node *n = free_;
 	free_ = free_->next;
 	return n;
 }
 
 void FixedBlockPool::deallocate(void *p) noexcept {
+	if (!p)
+		return;
 	Node *n = static_cast<Node *>(p);
 	n->next = free_;
 	free_ = n;

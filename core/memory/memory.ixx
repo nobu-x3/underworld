@@ -11,15 +11,12 @@ import :allocators;
 import :utils;
 
 export namespace core::mem {
-enum class MemTag : u8 { Render, Logic, Physics, Temp, Count };
+enum class MemTag : u8 { Render, Logic, Physics, Temp, Strings, Filesystem, Count };
 
 // compile-time tag tokens (for zero-overhead factories)
 template <MemTag V> struct tag_t {
 	static constexpr MemTag value = V;
 };
-inline constexpr tag_t<MemTag::Render> render_tag{};
-inline constexpr tag_t<MemTag::Logic> logic_tag{};
-inline constexpr tag_t<MemTag::Physics> physics_tag{};
 
 inline constexpr size_t align_up(size_t x, size_t a) {
 	assert((a & (a - 1)) == 0 && "Alignment must be a power of two");
@@ -32,7 +29,9 @@ struct Budgets {
 	size_t logic = mebibytes(400);
 	size_t physics = mebibytes(400);
 	size_t temp = mebibytes(64);
-	inline size_t total() const { return render + logic + physics + temp; }
+	size_t strings = mebibytes(64);
+	size_t fs = mebibytes(256);
+	inline size_t total() const { return render + logic + physics + temp + fs + strings; }
 };
 
 class MemoryManager {

@@ -18,6 +18,10 @@ MemoryManager::MemoryManager(Budgets budgets) {
 	arenas_[static_cast<i32>(MemTag::Physics)].reset_to(base, budgets.physics);
 	base += budgets.physics;
 	arenas_[static_cast<int>(MemTag::Temp)].reset_to(base, budgets.temp);
+	base += budgets.temp;
+	arenas_[static_cast<int>(MemTag::Strings)].reset_to(base, budgets.strings);
+	base += budgets.strings;
+	arenas_[static_cast<int>(MemTag::Filesystem)].reset_to(base, budgets.fs);
 	g_instance = this;
 }
 
@@ -26,9 +30,12 @@ void MemoryManager::report(std::ostream &os) const {
 		auto &a = arenas_[static_cast<i32>(t)];
 		os << name << " cap=" << a.capacity() << " used=" << a.used() << " peak=" << a.peak() << " alloc_calls=" << a.alloc_calls() << '\n';
 	};
-	print(MemTag::Render, "Render ");
-	print(MemTag::Logic, "Logic  ");
-	print(MemTag::Physics, "Physics");
+	print(MemTag::Render, "Render\t\t");
+	print(MemTag::Logic, "Logic\t\t");
+	print(MemTag::Physics, "Physics\t\t");
+	print(MemTag::Temp, "Temp\t\t");
+	print(MemTag::Strings, "Strings\t\t");
+	print(MemTag::Filesystem, "FS\t\t");
 }
 
 void MemoryManager::reset(MemTag tag) {
