@@ -10,15 +10,14 @@ export import :memory;
 export namespace stl {
 using std::string;
 
-template <class CharT = char, typename Alloc = core::mem::LinearTaggedAllocator<CharT>> using tstring = std::basic_string<CharT, std::char_traits<CharT>, Alloc>;
+using tstring = std::basic_string<char, std::char_traits<char>, core::mem::LinearTaggedAllocator<char>>;
 
-template <class CharT = char, typename Alloc = core::mem::LinearTaggedAllocator<CharT>>
-[[nodiscard]] tstring<CharT> make_string(core::mem::MemoryManager &mm, core::mem::MemTag tag) {
+[[nodiscard]] tstring make_string(core::mem::MemoryManager &mm, core::mem::MemTag tag) {
 	auto *arena = &mm.arena(tag);
 	assert(arena);
-	return tstring<CharT, Alloc>(Alloc(arena));
+	return tstring(core::mem::LinearTaggedAllocator<char>(arena));
 }
 
-using tmp_tstring = tstring<char, core::mem::TempAllocator<char>>;
+using tmp_tstring = std::basic_string<char, std::char_traits<char>, core::mem::TempAllocator<char>>;
 
 } // namespace stl
