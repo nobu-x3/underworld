@@ -1,4 +1,5 @@
 module;
+#include <stdexcept>
 #include <cassert>
 #include <string>
 
@@ -8,28 +9,36 @@ export import :allocators;
 export import :memory;
 
 export namespace stl {
+
+	struct TStringHash {
+    using is_transparent = void;
+    size_t operator()(std::string_view sv) const {
+        return std::hash<std::string_view>{}(sv);
+    }
+};
+
+struct TStringEqual {
+    using is_transparent = void;
+    bool operator()(std::string_view a, std::string_view b) const {
+        return a == b;
+    }
+};
+
 using std::string;
 
 using tstring = std::basic_string<char, std::char_traits<char>, core::mem::LinearTaggedAllocator<char>>;
 
-[[nodiscard]] tstring make_string(core::mem::MemoryManager &mm, core::mem::MemTag tag) {
-	auto *arena = &mm.arena(tag);
+template <typename... Args> [[nodiscard]] tstring make_string(core::mem::MemTag tag, Args &&...args) {
+	auto* mm = core::mem::MemoryManager::get();
+	assert(mm);
+	if(!mm) {
+		throw std::runtime_error("Memory Manager not initialized.");
+	}
+	auto *arena = &mm->arena(tag);
 	assert(arena);
-	return tstring(core::mem::LinearTaggedAllocator<char>(arena));
+	return tstring(std::forward<Args>(args)..., core::mem::LinearTaggedAllocator<char>(arena));
 }
 
+using tmp_tstring = std::basic_string<char, std::char_traits<char>, core::mem::TempAllocator<char>>;
 } // namespace stl
 
-namespace std {
-    template<>
-    struct hash<stl::tstring> {
-        size_t operator()(const stl::tstring &s) const noexcept {
-            // Hash via string_view to reuse standard text hashing logic (allocator-agnostic)
-            return std::hash<std::string_view>()(std::string_view(s.data(), s.size()));
-        }
-    };
-}
-
-export namespace stl {
-	using tmp_tstring = std::basic_string<char, std::char_traits<char>, core::mem::TempAllocator<char>>;
-}
