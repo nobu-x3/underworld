@@ -15,6 +15,20 @@ FixedBlockPool::FixedBlockPool(LinearArena *arena, size_t block_size, size_t blo
 	assert(per_chunk_ > 0);
 }
 
+void *FixedBlockPool::allocate() {
+	if (!free_)
+		add_chunk();
+	Node *n = free_;
+	free_ = free_->next;
+	return n;
+}
+
+void FixedBlockPool::deallocate(void *p) noexcept {
+	Node *n = static_cast<Node *>(p);
+	n->next = free_;
+	free_ = n;
+}
+
 void FixedBlockPool::add_chunk() {
 	assert(per_chunk_ > 0);
 	assert(arena_ != nullptr);
