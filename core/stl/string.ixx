@@ -18,6 +18,18 @@ using tstring = std::basic_string<char, std::char_traits<char>, core::mem::Linea
 	return tstring(core::mem::LinearTaggedAllocator<char>(arena));
 }
 
-using tmp_tstring = std::basic_string<char, std::char_traits<char>, core::mem::TempAllocator<char>>;
-
 } // namespace stl
+
+namespace std {
+    template<>
+    struct hash<stl::tstring> {
+        size_t operator()(const stl::tstring &s) const noexcept {
+            // Hash via string_view to reuse standard text hashing logic (allocator-agnostic)
+            return std::hash<std::string_view>()(std::string_view(s.data(), s.size()));
+        }
+    };
+}
+
+export namespace stl {
+	using tmp_tstring = std::basic_string<char, std::char_traits<char>, core::mem::TempAllocator<char>>;
+}

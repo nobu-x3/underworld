@@ -3,6 +3,7 @@ module;
 
 export module core:unordered_map;
 
+export import :string;
 export import :allocators;
 export import :memory;
 
