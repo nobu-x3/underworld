@@ -11,8 +11,8 @@ using std::vector;
 
 template <class T, typename Alloc = core::mem::LinearTaggedAllocator<T>> using tvector = std::vector<T, Alloc>;
 
-template <class T> [[nodiscard]] tvector<T> make_vector(core::mem::MemoryManager &mm, core::mem::MemTag tag) {
-	return tvector<T>(core::mem::LinearTaggedAllocator<T>(&mm.arena(tag)));
+template <class T> [[nodiscard]] tvector<T> make_vector(core::mem::MemTag tag) {
+	return tvector<T>(core::mem::LinearTaggedAllocator<T>(&core::mem::MemoryManager::get()->arena(tag)));
 }
 
 } // namespace stl
