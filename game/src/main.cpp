@@ -24,6 +24,8 @@ class App {
 
 			if (!m_RenderContext.draw())
 				return;
+
+			core::mem::MemoryManager::get()->reset(core::mem::MemTag::Temp);
 		}
 	}
 
@@ -59,10 +61,11 @@ class App {
 
 int main() {
 	core::Logger::Trace("Initializing...");
-	App app{};
-	core::mem::Budgets mem_budget{};
+	App app;
+	core::mem::Budgets mem_budget;
 	core::mem::MemoryManager mem_mgr{mem_budget};
-	stl::tvector<int> vec = stl::make_vector<int>(mem_mgr, core::mem::MemTag::Logic);
+	core::fs::Filesystem fs;
+	stl::tvector<int> vec = stl::make_vector<int>(core::mem::MemTag::Logic);
 	vec.reserve(1000);
 	for (int i = 0; i < 1000; ++i) {
 		vec.push_back(i);
