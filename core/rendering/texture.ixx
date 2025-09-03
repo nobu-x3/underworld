@@ -11,8 +11,9 @@ export namespace core::render {
 
 class Atlas final {
   public:
-	[[nodiscard]] static stl::result<SDL_Surface *> load_texture(const char *path, u32 channels);
-	[[nodiscard]] static stl::result<SDL_Surface *> load_texture(char *buffer, u32 size, u32 channels);
+	[[nodiscard]] static stl::result<SDL_Surface *> load_img(const char *path, u32 channels);
+	[[nodiscard]] static stl::result<SDL_Surface *> load_img(char *buffer, u32 size, u32 channels);
+    [[nodiscard]] static stl::result<Atlas> load(const char *path);
 
 	Atlas(SDL_Surface *handle, stl::tvector<IRect> &&subtextures);
 	Atlas(Atlas &&other) noexcept;
@@ -22,7 +23,7 @@ class Atlas final {
 	~Atlas();
 
 	inline SDL_Surface *handle() { return m_Handle; }
-	inline SDL_Surface *handle() const { return m_Handle; }
+	inline const SDL_Surface *handle() const { return m_Handle; }
 
   private:
 	SDL_Surface *m_Handle;

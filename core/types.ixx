@@ -29,10 +29,10 @@ export using byte = std::byte;
 export using size_t = decltype(sizeof(0));
 
 struct Rect {
-	f32 x;
-	f32 y;
-	f32 width;
-	f32 height;
+	f64 x;
+	f64 y;
+	f64 width;
+	f64 height;
 };
 
 struct IRect {
@@ -43,6 +43,6 @@ struct IRect {
 };
 
 struct TextureRef {
-	Rect position;
 	u32 subtexture_index;
+	Rect position;
 };

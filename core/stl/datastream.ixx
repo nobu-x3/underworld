@@ -86,7 +86,86 @@ class datastream {
 		load_from_fstream(fs);
 	}
 
-	// Seek / tell / size
+	template <typename T>
+		requires std::is_arithmetic_v<T>
+	datastream &operator<<(T value) {
+		return write_arith<T>(value);
+	}
+
+	template <typename T>
+		requires std::is_arithmetic_v<T>
+	datastream &operator>>(T &value) {
+		return read_arith<T>(value);
+	}
+
+	// Enums (serialize underlying type)
+	template <typename E>
+		requires std::is_enum_v<E>
+	datastream &operator<<(E value) {
+		using U = std::underlying_type_t<E>;
+		return write_arith<U>(static_cast<U>(value));
+	}
+
+	template <typename E>
+		requires std::is_enum_v<E>
+	datastream &operator>>(E &value) {
+		using U = std::underlying_type_t<E>;
+		U tmp{};
+		read_arith<U>(tmp);
+		value = static_cast<E>(tmp);
+		return *this;
+	}
+
+	// std::string / string_view
+	datastream &operator<<(std::string_view s) { return write_string(s); }
+	datastream &operator<<(const std::string &s) { return write_string(std::string_view(s)); }
+	datastream &operator>>(std::string &s) {
+		s = read_string();
+		return *this;
+	}
+
+	// Temp-backed tstring (tmp_tstring)
+	datastream &operator>>(stl::tmp_tstring &s) {
+		auto tmp = read_tstring(); // returns tmp_tstring allocated in Temp arena
+		s = std::move(tmp);		   // move-assign (same type/allocator)
+		return *this;
+	}
+
+	datastream &operator<<(const stl::tmp_tstring &s) { return write_string(std::string_view(s.data(), s.size())); }
+
+	// std::vector<T> (trivially-copyable)
+	template <typename T>
+		requires std::is_trivially_copyable_v<T>
+	datastream &operator<<(const std::vector<T> &v) {
+		return write_vector<T>(v);
+	}
+
+	template <typename T>
+		requires std::is_trivially_copyable_v<T>
+	datastream &operator>>(std::vector<T> &v) {
+		v = read_vector<T>();
+		return *this;
+	}
+
+	// tvector<T> (Temp-backed, trivially-copyable)
+	template <typename T>
+		requires std::is_trivially_copyable_v<T>
+	datastream &operator>>(tvector<T> &v) {
+		auto tmp = read_tvector<T>();
+		v = std::move(tmp);
+		return *this;
+	}
+	
+	template <typename T>
+		requires std::is_trivially_copyable_v<T>
+	datastream &operator<<(const tvector<T> &v) {
+		u64 len = static_cast<u64>(v.size());
+		write_arith(len);
+		if (!v.empty())
+			write_bytes(v.data(), sizeof(T) * v.size());
+		return *this;
+	}
+
 	void seek(size_t p) {
 		if (p > buffer_.size())
 			throw std::out_of_range("seek out of range");
