@@ -8,6 +8,7 @@ import :functional;
 
 export namespace stl {
 using std::forward;
+using std::move;
 }
 
 export namespace core {
