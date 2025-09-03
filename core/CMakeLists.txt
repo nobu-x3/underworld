@@ -13,6 +13,7 @@ target_sources(core
     platform/platform.ixx
     platform/window.ixx
     platform/events.ixx
+    platform/filesystem.ixx
     rendering/render_context.ixx
     rendering/shader.ixx
     rendering/texture.ixx
@@ -25,17 +26,18 @@ target_sources(core
     stl/datastream.ixx
     gameplay/scene.ixx
     PRIVATE
-    src/input.cpp
-    src/logger.cpp
-    src/platform/platform.cpp
-    src/platform/window.cpp
-    src/rendering/render_context.cpp
-    src/rendering/shader.cpp
-    src/rendering/texture.cpp
     src/memory/memory.cpp
     src/memory/linear_allocator.cpp
     src/memory/fixed_block_pool.cpp
     src/gameplay/scene.cpp
+    src/input.cpp
+    src/logger.cpp
+    src/platform/platform.cpp
+    src/platform/window.cpp
+    src/platform/filesystem.cpp
+    src/rendering/render_context.cpp
+    src/rendering/shader.cpp
+    src/rendering/texture.cpp
 )
 
 target_link_libraries(core PUBLIC ${SDL_LIB_NAME} ${SDL_IMAGE_LIB_NAME})
