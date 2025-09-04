@@ -9,7 +9,7 @@ import :functional;
 export namespace stl {
 using std::forward;
 using std::move;
-}
+} // namespace stl
 
 export namespace core {
 constexpr inline u64 gibibytes(u32 amount) { return ((amount) * 1024ULL * 1024ULL * 1024ULL); }
@@ -28,5 +28,14 @@ constexpr inline u64 BIT(unsigned x) { return 1ULL << x; }
 template <typename Obj, typename MemFn> constexpr auto BIND_EVENT_FN(Obj *obj, MemFn memfn) {
 	return [obj, memfn](auto &&...args) -> decltype(auto) { return (obj->*memfn)(stl::forward<decltype(args)>(args)...); };
 }
+
+class DeferredBlock {
+  public:
+	DeferredBlock(stl::function<void(void)> block) : m_Block(block) {}
+	~DeferredBlock() { m_Block(); }
+
+  private:
+	stl::function<void(void)> m_Block;
+};
 
 } // namespace core
