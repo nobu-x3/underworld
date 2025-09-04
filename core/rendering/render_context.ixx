@@ -1,12 +1,21 @@
 module;
+#include <string_view>
 struct SDL_GPUDevice;
 struct SDL_Window;
+struct SDL_GPUGraphicsPipeline;
 
 export module core:render_context;
 
 export import :window;
 export import :types;
 export import :result;
+export import :shader;
+export import :texture;
+export import :gpu_buffers;
+
+namespace core::gameplay {
+class Scene;
+}
 
 export namespace core::render {
 
@@ -19,6 +28,31 @@ struct Viewport {
 	f32 max_depth; /**< The maximum depth of the viewport. */
 };
 
+struct TilemapGPUData {
+	Texture texture;
+	TransferBuffer transform_transfer_data_buffer;
+	GPUBuffer transform_ro_buffer;
+};
+
+class SceneRenderData {
+  public:
+	static stl::result<SceneRenderData> load(SDL_GPUDevice *device, SDL_Window *window, std::string_view vtx_shader_path, std::string_view frag_shader_path,
+											 const gameplay::Scene &gameplay_scene);
+	SceneRenderData(const SceneRenderData &) = delete;
+	SceneRenderData &operator=(const SceneRenderData &) = delete;
+	SceneRenderData(SceneRenderData &&other) noexcept;
+	SceneRenderData &operator=(SceneRenderData &&other) noexcept;
+	~SceneRenderData();
+
+  private:
+	SceneRenderData(SDL_GPUDevice *device, SDL_GPUGraphicsPipeline *gfx_pipeline, stl::tvector<TilemapGPUData> &&tilemaps);
+
+  private:
+	SDL_GPUDevice *m_Device; // non-owning
+	SDL_GPUGraphicsPipeline *m_GfxPipeline;
+	stl::tvector<TilemapGPUData> m_Tilemaps = stl::make_vector<TilemapGPUData>(mem::MemTag::Render);
+};
+
 class RenderContext {
   public:
 	RenderContext(Window *window);
@@ -26,7 +60,7 @@ class RenderContext {
 	inline SDL_GPUDevice *device() { return m_Device; }
 	inline const SDL_GPUDevice *device() const { return m_Device; }
 	stl::result<> rebuild_viewport();
-	stl::result<> draw();
+	stl::result<> draw(const SceneRenderData &render_data);
 
   private:
 	SDL_Window *m_Window;
