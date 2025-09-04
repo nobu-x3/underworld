@@ -12,7 +12,7 @@ export namespace core::render {
 
 class Texture final {
   public:
-	static stl::result<Texture> load(SDL_GPUDevice *device, SDL_Surface *img, SDL_GPUTextureFormat format);
+	static stl::result<Texture> load(SDL_GPUDevice *device, const SDL_Surface *img, SDL_GPUCommandBuffer *cmdbuf, SDL_GPUTextureFormat format);
 	Texture(const Texture &) = delete;
 	Texture &operator=(const Texture &) = delete;
 	Texture(Texture &&other) noexcept;

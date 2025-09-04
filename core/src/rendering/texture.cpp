@@ -3,18 +3,18 @@ module;
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3_image/SDL_image.h>
+#include <cstring>
 #include <filesystem>
 #include <stdio.h>
-#include <cstring>
 
 module core;
 import :gpu_buffers;
 
 namespace core::render {
 
-stl::result<Texture> Texture::load(SDL_GPUDevice *device, SDL_Surface *img, SDL_GPUTextureFormat format) {
+stl::result<Texture> Texture::load(SDL_GPUDevice *device, const SDL_Surface *img, SDL_GPUCommandBuffer *cmdbuf, SDL_GPUTextureFormat format) {
 	stl::result<TransferBuffer> texture_transfer_buffer_res = TransferBuffer::create(device, SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, static_cast<u32>(img->w * img->h * 4));
-	if(!texture_transfer_buffer_res) {
+	if (!texture_transfer_buffer_res) {
 		return stl::make_error<Texture>(texture_transfer_buffer_res.error());
 	}
 	{
@@ -45,8 +45,20 @@ stl::result<Texture> Texture::load(SDL_GPUDevice *device, SDL_Surface *img, SDL_
 		SDL_ReleaseGPUTexture(device, texture);
 		return stl::make_error<Texture>("Failed to create GPU Sampler.");
 	}
+	SDL_GPUCopyPass *copy_pass = SDL_BeginGPUCopyPass(cmdbuf);
+	if (!copy_pass) {
+		return stl::make_error<Texture>("Failed to create copy pass to upload the texture.");
+	}
+	SDL_GPUTextureTransferInfo texture_transfer_info{
+		.transfer_buffer = texture_transfer_buffer_res->handle(), .offset = 0, /* Zeroes out the rest */
+	};
+	SDL_GPUTextureRegion texture_region{.texture = texture, .w = static_cast<u32>(img->w), .h = static_cast<u32>(img->h), .d = 1};
+	SDL_UploadToGPUTexture(copy_pass, &texture_transfer_info, &texture_region, false);
+	SDL_EndGPUCopyPass(copy_pass);
 	return Texture(texture, sampler, device);
 }
+
+Texture::Texture(SDL_GPUTexture *texture, SDL_GPUSampler *sampler, SDL_GPUDevice *device) : m_Texture(texture), m_Sampler(sampler), m_Device(device) {}
 
 Texture::Texture(Texture &&other) noexcept : m_Texture(other.m_Texture), m_Sampler(other.m_Sampler), m_Device(other.m_Device) {
 	other.m_Texture = nullptr;
