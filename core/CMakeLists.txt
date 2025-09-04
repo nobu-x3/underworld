@@ -17,6 +17,7 @@ target_sources(core
     rendering/render_context.ixx
     rendering/shader.ixx
     rendering/texture.ixx
+    rendering/gpu_buffers.ixx
     stl/list.ixx
     stl/string.ixx
     stl/vector.ixx
@@ -38,6 +39,7 @@ target_sources(core
     src/rendering/render_context.cpp
     src/rendering/shader.cpp
     src/rendering/texture.cpp
+    src/rendering/gpu_buffers.cpp
 )
 
 target_link_libraries(core PUBLIC ${SDL_LIB_NAME} ${SDL_IMAGE_LIB_NAME})
