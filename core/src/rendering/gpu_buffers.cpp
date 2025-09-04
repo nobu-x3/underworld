@@ -68,6 +68,8 @@ TransferBuffer::~TransferBuffer() {
 
 TransferBuffer::TransferBuffer(SDL_GPUDevice *device, SDL_GPUTransferBuffer *handle) : m_Device(device), m_Handle(handle) {}
 
+TransferBuffer::ScopedMappedPtr TransferBuffer::map() { return ScopedMappedPtr(this); }
+
 stl::result<GPUBuffer> GPUBuffer::create(SDL_GPUDevice *device, i32 usage, size_t size) {
 	SDL_GPUBufferCreateInfo ci{};
 	ci.size = size;
