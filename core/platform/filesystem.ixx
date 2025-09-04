@@ -1,5 +1,6 @@
 module;
 #include <mutex>
+#include <string>
 
 export module core:filesystem;
 export import :string;
