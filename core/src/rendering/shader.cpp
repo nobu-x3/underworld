@@ -63,7 +63,7 @@ stl::result<Shader> Shader::load(SDL_GPUDevice *device, const ShaderInputConfig 
 		.format = config.format,
 		.stage = static_cast<SDL_GPUShaderStage>(config.stage),
 		.num_samplers = config.sampler_count,
-		.num_storage_textures = config.storage_buffer_count,
+		.num_storage_textures = config.storage_texture_count,
 		.num_storage_buffers = config.storage_buffer_count,
 		.num_uniform_buffers = config.uniform_buffer_count,
 	};
