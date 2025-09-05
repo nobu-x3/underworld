@@ -3,6 +3,7 @@ module;
 struct SDL_GPUDevice;
 struct SDL_Window;
 struct SDL_GPUGraphicsPipeline;
+struct SDL_GPUCommandBuffer;
 
 export module core:render_context;
 
@@ -12,6 +13,7 @@ export import :result;
 export import :shader;
 export import :texture;
 export import :gpu_buffers;
+export import :scene;
 
 namespace core::gameplay {
 class Scene;
@@ -32,6 +34,7 @@ struct TilemapGPUData {
 	Texture texture;
 	TransferBuffer transform_transfer_data_buffer;
 	GPUBuffer transform_ro_buffer;
+	u32 texture_count;
 };
 
 class SceneRenderData {
@@ -43,14 +46,21 @@ class SceneRenderData {
 	SceneRenderData(SceneRenderData &&other) noexcept;
 	SceneRenderData &operator=(SceneRenderData &&other) noexcept;
 	~SceneRenderData();
+	stl::result<> upload_tilemap_transforms(SDL_GPUCommandBuffer *cmdbuf, const gameplay::Scene &scene);
+	inline SDL_GPUGraphicsPipeline *gfx_pipeline() const { return m_GfxPipeline; }
+	inline const stl::tvector<TilemapGPUData> &tilemaps() const { return m_Tilemaps; }
+	inline stl::tvector<TilemapGPUData> &tilemaps() { return m_Tilemaps; }
+	inline const stl::tvector<gameplay::LayerIndex> &indices() const { return m_Indices; }
+	inline stl::tvector<gameplay::LayerIndex> &indices() { return m_Indices; }
 
   private:
-	SceneRenderData(SDL_GPUDevice *device, SDL_GPUGraphicsPipeline *gfx_pipeline, stl::tvector<TilemapGPUData> &&tilemaps);
+	SceneRenderData(SDL_GPUDevice *device, SDL_GPUGraphicsPipeline *gfx_pipeline, stl::tvector<TilemapGPUData> &&tilemaps, stl::tvector<gameplay::LayerIndex> &&indices);
 
   private:
 	SDL_GPUDevice *m_Device; // non-owning
 	SDL_GPUGraphicsPipeline *m_GfxPipeline;
 	stl::tvector<TilemapGPUData> m_Tilemaps = stl::make_vector<TilemapGPUData>(mem::MemTag::Render);
+	stl::tvector<gameplay::LayerIndex> m_Indices = stl::make_vector<gameplay::LayerIndex>(mem::MemTag::Render);
 };
 
 class RenderContext {
@@ -60,7 +70,7 @@ class RenderContext {
 	inline SDL_GPUDevice *device() { return m_Device; }
 	inline const SDL_GPUDevice *device() const { return m_Device; }
 	stl::result<> rebuild_viewport();
-	stl::result<> draw(const SceneRenderData &render_data);
+	stl::result<> draw(SceneRenderData &render_data);
 
   private:
 	SDL_Window *m_Window;

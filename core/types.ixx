@@ -49,6 +49,10 @@ export struct TextureRef {
 	Rect position;
 };
 
+export struct Color {
+	f32 r, g, b, a;
+};
+
 // math.hpp
 
 export struct vec2 {

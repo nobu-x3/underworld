@@ -47,6 +47,8 @@ class Atlas final {
 
 	inline SDL_Surface *handle() { return m_Handle; }
 	inline const SDL_Surface *handle() const { return m_Handle; }
+	inline stl::tvector<IRect> &subtextures() { return m_Subtextures; }
+	inline const stl::tvector<IRect> &subtextures() const { return m_Subtextures; }
 
   private:
 	SDL_Surface *m_Handle;

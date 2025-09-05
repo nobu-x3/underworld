@@ -10,13 +10,15 @@ module core;
 import :render_context;
 import :logger;
 import :utils;
+import :types;
 
 namespace core::render {
 
 struct TilemapInstanceData {
-	float Transform[9];
-	float TexU, TexV, TexW, TexH;
-	float Color[4];
+	mat3 transform;
+	f32 pad[3];
+	float texu, texv, texw, texh;
+	Color color;
 };
 
 stl::result<SceneRenderData> SceneRenderData::load(SDL_GPUDevice *device, SDL_Window *window, std::string_view vtx_shader_path, std::string_view frag_shader_path,
@@ -43,13 +45,21 @@ stl::result<SceneRenderData> SceneRenderData::load(SDL_GPUDevice *device, SDL_Wi
 		.vertex_shader = vtx_res->handle(),
 		.fragment_shader = frag_res->handle(),
 		.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
+		.rasterizer_state =
+			{
+				.fill_mode = SDL_GPU_FILLMODE_FILL,
+			},
+		.depth_stencil_state =
+			{
+				.compare_op = SDL_GPU_COMPAREOP_LESS,
+				.enable_depth_test = false,
+			},
 		.target_info =
 			{
 				.color_target_descriptions = color_target_descriptions,
 				.num_color_targets = 1,
 			},
 	};
-	ci.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
 	SDL_GPUGraphicsPipeline *gfx_pipeline = SDL_CreateGPUGraphicsPipeline(device, &ci);
 	if (!gfx_pipeline) {
 		return stl::make_error<SceneRenderData>("Failed to create graphics pipeline with given parameters.");
@@ -66,7 +76,7 @@ stl::result<SceneRenderData> SceneRenderData::load(SDL_GPUDevice *device, SDL_Wi
 		switch (index.type) {
 		case gameplay::ELayerType::Tilemap: {
 			const gameplay::Tilemap &gp_tilemap = tilemaps_gameplay[index.index];
-			int sprite_count = gp_tilemap.texture_refs.size();
+			u32 sprite_count = gp_tilemap.texture_refs.size();
 			const render::Atlas &atlas = gameplay_scene.atlas_registry().map.at(gp_tilemap.atlas_hash);
 			stl::result<Texture> texture_res = Texture::load(device, atlas.handle(), cmdbuf, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
 			if (!texture_res) {
@@ -81,21 +91,71 @@ stl::result<SceneRenderData> SceneRenderData::load(SDL_GPUDevice *device, SDL_Wi
 			if (!transform_ro_buffer_res) {
 				return stl::make_error<SceneRenderData>(transform_ro_buffer_res.error());
 			}
-			tilemaps_gpu.emplace_back(stl::move(*texture_res), stl::move(*transform_transfer_buffer_res), stl::move(*transform_ro_buffer_res));
+			tilemaps_gpu.emplace_back(stl::move(*texture_res), stl::move(*transform_transfer_buffer_res), stl::move(*transform_ro_buffer_res), sprite_count);
 
 		} break;
 		case gameplay::ELayerType::Logic:
 			break;
 		}
 	}
-	return stl::move(SceneRenderData(device, gfx_pipeline, stl::move(tilemaps_gpu)));
+	stl::tvector<gameplay::LayerIndex> indices = stl::make_vector<gameplay::LayerIndex>(mem::MemTag::Render);
+	indices.reserve(gameplay_scene.indices().size());
+	for (auto &&index : gameplay_scene.indices()) {
+		indices.push_back(index);
+	}
+	SceneRenderData scene_data{device, gfx_pipeline, stl::move(tilemaps_gpu), stl::move(indices)};
+	scene_data.upload_tilemap_transforms(cmdbuf, gameplay_scene);
+	return stl::move(scene_data);
 }
 
-SceneRenderData::SceneRenderData(SDL_GPUDevice *device, SDL_GPUGraphicsPipeline *gfx_pipeline, stl::tvector<TilemapGPUData> &&tilemaps)
-	: m_Device(device), m_GfxPipeline(gfx_pipeline), m_Tilemaps(stl::move(tilemaps)) {}
+stl::result<> SceneRenderData::upload_tilemap_transforms(SDL_GPUCommandBuffer *cmdbuf, const gameplay::Scene &scene) {
+	const stl::tvector<gameplay::Tilemap> &gp_tilemaps = scene.tilemaps();
+	SDL_GPUCopyPass *copy_pass = SDL_BeginGPUCopyPass(cmdbuf);
+	DeferredBlock _{[=]() { SDL_EndGPUCopyPass(copy_pass); }};
+	for (int i = 0; i < gp_tilemaps.size(); ++i) {
+		assert(gp_tilemaps.size() > i);
+		TilemapGPUData &gpu_data = m_Tilemaps[i];
+		const gameplay::Tilemap &cpu_data = gp_tilemaps[i];
+		TransferBuffer::ScopedMappedPtr instance = gpu_data.transform_transfer_data_buffer.map();
+		TilemapInstanceData *data = reinterpret_cast<TilemapInstanceData *>(instance.data());
+		assert(scene.atlas_registry().map.contains(cpu_data.atlas_hash));
+		const Atlas &atlas = scene.atlas_registry().map.at(cpu_data.atlas_hash);
+		for (int j = 0; j < cpu_data.texture_refs.size(); ++j) {
+			const TextureRef &texture_ref = cpu_data.texture_refs[j];
+			IRect rect = atlas.subtextures()[texture_ref.subtexture_index];
+			mat3 transform = mat3::from_trs((vec2){static_cast<f32>(texture_ref.position.x), static_cast<f32>(texture_ref.position.y)}, to_rad(0.f),
+											(vec2){static_cast<f32>(rect.width), static_cast<f32>(rect.height)});
+			data[j].transform = transform;
+			data[j].texw = rect.width / (f32)atlas.handle()->w;
+			data[j].texh = rect.height / (f32)atlas.handle()->h;
+			data[j].texu = rect.x / (f32)atlas.handle()->w;
+			data[j].texv = rect.y / (f32)atlas.handle()->h;
+			data[j].color.r = 1.0f;
+			data[j].color.g = 1.0f;
+			data[j].color.b = 1.0f;
+			data[j].color.a = 1.0f;
+		}
+		SDL_GPUTransferBufferLocation loc{
+			.transfer_buffer = gpu_data.transform_transfer_data_buffer.handle(),
+			.offset = 0,
+		};
+		SDL_GPUBufferRegion region{
+			.buffer = gpu_data.transform_ro_buffer.handle(),
+			.offset = 0,
+			.size = static_cast<u32>(sizeof(TilemapInstanceData) * cpu_data.texture_refs.size()),
+		};
+		SDL_UploadToGPUBuffer(copy_pass, &loc, &region, false);
+	}
+	return stl::result_success();
+}
+
+SceneRenderData::SceneRenderData(SDL_GPUDevice *device, SDL_GPUGraphicsPipeline *gfx_pipeline, stl::tvector<TilemapGPUData> &&tilemaps,
+								 stl::tvector<gameplay::LayerIndex> &&indices)
+	: m_Device(device), m_GfxPipeline(gfx_pipeline), m_Tilemaps(stl::move(tilemaps)), m_Indices(stl::move(indices)) {}
 
 SceneRenderData::SceneRenderData(SceneRenderData &&other) noexcept : m_Device(other.m_Device), m_GfxPipeline(other.m_GfxPipeline) {
 	m_Tilemaps.swap(other.m_Tilemaps);
+	m_Indices.swap(other.m_Indices);
 	other.m_Device = nullptr;
 	other.m_GfxPipeline = nullptr;
 }
@@ -103,6 +163,7 @@ SceneRenderData &SceneRenderData::operator=(SceneRenderData &&other) noexcept {
 	m_Device = other.m_Device;
 	m_GfxPipeline = other.m_GfxPipeline;
 	m_Tilemaps.swap(other.m_Tilemaps);
+	m_Indices.swap(other.m_Indices);
 	other.m_Device = nullptr;
 	other.m_GfxPipeline = nullptr;
 	return *this;
@@ -160,10 +221,11 @@ stl::result<> RenderContext::rebuild_viewport() {
 		return stl::make_error("Failed to retrieve window size.");
 	}
 	int x, y;
-	if (!SDL_GetWindowPosition(m_Window, &x, &y)) {
-		return stl::make_error("Failed to retrieve window position.");
-	}
-	m_Viewport = {static_cast<f32>(x), static_cast<f32>(y), static_cast<f32>(w), static_cast<f32>(h), 0.f, 1.f};
+	// if (!SDL_GetWindowPosition(m_Window, &x, &y)) {
+	// 	return stl::make_error("Failed to retrieve window position.");
+	// }
+	x = 0, y = 0;
+	m_Viewport = {static_cast<f32>(x), static_cast<f32>(y), static_cast<f32>(w), static_cast<f32>(h), 0.0f, 1.f};
 	return stl::result_success();
 }
 
@@ -189,11 +251,12 @@ struct RenderPass {
 	operator SDL_GPURenderPass *() const { return pass; }
 };
 
-stl::result<> RenderContext::draw(const SceneRenderData &render_data) {
+stl::result<> RenderContext::draw(SceneRenderData &render_data) {
 	assert(m_Device);
 	if (!m_Device) {
 		return stl::make_error("GPU Device is null.");
 	}
+	mat4 camera_matrix = mat4::create_ortho_off_center(0, m_Viewport.w, m_Viewport.h, 0, 0, -1);
 	CmdBuf cmdbuf{SDL_AcquireGPUCommandBuffer(m_Device)};
 	assert(cmdbuf.cmdbuf);
 	if (!cmdbuf.cmdbuf) {
@@ -209,7 +272,27 @@ stl::result<> RenderContext::draw(const SceneRenderData &render_data) {
 	if (!pass.pass) {
 		return stl::make_error("Could not begin render pass.");
 	}
-	SDL_SetGPUViewport(pass, (SDL_GPUViewport *)&m_Viewport);
+	SDL_SetGPUViewport(pass.pass, (SDL_GPUViewport *)&m_Viewport);
+	SDL_BindGPUGraphicsPipeline(pass.pass, render_data.gfx_pipeline());
+	for (auto &&index : render_data.indices()) {
+		switch (index.type) {
+		case gameplay::ELayerType::Tilemap: {
+			TilemapGPUData &gpu_data = render_data.tilemaps()[index.index];
+			SDL_GPUBuffer *transform_buffer = gpu_data.transform_ro_buffer.handle();
+			SDL_BindGPUVertexStorageBuffers(pass, 0, &transform_buffer, 1);
+			SDL_GPUTextureSamplerBinding sampler_binding{
+				.texture = gpu_data.texture.texture(),
+				.sampler = gpu_data.texture.sampler(),
+			};
+			SDL_BindGPUFragmentSamplers(pass, 0, &sampler_binding, 1);
+			SDL_PushGPUVertexUniformData(cmdbuf, 0, &camera_matrix, sizeof(mat4));
+			u32 sprite_count = gpu_data.texture_count;
+			SDL_DrawGPUPrimitives(pass, 6 * sprite_count, 1, 0, 0);
+		} break;
+		case gameplay::ELayerType::Logic: {
+		} break;
+		}
+	}
 	return stl::result_success();
 }
 

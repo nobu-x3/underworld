@@ -2,6 +2,7 @@
 struct SpriteData
 {
     float Transform[9];
+    float _pad1, _pad2, _pad3;
     float TexU, TexV, TexW, TexH;
     float4 Color;
 };

@@ -39,7 +39,8 @@ stl::result<Texture> Texture::load(SDL_GPUDevice *device, const SDL_Surface *img
 										.mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST,
 										.address_mode_u = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
 										.address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
-										.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE};
+										.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE,
+										.compare_op = SDL_GPU_COMPAREOP_ALWAYS};
 	SDL_GPUSampler *sampler = SDL_CreateGPUSampler(device, &sampler_ci);
 	if (!sampler) {
 		SDL_ReleaseGPUTexture(device, texture);
@@ -55,7 +56,7 @@ stl::result<Texture> Texture::load(SDL_GPUDevice *device, const SDL_Surface *img
 	SDL_GPUTextureRegion texture_region{.texture = texture, .w = static_cast<u32>(img->w), .h = static_cast<u32>(img->h), .d = 1};
 	SDL_UploadToGPUTexture(copy_pass, &texture_transfer_info, &texture_region, false);
 	SDL_EndGPUCopyPass(copy_pass);
-	return Texture(texture, sampler, device);
+	return stl::move(Texture(texture, sampler, device));
 }
 
 Texture::Texture(SDL_GPUTexture *texture, SDL_GPUSampler *sampler, SDL_GPUDevice *device) : m_Texture(texture), m_Sampler(sampler), m_Device(device) {}

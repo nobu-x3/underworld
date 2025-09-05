@@ -91,6 +91,7 @@ stl::result<Scene> Scene::deserialize(const stl::tmp_tstring &full_path) {
 		case ELayerType::Logic:
 			break;
 		}
+		layer_indices.emplace_back(i, layer_type);
 	}
 	Scene scene;
 	scene.m_AtlasReg = stl::move(atlas_reg);
